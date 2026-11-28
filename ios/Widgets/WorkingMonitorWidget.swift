@@ -1,5 +1,6 @@
-// The working monitor: the Updates drawer's Working section alone, with
-// the reach to keep itself current after the app is gone.
+// The Crew widget: the bots that need you, work or have finished, with
+// the reach to keep itself current after the app is gone. It keeps the kind
+// "WorkingMonitorWidget" so a widget already on a home screen stays there.
 //
 // The other widgets age honestly — they keep the snapshot and say how
 // old it is. This one earns the budget WidgetKit grants a widget whose
@@ -24,9 +25,9 @@ struct WorkingMonitorWidget: Widget {
             WorkingMonitorView(entry: entry)
                 .widgetContainerBackground()
         }
-        .configurationDisplayName("Working")
-        .description("The bots working right now and how long each has been at it — even when the app is closed.")
-        .supportedFamilies([.systemMedium])
+        .configurationDisplayName("Crew")
+        .description("Your bots at a glance: who needs you, who is working and who has finished.")
+        .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
 
@@ -39,12 +40,12 @@ struct WorkingMonitorEntry: TimelineEntry {
     let date: Date
     let state: WidgetSnapshotState
 
-    var workingRows: [WidgetSnapshot.Row] {
-        (state.snapshot?.rows ?? []).filter { $0.kind == .working }
+    var rows: [WidgetSnapshot.Row] {
+        state.snapshot?.rows ?? []
     }
 
     var relevance: TimelineEntryRelevance? {
-        TimelineEntryRelevance(score: workingRows.isEmpty ? 0.2 : 0.6)
+        TimelineEntryRelevance(score: rows.isEmpty ? 0.2 : 0.6)
     }
 }
 
@@ -123,10 +124,13 @@ struct WorkingMonitorProvider: TimelineProvider {
 // MARK: - View
 
 struct WorkingMonitorView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: WorkingMonitorEntry
 
-    private var rows: [WidgetSnapshot.Row] {
-        entry.workingRows
+    private var capacity: Int { family == .systemLarge ? 5 : 3 }
+
+    private var shown: [WidgetSnapshot.Row] {
+        Array(entry.rows.prefix(capacity))
     }
 
     private var isStale: Bool {
@@ -140,97 +144,65 @@ struct WorkingMonitorView: View {
             case .unpaired:
                 Placeholder(icon: "qrcode", message: "Open Seira to pair")
             case .quiet:
-                Placeholder(icon: "checkmark.circle", message: "Nothing working")
+                Placeholder(icon: "checkmark.circle", message: "All quiet")
             case .fresh, .stale:
-                if rows.isEmpty {
-                    // A snapshot can hold asks without holding work —
-                    // that is not "all quiet", so the empty state says
-                    // exactly what is empty.
-                    Placeholder(icon: "checkmark.circle", message: "Nothing working")
+                if shown.isEmpty {
+                    Placeholder(icon: "checkmark.circle", message: "All quiet")
                 } else {
-                    working
+                    crew
                 }
             }
         }
-        // Work, not asks: the floor link opens the chat the snapshot
-        // ranks first among those working, the same deep link every
-        // widget in this extension keeps.
-        .widgetURL(rows.first.flatMap { WidgetChatLink.url(threadId: $0.chat.threadId) })
+        .widgetURL(entry.rows.first.flatMap { WidgetChatLink.url(threadId: $0.chat.threadId) })
     }
 
-    private var working: some View {
+    private var crew: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Working")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                asOf
-                Text("\(rows.count) working")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-            }
-            ForEach(rows.prefix(4), id: \.chat) { row in
+            header
+            ForEach(shown, id: \.chat) { row in
                 rowView(row)
             }
             Spacer(minLength: 0)
+            if family == .systemLarge {
+                WidgetComposeBar()
+            }
         }
         .opacity(isStale ? 0.7 : 1)
     }
 
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Crew")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.secondary)
+            Spacer()
+            WidgetAsOf(state: entry.state)
+        }
+    }
+
     private func rowView(_ row: WidgetSnapshot.Row) -> some View {
-        rowLink(row) {
-            HStack(spacing: 8) {
-                SeiraPlateHead(chat: row.chat, face: row.face, size: 22)
+        WidgetTapLink(url: WidgetChatLink.url(threadId: row.chat.threadId)) {
+            HStack(spacing: 10) {
+                StateRingHead(row: row, size: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(row.chat.name)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
-                    Text(row.line)
+                    WidgetRowLine(row: row)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
-                elapsed(row)
+                trailing(row)
             }
         }
     }
 
-    /// How long this chat has been on this work. Rows written before
-    /// the clock existed say nothing rather than guess.
     @ViewBuilder
-    private func elapsed(_ row: WidgetSnapshot.Row) -> some View {
-        if let since = row.since {
-            Text(timerInterval: since...since.addingTimeInterval(86_400), countsDown: false)
-                .font(.system(size: 12, weight: .medium).monospacedDigit())
-                .foregroundStyle(.tertiary)
-        }
-    }
-
-    /// A row opens its own chat on iOS 17; below it the whole-widget
-    /// link carries the tap, the same read-only floor as every widget
-    /// in this extension.
-    @ViewBuilder
-    private func rowLink<Content: View>(
-        _ row: WidgetSnapshot.Row,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        if #available(iOS 17.0, *), let url = WidgetChatLink.url(threadId: row.chat.threadId) {
-            Link(destination: url) { content() }
-        } else {
-            content()
-        }
-    }
-
-    /// How old the picture is, owed only when it is stale — the same
-    /// disclaimer the other widgets print.
-    @ViewBuilder
-    private var asOf: some View {
-        if isStale, let snapshot = entry.state.snapshot {
-            Text("As of \(snapshot.writtenAt.formatted(date: .omitted, time: .shortened))")
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
+    private func trailing(_ row: WidgetSnapshot.Row) -> some View {
+        if row.kind == .working, let since = row.startedAt ?? row.since {
+            WidgetClock(since: since)
         }
     }
 }

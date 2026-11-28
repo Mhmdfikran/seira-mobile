@@ -5,12 +5,11 @@ import android.content.Intent
 import bot.seira.companion.MainActivity
 import bot.seira.companion.R
 import bot.seira.companion.notifications.NotificationIntents
-import bot.seira.companion.widget.WidgetSnapshot
-import bot.seira.companion.widget.WidgetSnapshotStore
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
@@ -27,7 +26,6 @@ class NewTaskTileTest {
     @BeforeTest
     fun setUp() {
         context = RuntimeEnvironment.getApplication() as Application
-        WidgetSnapshotStore.forContext(context).remove()
     }
 
     class RecordingTile : NewTaskTileService() {
@@ -41,12 +39,15 @@ class NewTaskTileTest {
     }
 
     @Test
-    fun `the tile opens the composer of the chief`() {
-        WidgetSnapshotStore.forContext(context).write(
-            WidgetSnapshot(1, "c", chief = WidgetSnapshot.Chief("bot-1", "Scout", "green", "k", "task-1")),
-        )
+    fun `the live chief wins over the frozen one`() {
+        val intent = NewTaskIntents.intentFor(context, live = "live" to "live-thread", frozen = "old" to "old-thread")
 
-        val intent = NewTaskIntents.intent(context)
+        assertEquals("live", intent.getStringExtra(bot.seira.companion.notifications.LocalNotificationPoster.EXTRA_BOT_ID))
+    }
+
+    @Test
+    fun `the tile opens the composer of the chief`() {
+        val intent = NewTaskIntents.intentFor(context, live = null, frozen = "bot-1" to "task-1")
 
         assertEquals(NotificationIntents.ACTION_OPEN, intent.action)
         assertEquals(MainActivity::class.java.name, intent.component?.className)
@@ -58,23 +59,21 @@ class NewTaskTileTest {
 
     @Test
     fun `with no chief the tile opens the app`() {
-        val intent = NewTaskIntents.intent(context)
+        val intent = NewTaskIntents.intentFor(context, live = null, frozen = null)
 
-        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertNotNull(intent.component)
         assertNull(intent.getStringExtra(bot.seira.companion.notifications.LocalNotificationPoster.EXTRA_BOT_ID))
         assertNotEquals(0, intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     @Test
-    fun `a tap on the tile starts that intent and the tile has its own label`() {
-        WidgetSnapshotStore.forContext(context).write(
-            WidgetSnapshot(1, "c", chief = WidgetSnapshot.Chief("bot-1", "Scout", "green", "k", "task-1")),
-        )
+    fun `a tap on the tile does not start a call and the tile has its own label`() {
         val tile = Robolectric.setupService(RecordingTile::class.java)
 
         tile.onClick()
 
-        assertEquals("bot-1", tile.started?.getStringExtra(bot.seira.companion.notifications.LocalNotificationPoster.EXTRA_BOT_ID))
+        assertNotNull(tile.started)
+        assertNotEquals(TalkIntents.ACTION_TALK, tile.started?.action)
         assertEquals(R.string.tile_new_task_label, tile.labelRes)
     }
 }

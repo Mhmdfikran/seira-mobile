@@ -21,6 +21,11 @@ object NewTaskIntents {
         val app = context.applicationContext as? SeiraApp
         val live = app?.session?.state?.value?.talkChief()?.let { it.id to it.threadId }
         val frozen = WidgetSnapshotStore.forContext(context).read()?.chief?.let { it.botId to it.threadId }
+        return intentFor(context, live, frozen)
+    }
+
+    /** The chief from the live session first, then the one frozen in the widget snapshot. */
+    internal fun intentFor(context: android.content.Context, live: Pair<String, String>?, frozen: Pair<String, String>?): Intent {
         val (botId, threadId) = (live?.takeIf { it.second.isNotBlank() } ?: frozen?.takeIf { it.second.isNotBlank() })
             ?: return openAppIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return NotificationIntents.openIntent(context, botId, threadId, focusComposer = true)

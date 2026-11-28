@@ -69,7 +69,7 @@ class RoutineCountdownObserverTest {
                     return when {
                         request.method == "GET" && request.path == "/api/routines" -> NotificationFixture.ok(routinesJson())
                         request.method == "POST" && request.path == "/api/routines/routine-1/run" ->
-                            if (runFails) MockResponse().setResponseCode(500).setBody("{}") else NotificationFixture.ok(runJson())
+                            if (runFails) MockResponse().setResponseCode(409).setBody("{}") else NotificationFixture.ok(runJson())
                         else -> MockResponse().setResponseCode(404)
                     }
                 }

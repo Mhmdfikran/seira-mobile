@@ -101,7 +101,7 @@ class WidgetActionsTest {
         val dispatcher = server.answerDispatcher()
         val actions = actions(approvalFleet())
 
-        assertFalse(actions.answer(request(GlanceActions.Choice.ALLOW), 60, TALL))
+        assertFalse(actions.answer(request(GlanceActions.Choice.ALLOW), 60, 120))
         assertFalse(actions.answer(request(GlanceActions.Choice.ALLOW), WIDE, 90))
 
         assertEquals(0, dispatcher.answers.size)

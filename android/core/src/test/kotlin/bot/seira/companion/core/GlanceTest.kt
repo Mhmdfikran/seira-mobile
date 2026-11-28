@@ -326,6 +326,23 @@ class GlanceTest {
     }
 
     @Test
+    fun aTurnStartedEventClearsTheProgressOfThatThread() {
+        val state = planned(done = 1.0, total = 3.0).apply(runtime("turn.progress", activity = "edit"))
+        val restarted = state.apply(runtime("turn.started"))
+        assertNull(restarted.progress["t1"])
+        assertNull(Glance.bots(restarted).single().steps)
+    }
+
+    @Test
+    fun aRefreshKeepsTheProgressOfABusyThreadAndDropsItForAnIdleOne() {
+        val progress = mapOf("t1" to TurnProgress(GlanceActivity.EDIT, 1, 3), "t2" to TurnProgress(GlanceActivity.READ, 0, 2))
+        val state = CompanionState(progress = progress)
+        val refreshed = state.hydrate(Fleet(listOf(bot("b1", busy = true, threadId = "t1"), bot("b2", busy = false, threadId = "t2")), emptyList()))
+        assertEquals(setOf("t1"), refreshed.progress.keys)
+        assertEquals(progress["t1"], refreshed.progress["t1"])
+    }
+
+    @Test
     fun anUnknownActivityShowsAsUsingATool() {
         val state = CompanionState(bots = listOf(bot("b1", busy = true, threadId = "t1")))
             .apply(runtime("turn.progress", activity = "browse_dom"))

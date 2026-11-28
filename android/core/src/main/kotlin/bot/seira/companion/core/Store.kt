@@ -180,6 +180,10 @@ data class CompanionState(
             ?.forTask(threadId)?.let { view ->
                 if (activeLeafIds.containsKey(threadId)) view.copy(activeLeafId = activeLeafIds[threadId]) else view
             }
+    /** Whether the bot's turn on [threadId] runs now. Live progress outlives no other turn. */
+    private fun threadIsBusy(threadId: String): Boolean =
+        botForThread(threadId)?.let { it.busy == true || it.activity == "working" || it.activity == "running" } == true
+
     fun roomForThread(threadId: String): Room? = rooms.firstOrNull { it.threadId == threadId }
     fun roomOwningTask(threadId: String): Room? = rooms.firstOrNull {
         it.threadId == threadId || it.tasks.orEmpty().any { task -> task.threadId == threadId }
@@ -279,6 +283,7 @@ data class CompanionState(
             hasMore = hydratedHasMore,
             activeLeafIds = fleet.bots.associate { it.threadId to it.activeLeafId },
         )
+            .let { state -> state.copy(progress = state.progress.filterKeys(state::threadIsBusy)) }
             .let { state -> fleet.botQueuedMessages?.let { state.replaceBotQueues(it) } ?: state }
             .let { state -> fleet.sections?.let { state.withDeclaredSections(it) } ?: state }
             .reconcileAllQueued()
@@ -651,6 +656,7 @@ data class CompanionState(
             "turn.plan" -> withProgress(event.threadId) {
                 it.copy(stepsDone = event.done.wholeOrNull(), stepsTotal = event.total.wholeOrNull())
             }
+            "turn.started" -> copy(progress = progress - event.threadId)
             "turn.completed", "turn.failed", "turn.aborted" -> clearTurn(event.threadId)
             else -> this
         }

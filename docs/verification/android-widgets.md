@@ -12,7 +12,7 @@ Seira has eight home screen widgets and two Quick Settings tiles. Every widget r
 | Bot | 2x2 | One bot you choose: head, name, line, clock, "Step n of m" | Opens that chat |
 | Talk | 2x2 | A microphone button, and the call length during a call | Starts or ends the call |
 | Today | 4x3 | Working now, waiting for you, routines left today, a short timeline, New task and microphone | Opens the composer or a call |
-| Quick task | 4x1, 4x2 | New task field, microphone, last three prompts as chips | A chip sends the prompt again |
+| Quick task | 4x1, 4x2 | New task field, microphone, last three prompts as chips (first 80 characters, then …) | A chip sends the whole prompt, up to 500 characters |
 | Routines | 2x2, 4x2 | Countdown, name, next runs, Run now | Run now starts the routine |
 
 Rules that hold on every widget:

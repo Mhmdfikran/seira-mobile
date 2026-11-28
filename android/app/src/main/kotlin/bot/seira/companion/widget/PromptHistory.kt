@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * The last prompts the person sent from this phone, newest first, kept on disk so the Quick task
- * widget can offer them. A prompt is cut to [TEXT_MAX] characters. A repeat moves to the front.
+ * widget can offer them. A prompt is cut to [TEXT_MAX] characters. A chip shows only the first [LABEL_MAX]. A repeat moves to the front.
  *
  * Security invariant: the file holds message text, so it lives in `noBackupFilesDir` next to the snapshot.
  */
@@ -65,14 +65,20 @@ class PromptHistory(
 
     companion object {
         const val MAX = 3
-        const val TEXT_MAX = 80
+        const val TEXT_MAX = 500
+        const val LABEL_MAX = 80
         const val FILE_NAME = "prompts.json"
         private val json = Json { ignoreUnknownKeys = true }
 
         fun forStore(store: WidgetSnapshotStore, executor: Executor = Executor { it.run() }) =
             PromptHistory(File(store.directory, FILE_NAME), executor)
 
-        private fun clip(text: String): String =
-            if (text.codePointCount(0, text.length) <= TEXT_MAX) text else text.substring(0, text.offsetByCodePoints(0, TEXT_MAX))
+        private fun clip(text: String): String = clipTo(text, TEXT_MAX)
+
+        /** The text of a chip: the first [LABEL_MAX] characters, then an ellipsis when the text is longer. */
+        fun label(text: String): String = clipTo(text, LABEL_MAX).let { if (it.length < text.length) "$it…" else it }
+
+        private fun clipTo(text: String, max: Int): String =
+            if (text.codePointCount(0, text.length) <= max) text else text.substring(0, text.offsetByCodePoints(0, max))
     }
 }

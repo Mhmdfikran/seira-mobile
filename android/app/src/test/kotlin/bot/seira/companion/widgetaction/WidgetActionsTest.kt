@@ -160,6 +160,19 @@ class WidgetActionsTest {
     }
 
     @Test
+    fun `a chip of a long prompt sends the whole prompt`() = runTest {
+        val dispatcher = server.answerDispatcher()
+        server.enqueue(NotificationFixture.ok())
+        val actions = actions(Fleet(listOf(NotificationFixture.bot()), emptyList()))
+        val long = "abcdefghij".repeat(12)
+
+        assertTrue(actions.sendPrompt(WidgetSnapshot.Prompt(long, BOT_ID, "Scout")))
+
+        val sent = dispatcher.answers.poll(5, TimeUnit.SECONDS)!!
+        assertTrue(sent.body.readUtf8().contains(long))
+    }
+
+    @Test
     fun `a chip that cannot be sent shows Could not send`() = runTest {
         server.enqueue(MockResponse().setResponseCode(500).setBody("{}"))
         val actions = actions(Fleet(listOf(NotificationFixture.bot()), emptyList()))

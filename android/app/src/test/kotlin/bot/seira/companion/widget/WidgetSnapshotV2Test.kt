@@ -114,6 +114,17 @@ class WidgetSnapshotV2Test {
     }
 
     @Test
+    fun `the Today count uses every routine, not the four that are kept`() {
+        val now = 1_799_971_200_000L + 10 * 3_600_000L
+        val routines = (1..6).map { routine("r$it", now + it * 60_000.0) } + routine("tomorrow", now + 20 * 3_600_000.0)
+
+        val snapshot = CompanionState().widgetSnapshot("c", ActivityDetail.REDUCED, now, routines = routines, zone = utc)
+
+        assertEquals(4, snapshot.routines.size)
+        assertEquals(6, snapshot.routinesToday)
+    }
+
+    @Test
     fun `the builder keeps at most four routines`() {
         val now = 1_799_971_200_000L
         val routines = (1..6).map { routine("r$it", now + it * 60_000.0) }
@@ -125,7 +136,7 @@ class WidgetSnapshotV2Test {
     }
 
     @Test
-    fun `the prompt history keeps three trims to eighty and dedupes`() {
+    fun `the prompt history keeps three and dedupes`() {
         val history = PromptHistory(File.createTempFile("prompts", ".json").apply { delete() })
 
         history.record("one", "b", "Scout")
@@ -138,8 +149,60 @@ class WidgetSnapshotV2Test {
         assertEquals(listOf("two", "four", "three"), history.recent.value.map { it.text })
 
         history.record("x".repeat(200), "b", "Scout")
-        assertEquals(80, history.recent.value.first().text.length)
+        assertEquals(200, history.recent.value.first().text.length)
         assertEquals(3, history.recent.value.size)
+    }
+
+    @Test
+    fun `a prompt of 120 characters is kept whole and a prompt of 600 is cut to 500`() {
+        val history = PromptHistory(File.createTempFile("prompts", ".json").apply { delete() })
+        val long = "abcdefghij".repeat(12)
+
+        history.record(long, "b", "Scout")
+        assertEquals(long, history.recent.value.first().text)
+
+        history.record("y".repeat(600), "b", "Scout")
+        assertEquals("y".repeat(500), history.recent.value.first().text)
+    }
+
+    @Test
+    fun `the chip label is the first 80 characters and an ellipsis`() {
+        val long = "abcdefghij".repeat(12)
+
+        assertEquals(long.take(80) + "…", PromptHistory.label(long))
+        assertEquals("short", PromptHistory.label("short"))
+        assertEquals("z".repeat(80), PromptHistory.label("z".repeat(80)))
+    }
+
+    @Test
+    fun `the same long prompt is one prompt, and a prompt that differs after 80 characters is another`() {
+        val history = PromptHistory(File.createTempFile("prompts", ".json").apply { delete() })
+        val head = "h".repeat(100)
+
+        history.record(head + "A", "b", "Scout")
+        history.record(head + "B", "b", "Scout")
+        history.record(head + "A", "b", "Scout")
+
+        assertEquals(listOf(head + "A", head + "B"), history.recent.value.map { it.text })
+    }
+
+    @Test
+    fun `a history file written by the previous build still loads`() {
+        val file = File.createTempFile("prompts", ".json")
+        file.writeText("""[{"text":"${"o".repeat(80)}","botId":"b","botName":"Scout"},{"text":"short","botId":"b"}]""")
+
+        val history = PromptHistory(file)
+
+        assertEquals(listOf("o".repeat(80), "short"), history.recent.value.map { it.text })
+    }
+
+    @Test
+    fun `a snapshot written by the previous build with short prompts still decodes`() {
+        val old = """{"writtenAt":1,"connectionId":"c","detail":"reduced","rows":[],"prompts":[{"text":"${"o".repeat(80)}","botId":"b","botName":"Scout"}]}"""
+
+        val read = json.decodeFromString<WidgetSnapshot>(old)
+
+        assertEquals("o".repeat(80), read?.prompts?.single()?.text)
     }
 
     @Test

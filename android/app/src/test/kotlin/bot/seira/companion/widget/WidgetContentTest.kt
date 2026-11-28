@@ -136,6 +136,17 @@ class WidgetContentTest {
     }
 
     @Test
+    fun `Quick task shows 80 characters and an ellipsis for a long prompt`() = runGlanceAppWidgetUnitTest {
+        setContext(context)
+        setAppWidgetSize(QuickTaskWidget.TWO_ROWS)
+        val long = "abcdefghij".repeat(12)
+        val snapshot = WidgetFixture.snapshot().copy(prompts = listOf(WidgetSnapshot.Prompt(long, "bot-1", "Scout")))
+        provideComposable { QuickTaskContent(model(snapshot)) }
+
+        onNode(hasText(long.take(80) + "…")).assertExists()
+    }
+
+    @Test
     fun `Quick task says Could not send when a chip failed`() = runGlanceAppWidgetUnitTest {
         setContext(context)
         setAppWidgetSize(QuickTaskWidget.TWO_ROWS)

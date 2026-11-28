@@ -96,7 +96,7 @@ private fun Chip(prompt: WidgetSnapshot.Prompt) {
                 .clickable(SendPromptCallback.action(prompt)),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Text(prompt.text, style = TextStyle(color = androidx.glance.GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp), maxLines = 1)
+            Text(PromptHistory.label(prompt.text), style = TextStyle(color = androidx.glance.GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp), maxLines = 1)
         }
     }
 }

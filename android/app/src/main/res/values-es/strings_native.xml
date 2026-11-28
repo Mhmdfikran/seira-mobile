@@ -57,4 +57,27 @@
     <string name="tile_talk_label">Hablar</string>
     <string name="shortcut_talk_short">Hablar</string>
     <string name="shortcut_talk_long">Habla con tu jefe de gabinete</string>
+    <string name="tile_new_task_label">Nueva tarea</string>
+    <string name="routine_could_not_start">No se pudo iniciar</string>
+    <string name="widget_needs_you_label">Te necesita</string>
+    <string name="widget_needs_you_description">Responde una pregunta o aprueba un paso sin abrir Seira.</string>
+    <string name="widget_crew_label">Equipo</string>
+    <string name="widget_crew_description">Mira qué hacen tus bots ahora, con un reloj en marcha.</string>
+    <string name="widget_bot_label">Bot</string>
+    <string name="widget_bot_description">Sigue a un bot de tu elección.</string>
+    <string name="widget_talk_label">Hablar</string>
+    <string name="widget_talk_description">Inicia una llamada en vivo con tu bot principal.</string>
+    <string name="widget_today_label">Hoy</string>
+    <string name="widget_today_description">Bots trabajando, chats que te esperan y rutinas que quedan hoy.</string>
+    <string name="widget_quick_task_label">Tarea rápida</string>
+    <string name="widget_quick_task_description">Inicia una tarea con un toque o vuelve a enviar uno de tus últimos mensajes.</string>
+    <string name="widget_routines_label">Rutinas</string>
+    <string name="widget_routines_description">Cuenta atrás hasta tu próxima rutina y ejecútala ya.</string>
+    <string name="widget_new_task">Nueva tarea</string>
+    <string name="widget_talk_on_call">En llamada</string>
+    <string name="widget_today_working">Trabajando ahora</string>
+    <string name="widget_today_waiting">Esperándote</string>
+    <string name="widget_today_routines">Rutinas que quedan hoy</string>
+    <string name="widget_routines_none">No hay rutinas planificadas</string>
+    <string name="widget_bot_config_title">Elige un bot</string>
 </resources>

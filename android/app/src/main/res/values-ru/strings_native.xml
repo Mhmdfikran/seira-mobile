@@ -59,4 +59,27 @@
     <string name="tile_talk_label">Говорить</string>
     <string name="shortcut_talk_short">Говорить</string>
     <string name="shortcut_talk_long">Поговорить с руководителем аппарата</string>
+    <string name="tile_new_task_label">Новая задача</string>
+    <string name="routine_could_not_start">Не удалось запустить</string>
+    <string name="widget_needs_you_label">Нужен ваш ответ</string>
+    <string name="widget_needs_you_description">Ответьте на вопрос или одобрите шаг, не открывая Seira.</string>
+    <string name="widget_crew_label">Команда</string>
+    <string name="widget_crew_description">Смотрите, чем заняты ваши боты, с идущими часами.</string>
+    <string name="widget_bot_label">Бот</string>
+    <string name="widget_bot_description">Следите за одним выбранным ботом.</string>
+    <string name="widget_talk_label">Говорить</string>
+    <string name="widget_talk_description">Начните живой звонок с главным ботом.</string>
+    <string name="widget_today_label">Сегодня</string>
+    <string name="widget_today_description">Боты за работой, чаты, которые ждут вас, и рутины, оставшиеся на сегодня.</string>
+    <string name="widget_quick_task_label">Быстрая задача</string>
+    <string name="widget_quick_task_description">Начните задачу одним касанием или отправьте заново один из последних запросов.</string>
+    <string name="widget_routines_label">Рутины</string>
+    <string name="widget_routines_description">Обратный отсчёт до следующей рутины и запуск сразу.</string>
+    <string name="widget_new_task">Новая задача</string>
+    <string name="widget_talk_on_call">В звонке</string>
+    <string name="widget_today_working">Работают сейчас</string>
+    <string name="widget_today_waiting">Ждут вас</string>
+    <string name="widget_today_routines">Рутин осталось сегодня</string>
+    <string name="widget_routines_none">Рутины не запланированы</string>
+    <string name="widget_bot_config_title">Выберите бота</string>
 </resources>

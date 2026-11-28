@@ -59,4 +59,27 @@
     <string name="tile_talk_label">Rozmowa</string>
     <string name="shortcut_talk_short">Rozmowa</string>
     <string name="shortcut_talk_long">Porozmawiaj ze swoim szefem sztabu</string>
+    <string name="tile_new_task_label">Nowe zadanie</string>
+    <string name="routine_could_not_start">Nie udało się uruchomić</string>
+    <string name="widget_needs_you_label">Potrzebuje Ciebie</string>
+    <string name="widget_needs_you_description">Odpowiedz na pytanie lub zatwierdź krok bez otwierania Seira.</string>
+    <string name="widget_crew_label">Zespół</string>
+    <string name="widget_crew_description">Zobacz, co teraz robią Twoje boty, z działającym zegarem.</string>
+    <string name="widget_bot_label">Bot</string>
+    <string name="widget_bot_description">Śledź jednego wybranego bota.</string>
+    <string name="widget_talk_label">Rozmowa</string>
+    <string name="widget_talk_description">Rozpocznij rozmowę na żywo z głównym botem.</string>
+    <string name="widget_today_label">Dziś</string>
+    <string name="widget_today_description">Boty przy pracy, czaty czekające na Ciebie i rutyny, które zostały na dziś.</string>
+    <string name="widget_quick_task_label">Szybkie zadanie</string>
+    <string name="widget_quick_task_description">Zacznij zadanie jednym dotknięciem lub wyślij ponownie jedno z ostatnich poleceń.</string>
+    <string name="widget_routines_label">Rutyny</string>
+    <string name="widget_routines_description">Odliczaj do następnej rutyny i uruchom ją od razu.</string>
+    <string name="widget_new_task">Nowe zadanie</string>
+    <string name="widget_talk_on_call">W rozmowie</string>
+    <string name="widget_today_working">Pracują teraz</string>
+    <string name="widget_today_waiting">Czekają na Ciebie</string>
+    <string name="widget_today_routines">Rutyny na dziś</string>
+    <string name="widget_routines_none">Brak zaplanowanych rutyn</string>
+    <string name="widget_bot_config_title">Wybierz bota</string>
 </resources>

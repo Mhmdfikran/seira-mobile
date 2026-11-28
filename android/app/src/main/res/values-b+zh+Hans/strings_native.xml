@@ -56,4 +56,27 @@
     <string name="tile_talk_label">通话</string>
     <string name="shortcut_talk_short">通话</string>
     <string name="shortcut_talk_long">与你的幕僚长通话</string>
+    <string name="tile_new_task_label">新任务</string>
+    <string name="routine_could_not_start">无法开始</string>
+    <string name="widget_needs_you_label">需要你</string>
+    <string name="widget_needs_you_description">无需打开 Seira，即可回答问题或批准步骤。</string>
+    <string name="widget_crew_label">团队</string>
+    <string name="widget_crew_description">查看机器人此刻在做什么，并带有运行中的计时。</string>
+    <string name="widget_bot_label">机器人</string>
+    <string name="widget_bot_description">关注你选择的一个机器人。</string>
+    <string name="widget_talk_label">通话</string>
+    <string name="widget_talk_description">与主机器人开始实时通话。</string>
+    <string name="widget_today_label">今天</string>
+    <string name="widget_today_description">正在工作的机器人、等你处理的聊天，以及今天剩余的例程。</string>
+    <string name="widget_quick_task_label">快速任务</string>
+    <string name="widget_quick_task_description">一键开始任务，或重新发送最近的提示词。</string>
+    <string name="widget_routines_label">例程</string>
+    <string name="widget_routines_description">倒数到下一个例程，并可立即运行。</string>
+    <string name="widget_new_task">新任务</string>
+    <string name="widget_talk_on_call">通话中</string>
+    <string name="widget_today_working">正在工作</string>
+    <string name="widget_today_waiting">等你处理</string>
+    <string name="widget_today_routines">今天剩余例程</string>
+    <string name="widget_routines_none">没有计划的例程</string>
+    <string name="widget_bot_config_title">选择机器人</string>
 </resources>

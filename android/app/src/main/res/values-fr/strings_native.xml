@@ -57,4 +57,27 @@
     <string name="tile_talk_label">Parler</string>
     <string name="shortcut_talk_short">Parler</string>
     <string name="shortcut_talk_long">Parler avec votre chef de cabinet</string>
+    <string name="tile_new_task_label">Nouvelle tâche</string>
+    <string name="routine_could_not_start">Démarrage impossible</string>
+    <string name="widget_needs_you_label">Besoin de vous</string>
+    <string name="widget_needs_you_description">Répondez à une question ou approuvez une étape sans ouvrir Seira.</string>
+    <string name="widget_crew_label">Équipe</string>
+    <string name="widget_crew_description">Voyez ce que font vos bots, avec un chronomètre en marche.</string>
+    <string name="widget_bot_label">Bot</string>
+    <string name="widget_bot_description">Suivez le bot de votre choix.</string>
+    <string name="widget_talk_label">Parler</string>
+    <string name="widget_talk_description">Lancez un appel en direct avec votre bot principal.</string>
+    <string name="widget_today_label">Aujourd’hui</string>
+    <string name="widget_today_description">Bots au travail, discussions qui vous attendent et routines restantes aujourd’hui.</string>
+    <string name="widget_quick_task_label">Tâche rapide</string>
+    <string name="widget_quick_task_description">Lancez une tâche en un geste, ou renvoyez l’un de vos derniers messages.</string>
+    <string name="widget_routines_label">Routines</string>
+    <string name="widget_routines_description">Compte à rebours jusqu’à votre prochaine routine, avec lancement immédiat.</string>
+    <string name="widget_new_task">Nouvelle tâche</string>
+    <string name="widget_talk_on_call">En appel</string>
+    <string name="widget_today_working">Au travail</string>
+    <string name="widget_today_waiting">Vous attendent</string>
+    <string name="widget_today_routines">Routines restantes aujourd’hui</string>
+    <string name="widget_routines_none">Aucune routine prévue</string>
+    <string name="widget_bot_config_title">Choisir un bot</string>
 </resources>

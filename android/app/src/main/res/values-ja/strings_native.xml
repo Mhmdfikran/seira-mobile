@@ -56,4 +56,27 @@
     <string name="tile_talk_label">話す</string>
     <string name="shortcut_talk_short">話す</string>
     <string name="shortcut_talk_long">チーフ・オブ・スタッフと話す</string>
+    <string name="tile_new_task_label">新しいタスク</string>
+    <string name="routine_could_not_start">開始できませんでした</string>
+    <string name="widget_needs_you_label">対応が必要です</string>
+    <string name="widget_needs_you_description">Seiraを開かずに、質問に答えたりステップを承認したりできます。</string>
+    <string name="widget_crew_label">チーム</string>
+    <string name="widget_crew_description">ボットがいま何をしているかを、動くタイマーつきで確認できます。</string>
+    <string name="widget_bot_label">ボット</string>
+    <string name="widget_bot_description">選んだ1体のボットを追いかけます。</string>
+    <string name="widget_talk_label">話す</string>
+    <string name="widget_talk_description">メインのボットとライブ通話を始めます。</string>
+    <string name="widget_today_label">今日</string>
+    <string name="widget_today_description">作業中のボット、あなたを待つチャット、今日残りのルーティン。</string>
+    <string name="widget_quick_task_label">クイックタスク</string>
+    <string name="widget_quick_task_description">ワンタップでタスクを始めたり、最近のプロンプトをもう一度送ったりできます。</string>
+    <string name="widget_routines_label">ルーティン</string>
+    <string name="widget_routines_description">次のルーティンまでをカウントダウンし、すぐに実行できます。</string>
+    <string name="widget_new_task">新しいタスク</string>
+    <string name="widget_talk_on_call">通話中</string>
+    <string name="widget_today_working">作業中</string>
+    <string name="widget_today_waiting">あなたを待っています</string>
+    <string name="widget_today_routines">今日の残りのルーティン</string>
+    <string name="widget_routines_none">予定のルーティンはありません</string>
+    <string name="widget_bot_config_title">ボットを選択</string>
 </resources>

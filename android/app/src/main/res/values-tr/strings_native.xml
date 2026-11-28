@@ -57,4 +57,27 @@
     <string name="tile_talk_label">Konuş</string>
     <string name="shortcut_talk_short">Konuş</string>
     <string name="shortcut_talk_long">Kurmay başkanınızla konuşun</string>
+    <string name="tile_new_task_label">Yeni görev</string>
+    <string name="routine_could_not_start">Başlatılamadı</string>
+    <string name="widget_needs_you_label">Sana ihtiyacı var</string>
+    <string name="widget_needs_you_description">Seira’yı açmadan bir soruyu yanıtla ya da bir adımı onayla.</string>
+    <string name="widget_crew_label">Ekip</string>
+    <string name="widget_crew_description">Botlarının şu an ne yaptığını işleyen bir saatle gör.</string>
+    <string name="widget_bot_label">Bot</string>
+    <string name="widget_bot_description">Seçtiğin tek bir botu takip et.</string>
+    <string name="widget_talk_label">Konuş</string>
+    <string name="widget_talk_description">Ana botunla canlı bir görüşme başlat.</string>
+    <string name="widget_today_label">Bugün</string>
+    <string name="widget_today_description">Çalışan botlar, seni bekleyen sohbetler ve bugün kalan rutinler.</string>
+    <string name="widget_quick_task_label">Hızlı görev</string>
+    <string name="widget_quick_task_description">Tek dokunuşla görev başlat ya da son istemlerinden birini yeniden gönder.</string>
+    <string name="widget_routines_label">Rutinler</string>
+    <string name="widget_routines_description">Sıradaki rutine kalan süreyi say ve hemen çalıştır.</string>
+    <string name="widget_new_task">Yeni görev</string>
+    <string name="widget_talk_on_call">Görüşmede</string>
+    <string name="widget_today_working">Şu an çalışıyor</string>
+    <string name="widget_today_waiting">Seni bekliyor</string>
+    <string name="widget_today_routines">Bugün kalan rutinler</string>
+    <string name="widget_routines_none">Planlı rutin yok</string>
+    <string name="widget_bot_config_title">Bot seç</string>
 </resources>

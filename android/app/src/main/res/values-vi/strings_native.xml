@@ -56,4 +56,27 @@
     <string name="tile_talk_label">Nói chuyện</string>
     <string name="shortcut_talk_short">Nói chuyện</string>
     <string name="shortcut_talk_long">Nói chuyện với chief of staff của bạn</string>
+    <string name="tile_new_task_label">Tác vụ mới</string>
+    <string name="routine_could_not_start">Không thể bắt đầu</string>
+    <string name="widget_needs_you_label">Cần bạn</string>
+    <string name="widget_needs_you_description">Trả lời câu hỏi hoặc duyệt một bước mà không cần mở Seira.</string>
+    <string name="widget_crew_label">Nhóm</string>
+    <string name="widget_crew_description">Xem các bot đang làm gì, kèm đồng hồ đang chạy.</string>
+    <string name="widget_bot_label">Bot</string>
+    <string name="widget_bot_description">Theo dõi một bot do bạn chọn.</string>
+    <string name="widget_talk_label">Nói chuyện</string>
+    <string name="widget_talk_description">Bắt đầu cuộc gọi trực tiếp với bot chính.</string>
+    <string name="widget_today_label">Hôm nay</string>
+    <string name="widget_today_description">Bot đang làm việc, cuộc trò chuyện đang chờ bạn và các quy trình còn lại hôm nay.</string>
+    <string name="widget_quick_task_label">Tác vụ nhanh</string>
+    <string name="widget_quick_task_description">Bắt đầu tác vụ chỉ với một chạm, hoặc gửi lại một trong các lời nhắc gần đây.</string>
+    <string name="widget_routines_label">Quy trình</string>
+    <string name="widget_routines_description">Đếm ngược đến quy trình tiếp theo và chạy ngay.</string>
+    <string name="widget_new_task">Tác vụ mới</string>
+    <string name="widget_talk_on_call">Đang gọi</string>
+    <string name="widget_today_working">Đang làm việc</string>
+    <string name="widget_today_waiting">Đang chờ bạn</string>
+    <string name="widget_today_routines">Quy trình còn lại hôm nay</string>
+    <string name="widget_routines_none">Chưa có quy trình nào</string>
+    <string name="widget_bot_config_title">Chọn bot</string>
 </resources>

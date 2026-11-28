@@ -56,4 +56,27 @@
     <string name="tile_talk_label">대화</string>
     <string name="shortcut_talk_short">대화</string>
     <string name="shortcut_talk_long">비서실장과 대화</string>
+    <string name="tile_new_task_label">새 작업</string>
+    <string name="routine_could_not_start">시작하지 못했어요</string>
+    <string name="widget_needs_you_label">확인이 필요해요</string>
+    <string name="widget_needs_you_description">Seira를 열지 않고도 질문에 답하거나 단계를 승인해요.</string>
+    <string name="widget_crew_label">팀</string>
+    <string name="widget_crew_description">봇이 지금 무엇을 하는지 실행 중인 시계와 함께 봐요.</string>
+    <string name="widget_bot_label">봇</string>
+    <string name="widget_bot_description">원하는 봇 하나를 따라가요.</string>
+    <string name="widget_talk_label">대화</string>
+    <string name="widget_talk_description">메인 봇과 실시간 통화를 시작해요.</string>
+    <string name="widget_today_label">오늘</string>
+    <string name="widget_today_description">일하는 봇, 기다리는 채팅, 오늘 남은 루틴을 한눈에 봐요.</string>
+    <string name="widget_quick_task_label">빠른 작업</string>
+    <string name="widget_quick_task_description">한 번의 탭으로 작업을 시작하거나 최근 프롬프트를 다시 보내요.</string>
+    <string name="widget_routines_label">루틴</string>
+    <string name="widget_routines_description">다음 루틴까지 카운트다운하고 바로 실행해요.</string>
+    <string name="widget_new_task">새 작업</string>
+    <string name="widget_talk_on_call">통화 중</string>
+    <string name="widget_today_working">지금 작업 중</string>
+    <string name="widget_today_waiting">나를 기다리는 중</string>
+    <string name="widget_today_routines">오늘 남은 루틴</string>
+    <string name="widget_routines_none">예정된 루틴 없음</string>
+    <string name="widget_bot_config_title">봇 선택</string>
 </resources>

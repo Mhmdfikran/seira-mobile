@@ -57,4 +57,27 @@
     <string name="tile_talk_label">बात करें</string>
     <string name="shortcut_talk_short">बात करें</string>
     <string name="shortcut_talk_long">अपने चीफ़ ऑफ़ स्टाफ़ से बात करें</string>
+    <string name="tile_new_task_label">नया टास्क</string>
+    <string name="routine_could_not_start">शुरू नहीं हो सका</string>
+    <string name="widget_needs_you_label">आपकी ज़रूरत है</string>
+    <string name="widget_needs_you_description">Seira खोले बिना किसी सवाल का जवाब दें या किसी चरण को मंज़ूरी दें।</string>
+    <string name="widget_crew_label">टीम</string>
+    <string name="widget_crew_description">देखें कि आपके बॉट अभी क्या कर रहे हैं, चलती घड़ी के साथ।</string>
+    <string name="widget_bot_label">बॉट</string>
+    <string name="widget_bot_description">अपनी पसंद के एक बॉट को फ़ॉलो करें।</string>
+    <string name="widget_talk_label">बात करें</string>
+    <string name="widget_talk_description">अपने मुख्य बॉट के साथ लाइव कॉल शुरू करें।</string>
+    <string name="widget_today_label">आज</string>
+    <string name="widget_today_description">काम कर रहे बॉट, आपका इंतज़ार करती चैट और आज बची हुई रूटीन।</string>
+    <string name="widget_quick_task_label">त्वरित टास्क</string>
+    <string name="widget_quick_task_description">एक टैप में टास्क शुरू करें, या अपना पिछला कोई प्रॉम्प्ट दोबारा भेजें।</string>
+    <string name="widget_routines_label">रूटीन</string>
+    <string name="widget_routines_description">अपनी अगली रूटीन तक की गिनती देखें और उसे अभी चलाएँ।</string>
+    <string name="widget_new_task">नया टास्क</string>
+    <string name="widget_talk_on_call">कॉल पर</string>
+    <string name="widget_today_working">अभी काम में</string>
+    <string name="widget_today_waiting">आपका इंतज़ार</string>
+    <string name="widget_today_routines">आज बची रूटीन</string>
+    <string name="widget_routines_none">कोई रूटीन तय नहीं</string>
+    <string name="widget_bot_config_title">बॉट चुनें</string>
 </resources>

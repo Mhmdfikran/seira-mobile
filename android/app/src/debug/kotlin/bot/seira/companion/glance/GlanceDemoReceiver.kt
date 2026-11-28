@@ -74,7 +74,7 @@ class GlanceDemoReceiver : BroadcastReceiver() {
                 activity = GlanceActivity.EDIT,
                 steps = GlanceSteps(2, 5),
             )
-            "working_many" -> bot(GlanceState.WORKING, "Going through the open tickets", GlanceActivity.SEARCH, GlanceSteps(4, 12))
+            "working_many" -> bot(GlanceState.WORKING, "Going through the open tickets", activity = GlanceActivity.SEARCH, steps = GlanceSteps(4, 12))
             "needs" -> bot(GlanceState.NEEDS, ask = approval(intent.getStringExtra("detail") ?: "npm test -- --filter login"))
             "needs_long" -> bot(GlanceState.NEEDS, ask = approval("echo " + "long command ".repeat(46)))
             "question" -> question()
@@ -89,13 +89,13 @@ class GlanceDemoReceiver : BroadcastReceiver() {
                 durationMs = 252_000,
                 filesChanged = 3,
             )
-            "crew" -> bot(GlanceState.WORKING, "Writing the release notes", GlanceActivity.WRITE, GlanceSteps(1, 3))
+            "crew" -> bot(GlanceState.WORKING, "Writing the release notes", activity = GlanceActivity.WRITE, steps = GlanceSteps(1, 3))
             "could_not_send" -> bot(GlanceState.NEEDS, ask = approval("npm test -- --filter login"))
             else -> return
         }
         val others = if (state == "crew") {
             listOf(
-                bot(GlanceState.WORKING, "Running the checks", GlanceActivity.COMMAND, id = "demo-bot-2", who = "Ravi"),
+                bot(GlanceState.WORKING, "Running the checks", activity = GlanceActivity.COMMAND, id = "demo-bot-2", who = "Ravi"),
                 bot(GlanceState.DONE, id = "demo-bot-3", who = "Mika"),
             )
         } else {

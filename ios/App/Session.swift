@@ -95,6 +95,8 @@ final class Session: ObservableObject {
     /// A chat a deep link asked for, consumed by the roster's
     /// NavigationStack the same way a notification response is.
     @Published private(set) var pendingChat: Chat?
+    /// A chat whose message field should take focus: the Live Activity's Next task.
+    @Published private(set) var composeThreadId: String?
 
     private var client: CompanionClient?
     /// Sent just before the phone stops talking to the active computer (a
@@ -737,7 +739,15 @@ final class Session: ObservableObject {
             pairingRequested = true
         case let .chat(threadId):
             openChat(threadId: threadId)
+        case let .compose(threadId):
+            guard state.chat(forThread: threadId) != nil else { return }
+            openChat(threadId: threadId)
+            composeThreadId = threadId
         }
+    }
+
+    func consumeCompose() {
+        composeThreadId = nil
     }
 
     func consumePairingLinkError() {
@@ -2243,6 +2253,14 @@ final class Session: ObservableObject {
 
     func interrupt(bot: Bot) async {
         await perform { try await $0.interrupt(botId: bot.id, threadId: bot.threadId) }
+    }
+
+    /// Sends the person's newest message of this thread again, in place of the failed turn. The
+    /// Live Activity's Try again runs it; the chat's own button does the same through `edit`.
+    func retryLast(botId: String, threadId: String) async {
+        guard let bot = state.bot(forThread: threadId), bot.id == botId,
+              let message = lastUserMessage(in: state.visibleTranscript(forThread: threadId)) else { return }
+        await edit(message, for: bot, text: message.text ?? "")
     }
 
     /// Stop the turn running in this conversation — a bot's thread or a room.

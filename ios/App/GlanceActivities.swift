@@ -15,10 +15,16 @@ import Foundation
 @available(iOS 16.2, *)
 @MainActor
 final class GlanceCoordinator {
-    private typealias GlanceActivity = Activity<GlanceActivityAttributes>
+    private typealias SystemActivity = Activity<GlanceActivityAttributes>
 
     /// A bot's streamed line changes on every window; one update per this many seconds is enough.
     private static let lineInterval: TimeInterval = 5
+    /// While a bot works the system marks the activity stale this long after the last update.
+    private static let staleInterval: TimeInterval = 120
+    /// While the stream is live, a working activity is sent again at least this often.
+    private static let renewInterval: TimeInterval = 60
+    /// A finished turn's digest can arrive just after the bot stops; the activity waits this long for it.
+    private static let digestGrace: TimeInterval = 2
 
     private var cancellable: AnyCancellable?
     private weak var session: Session?
@@ -30,6 +36,11 @@ final class GlanceCoordinator {
     private var sent: (content: GlanceContent, at: Date)?
     private var due: Date?
     private var dueTask: Task<Void, Never>?
+    private var doneSince: Date?
+    private var finished = false
+    #if DEBUG
+    private var showsScene = false
+    #endif
 
     func attach(to session: Session) {
         self.session = session
@@ -44,6 +55,22 @@ final class GlanceCoordinator {
         GlanceAnswer.handler = { [weak self] botId, threadId, requestId, allow in
             await self?.answer(botId: botId, threadId: threadId, requestId: requestId, allow: allow)
         }
+        GlanceAnswer.stopHandler = { [weak self] botId, threadId in
+            await self?.stop(botId: botId, threadId: threadId)
+        }
+        GlanceAnswer.chooseHandler = { [weak self] botId, threadId, requestId, option in
+            await self?.choose(botId: botId, threadId: threadId, requestId: requestId, option: option)
+        }
+        GlanceAnswer.retryHandler = { [weak self] botId, threadId in
+            await self?.retry(botId: botId, threadId: threadId)
+        }
+        #if DEBUG
+        if let scene = Self.requestedScene() {
+            showsScene = true
+            startScene(scene)
+            return
+        }
+        #endif
         // A fixed window, so a bot that streams all the time cannot hold the first update back.
         cancellable = session.$state
             .collect(.byTime(DispatchQueue.main, .milliseconds(400)))
@@ -57,41 +84,115 @@ final class GlanceCoordinator {
         }
     }
 
+    private func isLive(_ activity: SystemActivity) -> Bool {
+        activity.activityState == .active || activity.activityState == .stale
+    }
+
     private func sync(_ state: CompanionState) {
         guard activitiesEnabled else { return }
+        #if DEBUG
+        if showsScene { return }
+        #endif
         let now = Date()
-        let (next, view) = Glance.step(memory, bots: Glance.bots(state), now: Int64(now.timeIntervalSince1970 * 1_000))
+        let digests = Glance.digests(state, threadIds: memory.threadIds)
+        let (next, view) = Glance.step(
+            memory, bots: Glance.bots(state), now: Int64(now.timeIntervalSince1970 * 1_000), digests: digests
+        )
         memory = next
         var wake = view.nextAt.map { Date(timeIntervalSince1970: TimeInterval($0) / 1_000) }
 
-        let running = GlanceActivity.activities
+        let all = SystemActivity.activities
+        let running = all.filter(isLive)
         for extra in running.dropFirst() {
             Task { await extra.end(nil, dismissalPolicy: .immediate) }
         }
         guard let focus = view.focus else {
             sent = nil
+            doneSince = nil
+            finished = false
             couldNotSend.removeAll()
             if let activity = running.first { Task { await activity.end(nil, dismissalPolicy: .immediate) } }
             schedule(at: wake)
             return
         }
 
-        let requestId = focus.bot.ask?.requestId
-        couldNotSend = couldNotSend.filter { $0 == requestId }
-        let content = GlanceContent(entry: focus, couldNotSend: requestId.map { couldNotSend.contains($0) } ?? false)
-        if let last = sent, last.content == content { schedule(at: wake); return }
-        if let last = sent, running.first != nil, isLineOnly(content, after: last.content) {
-            let ready = last.at.addingTimeInterval(Self.lineInterval)
-            if ready > now {
-                wake = min(wake ?? ready, ready)
-                schedule(at: wake)
+        let keys = Self.sendKey(focus.bot).map { [$0] } ?? []
+        couldNotSend = couldNotSend.filter { keys.contains($0) }
+        let content = GlanceContent(
+            entry: focus,
+            others: view.entries.dropFirst().prefix(GlanceContent.othersMax).map(\.bot),
+            couldNotSend: !couldNotSend.isEmpty
+        )
+
+        if focus.bot.state == .done {
+            finish(content, until: focus.until, now: now, existing: running.first, wake: wake)
+            return
+        }
+        doneSince = nil
+        finished = false
+        for ended in all where ended.activityState == .ended {
+            Task { await ended.end(nil, dismissalPolicy: .immediate) }
+        }
+
+        let live = content.state == .working && session?.status == .live
+        let renewAt = live ? sent.map { $0.at.addingTimeInterval(Self.renewInterval) } : nil
+        if let last = sent, running.first != nil {
+            if last.content == content, renewAt.map({ $0 > now }) ?? true {
+                schedule(at: Self.earliest(wake, renewAt))
                 return
+            }
+            if isLineOnly(content, after: last.content) {
+                let ready = last.at.addingTimeInterval(Self.lineInterval)
+                if ready > now {
+                    schedule(at: Self.earliest(wake, ready, renewAt))
+                    return
+                }
             }
         }
         let alert = isNewAsk(content, after: sent?.content)
         sent = (content, now)
-        send(content, alert: alert, to: running.first)
+        send(content, alert: alert, to: running.first, now: now)
+        wake = Self.earliest(wake, live ? now.addingTimeInterval(Self.renewInterval) : nil)
         schedule(at: wake)
+    }
+
+    /// A finished bot stays on screen until `until`. The activity ends with its final content and
+    /// the system removes it then, so the app need not be alive at that time.
+    private func finish(_ content: GlanceContent, until: Int64?, now: Date, existing: SystemActivity?, wake: Date?) {
+        let since = doneSince ?? now
+        doneSince = since
+        guard let existing, !finished else {
+            schedule(at: wake)
+            return
+        }
+        let waitUntil = since.addingTimeInterval(Self.digestGrace)
+        guard !content.summary.isEmpty || now >= waitUntil else {
+            if sent?.content != content {
+                sent = (content, now)
+                Task { await existing.update(ActivityContent(state: content, staleDate: nil)) }
+            }
+            schedule(at: Self.earliest(wake, waitUntil))
+            return
+        }
+        finished = true
+        sent = (content, now)
+        let leave = until.map { Date(timeIntervalSince1970: TimeInterval($0) / 1_000) } ?? now
+        Task { await existing.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: .after(leave)) }
+        schedule(at: wake)
+    }
+
+    private static func earliest(_ dates: Date?...) -> Date? {
+        dates.compactMap { $0 }.min()
+    }
+
+    /// What a failed send is remembered by: the request of an ask, else the thread and the action.
+    private static func sendKey(_ bot: GlanceBot) -> String? {
+        switch bot.state {
+        case .needs, .question: return bot.ask?.requestId
+        case .working: return "stop:\(bot.threadId)"
+        case .failed: return "retry:\(bot.threadId)"
+        case .done: return nil
+        }
     }
 
     private func isLineOnly(_ content: GlanceContent, after previous: GlanceContent) -> Bool {
@@ -106,7 +207,7 @@ final class GlanceCoordinator {
         return previous?.requestId != content.requestId || previous?.threadId != content.threadId
     }
 
-    private func send(_ content: GlanceContent, alert: Bool, to existing: GlanceActivity?) {
+    private func send(_ content: GlanceContent, alert: Bool, to existing: SystemActivity?, now: Date) {
         var alertConfiguration: AlertConfiguration?
         if alert {
             let body: LocalizedStringResource = content.state == .question ? "Has a question" : "Needs you"
@@ -114,19 +215,22 @@ final class GlanceCoordinator {
                 title: LocalizedStringResource(stringLiteral: content.name), body: body, sound: .default
             )
         }
+        let stale = content.state == .working ? now.addingTimeInterval(Self.staleInterval) : nil
+        let fresh = ActivityContent(state: content, staleDate: stale)
         if let existing {
-            Task { await existing.update(.init(state: content, staleDate: nil), alertConfiguration: alertConfiguration) }
+            Task { await existing.update(fresh, alertConfiguration: alertConfiguration) }
             return
         }
-        guard let created = try? GlanceActivity.request(
-            attributes: GlanceActivityAttributes(), content: .init(state: content, staleDate: nil), pushType: nil
+        guard let created = try? SystemActivity.request(
+            attributes: GlanceActivityAttributes(), content: fresh, pushType: nil
         ) else { return }
         if let alertConfiguration {
-            Task { await created.update(.init(state: content, staleDate: nil), alertConfiguration: alertConfiguration) }
+            Task { await created.update(fresh, alertConfiguration: alertConfiguration) }
         }
     }
 
-    /// One more step when a finished bot is due to leave, or a held line is due to show.
+    /// One more step when a finished bot is due to leave, a held line is due to show, or a working
+    /// activity is due for its renewal.
     private func schedule(at date: Date?) {
         guard date != due else { return }
         dueTask?.cancel()
@@ -153,10 +257,44 @@ final class GlanceCoordinator {
               let ask = Glance.currentAsk(session.state, botId: botId, requestId: requestId),
               let choice = choice(for: ask, allow: allow, in: session.state)
         else { return }
+        await attempt(requestId, in: session) {
+            await session.answer(threadId: ask.threadId, requestId: requestId, choice: choice, isPermission: true)
+        }
+    }
+
+    /// An answer from a button: the option goes out as the person's words, only while the question
+    /// is still the one Glance shows and still offers that option.
+    private func choose(botId: String, threadId: String, requestId: String, option: String) async {
+        guard let session,
+              GlanceContent.canChoose(state: session.state, botId: botId, requestId: requestId, option: option),
+              let ask = Glance.currentAsk(session.state, botId: botId, requestId: requestId)
+        else { return }
+        await attempt(requestId, in: session) {
+            await session.answer(threadId: ask.threadId, requestId: requestId, choice: option, isPermission: false)
+        }
+    }
+
+    private func stop(botId: String, threadId: String) async {
+        guard let session,
+              GlanceContent.canStop(state: session.state, botId: botId, threadId: threadId),
+              let bot = session.state.bot(forThread: threadId), bot.id == botId
+        else { return }
+        await attempt("stop:\(threadId)", in: session) { await session.interrupt(bot: bot) }
+    }
+
+    private func retry(botId: String, threadId: String) async {
+        guard let session, GlanceContent.canRetry(state: session.state, botId: botId, threadId: threadId) else { return }
+        await attempt("retry:\(threadId)", in: session) {
+            await session.retryLast(botId: botId, threadId: threadId)
+        }
+    }
+
+    /// Runs one action. When it fails the activity says so and offers the chat instead of the button.
+    private func attempt(_ key: String, in session: Session, _ action: () async -> Void) async {
         session.actionError = nil
-        await session.answer(threadId: ask.threadId, requestId: requestId, choice: choice, isPermission: true)
+        await action()
         if session.actionError != nil || session.status == .unauthorized {
-            couldNotSend.insert(requestId)
+            couldNotSend.insert(key)
             session.actionError = nil
             sync(session.state)
         }
@@ -171,8 +309,91 @@ final class GlanceCoordinator {
         }
         return options.first { OptionCard.isRefusal($0) } ?? "Deny"
     }
+
+    #if DEBUG
+    /// `-glance-scene <name>`: shows one fixed activity and nothing else, so the screenshot test can
+    /// reach every state without a paired computer. Names: working, approval, question, done,
+    /// failed, crew, stale.
+    private static func requestedScene() -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-glance-scene"), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    private func startScene(_ name: String) {
+        guard authorization.areActivitiesEnabled else { return }
+        let now = Date()
+        let (content, stale) = GlancePreviewScene.content(name, now: now)
+        Task {
+            for old in SystemActivity.activities { await old.end(nil, dismissalPolicy: .immediate) }
+            _ = try? SystemActivity.request(
+                attributes: GlanceActivityAttributes(), content: ActivityContent(state: content, staleDate: stale), pushType: nil
+            )
+        }
+    }
+    #endif
 }
 
+#endif
+
+#if DEBUG
+/// The fixed content of each `-glance-scene`, built through the same initializer the app uses.
+enum GlancePreviewScene {
+    static func content(_ name: String, now: Date) -> (GlanceContent, stale: Date?) {
+        let nowMs = Int64(now.timeIntervalSince1970 * 1_000)
+        func bot(
+            _ state: GlanceState, id: String = "scene-mochi", name: String = "Mochi", line: String = "",
+            ask: GlanceAsk? = nil
+        ) -> GlanceBot {
+            GlanceBot(botId: id, threadId: "\(id)-thread", name: name, color: "blue", state: state, line: line, ask: ask)
+        }
+        func entry(_ bot: GlanceBot, started: Int64 = 0, until: Int64? = nil) -> GlanceEntry {
+            GlanceEntry(bot: bot, startedAt: started, until: until)
+        }
+        var working = bot(.working, line: "Running the test suite")
+        working.activity = .command
+        working.steps = GlanceSteps(done: 2, total: 5)
+        switch name {
+        case "approval":
+            let ask = GlanceAsk(
+                kind: .approval, requestId: "scene", threadId: "scene-mochi-thread",
+                title: "Run a command in the shop folder", detail: "npm test --filter login", at: 1
+            )
+            return (GlanceContent(entry: entry(bot(.needs, ask: ask))), nil)
+        case "question":
+            let ask = GlanceAsk(
+                kind: .question, requestId: "scene", threadId: "scene-mochi-thread",
+                title: "Which logo goes on the invoice?", detail: "", at: 1, options: ["Blue logo", "Green logo"]
+            )
+            return (GlanceContent(entry: entry(bot(.question, ask: ask))), nil)
+        case "done":
+            var done = bot(.done)
+            done.summary = "Deployed to staging. All 42 tests passed."
+            done.durationMs = 74_000
+            done.filesChanged = 3
+            return (GlanceContent(entry: entry(done, until: nowMs + 3_600_000)), nil)
+        case "failed":
+            var failed = bot(.failed)
+            failed.failure = .other
+            failed.canRetry = true
+            return (GlanceContent(entry: entry(failed)), nil)
+        case "crew":
+            let ask = GlanceAsk(
+                kind: .approval, requestId: "scene", threadId: "scene-pip-thread",
+                title: "Run a command in the shop folder", detail: "", at: 1
+            )
+            let others = [
+                bot(.needs, id: "scene-pip", name: "Pip", ask: ask),
+                bot(.working, id: "scene-nori", name: "Nori", line: "Writing the release notes"),
+            ]
+            return (GlanceContent(entry: entry(working, started: nowMs - 74_000), others: others), nil)
+        case "stale":
+            return (GlanceContent(entry: entry(working, started: nowMs - 74_000)), now.addingTimeInterval(2))
+        default:
+            return (GlanceContent(entry: entry(working, started: nowMs - 74_000)), nil)
+        }
+    }
+}
 #endif
 
 #if DEBUG

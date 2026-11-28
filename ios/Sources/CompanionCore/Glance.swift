@@ -32,14 +32,21 @@ public struct GlanceAsk: Hashable, Sendable {
     /// command can hide its tail. Only a `GlanceAskKind.approval` has one.
     public var detail: String
     public var at: Double
+    /// A question's answers, at most `Glance.optionMax`, each at most `Glance.optionLimit`
+    /// characters. Empty when any of them is longer: the chat then answers it.
+    public var options: [String]
 
-    public init(kind: GlanceAskKind, requestId: String, threadId: String, title: String, detail: String, at: Double) {
+    public init(
+        kind: GlanceAskKind, requestId: String, threadId: String, title: String, detail: String, at: Double,
+        options: [String] = []
+    ) {
         self.kind = kind
         self.requestId = requestId
         self.threadId = threadId
         self.title = title
         self.detail = detail
         self.at = at
+        self.options = options
     }
 
     public var canDeny: Bool { kind == .approval }
@@ -96,6 +103,31 @@ public struct GlanceBudget: Hashable, Sendable {
     }
 }
 
+/// Why a turn failed, in the three ways Glance words it.
+public enum GlanceFailure: Hashable, Sendable {
+    /// The engine's usage limit; it resets at this time, in ms.
+    case limit(resetsAt: Int64)
+    /// Something must be installed or set up first. A retry would fail again.
+    case setup
+    case other
+}
+
+/// The numbers of one settled turn, from its digest message.
+public struct GlanceDigest: Hashable, Sendable {
+    public var reply: String
+    public var durationMs: Int64?
+    public var filesChanged: Int?
+    /// When the digest was written, in ms.
+    public var at: Double
+
+    public init(reply: String, durationMs: Int64?, filesChanged: Int?, at: Double) {
+        self.reply = reply
+        self.durationMs = durationMs
+        self.filesChanged = filesChanged
+        self.at = at
+    }
+}
+
 public struct GlanceBot: Hashable, Sendable {
     public var botId: String
     public var threadId: String
@@ -108,11 +140,30 @@ public struct GlanceBot: Hashable, Sendable {
     public var mascotBody: String?
     public var mascotFaceColor: String?
     public var mascotAccessories: [String]?
+    /// What a working bot does now, as a word.
+    public var activity: GlanceActivity?
+    /// A working bot's task list, when it has 2 or more tasks.
+    public var steps: GlanceSteps?
+    /// When the computer says the running turn began, in ms.
+    public var turnStartedAt: Int64?
+    /// Why a failed bot failed.
+    public var failure: GlanceFailure?
+    /// A failed bot whose last message can be sent again.
+    public var canRetry: Bool
+    /// A finished bot's reply, cut to `Glance.summaryLimit`; empty when there is none.
+    public var summary: String
+    /// How long a finished bot's turn took, in ms.
+    public var durationMs: Int64?
+    /// How many files a finished bot's turn changed, added or deleted.
+    public var filesChanged: Int?
 
     public init(
         botId: String, threadId: String, name: String, color: String?, state: GlanceState,
         line: String, ask: GlanceAsk?,
-        mascotBody: String? = nil, mascotFaceColor: String? = nil, mascotAccessories: [String]? = nil
+        mascotBody: String? = nil, mascotFaceColor: String? = nil, mascotAccessories: [String]? = nil,
+        activity: GlanceActivity? = nil, steps: GlanceSteps? = nil, turnStartedAt: Int64? = nil,
+        failure: GlanceFailure? = nil, canRetry: Bool = false,
+        summary: String = "", durationMs: Int64? = nil, filesChanged: Int? = nil
     ) {
         self.botId = botId
         self.threadId = threadId
@@ -124,6 +175,14 @@ public struct GlanceBot: Hashable, Sendable {
         self.mascotBody = mascotBody
         self.mascotFaceColor = mascotFaceColor
         self.mascotAccessories = mascotAccessories
+        self.activity = activity
+        self.steps = steps
+        self.turnStartedAt = turnStartedAt
+        self.failure = failure
+        self.canRetry = canRetry
+        self.summary = summary
+        self.durationMs = durationMs
+        self.filesChanged = filesChanged
     }
 
     public var key: String { "\(botId)\n\(threadId)" }
@@ -161,6 +220,11 @@ public struct GlanceMemory: Hashable, Sendable {
     }
 
     func seenEntry(_ key: String) -> GlanceEntry? { seen.first { $0.key == key }?.entry }
+
+    /// The threads of every bot Glance remembers: where a finished turn's digest can be read.
+    public var threadIds: Set<String> {
+        Set(seen.map(\.entry.bot.threadId)).union(done.map(\.entry.bot.threadId))
+    }
 }
 
 public struct GlanceView: Hashable, Sendable {
@@ -181,32 +245,48 @@ public struct GlanceView: Hashable, Sendable {
 /// (`electron/glance-model.mjs` in the Seira repository): a bot that needs the person or asks
 /// comes first, then one that failed, then the one that works longest, then one that finished.
 public enum Glance {
-    public static let doneMs: Int64 = 4_000
+    public static let doneMs: Int64 = 8_000
     public static let nameLimit = 80
     public static let lineLimit = 160
     public static let titleLimit = 240
     public static let detailLimit = 400
+    public static let summaryLimit = 160
+    public static let optionLimit = 28
+    public static let optionMax = 2
+    /// Limits for a bot's row in the crew form, to keep a Live Activity under its 4 KB state limit.
+    public static let otherNameLimit = 24
+    public static let otherLineLimit = 40
 
-    public static func step(_ memory: GlanceMemory, bots: [GlanceBot], now: Int64) -> (GlanceMemory, GlanceView) {
+    /// `digests` holds the newest digest of each thread, by thread id (`digests(_:threadIds:)`).
+    public static func step(
+        _ memory: GlanceMemory, bots: [GlanceBot], now: Int64, digests: [String: GlanceDigest] = [:]
+    ) -> (GlanceMemory, GlanceView) {
         let present = Set(bots.map(\.key))
         var seen: [GlanceMemory.Keyed] = []
         var failedShown = Set<String>()
         for bot in bots {
             let before = memory.seenEntry(bot.key)
-            put(&seen, GlanceEntry(bot: bot, startedAt: before?.startedAt ?? now), key: bot.key)
+            let started = bot.state == .working ? bot.turnStartedAt : nil
+            put(&seen, GlanceEntry(bot: bot, startedAt: started ?? before?.startedAt ?? now), key: bot.key)
             let failureIsNew = memory.failedShown.contains(bot.key) || (before != nil && before?.bot.state != .failed)
             if bot.state == .failed && failureIsNew { failedShown.insert(bot.key) }
         }
         var done: [GlanceMemory.Keyed] = []
         for item in memory.done where !present.contains(item.key) && (item.entry.until ?? 0) > now {
-            put(&done, item.entry, key: item.key)
+            put(&done, withDigest(item.entry, digests[item.entry.bot.threadId]), key: item.key)
         }
         for item in memory.seen where !present.contains(item.key) && item.entry.bot.state == .working {
             var finished = item.entry.bot
             finished.state = .done
             finished.line = ""
             finished.ask = nil
-            put(&done, GlanceEntry(bot: finished, startedAt: item.entry.startedAt, until: now + doneMs), key: item.key)
+            finished.activity = nil
+            finished.steps = nil
+            finished.failure = nil
+            finished.canRetry = false
+            finished.durationMs = max(0, now - item.entry.startedAt)
+            let entry = GlanceEntry(bot: finished, startedAt: item.entry.startedAt, until: now + doneMs)
+            put(&done, withDigest(entry, digests[finished.threadId]), key: item.key)
         }
         let shown = seen.map(\.entry).filter { $0.bot.state != .failed || failedShown.contains($0.bot.key) }
         let entries = (shown + done.map(\.entry))
@@ -225,6 +305,37 @@ public enum Glance {
             .map(\.element)
         let next = done.compactMap(\.entry.until).min()
         return (GlanceMemory(seen: seen, failedShown: failedShown, done: done), GlanceView(entries: entries, nextAt: next))
+    }
+
+    /// The newest digest of each of `threadIds`.
+    public static func digests(_ state: CompanionState, threadIds: Set<String>) -> [String: GlanceDigest] {
+        var found: [String: GlanceDigest] = [:]
+        for threadId in threadIds {
+            guard let message = state.transcript(forThread: threadId).last(where: { $0.kind == .digest && $0.digest != nil }),
+                  let digest = message.digest else { continue }
+            found[threadId] = GlanceDigest(
+                reply: digest.reply ?? "",
+                durationMs: digest.durationMs.flatMap(wholeMs),
+                filesChanged: digest.files.map(\.count).flatMap { $0 > 0 ? $0 : nil },
+                at: digest.at ?? message.at
+            )
+        }
+        return found
+    }
+
+    /// A digest older than the turn belongs to an earlier turn and is left out.
+    private static func withDigest(_ entry: GlanceEntry, _ digest: GlanceDigest?) -> GlanceEntry {
+        guard let digest, digest.at >= Double(entry.startedAt) else { return entry }
+        var bot = entry.bot
+        bot.summary = clip(collapse(strip(dropFormat(digest.reply), keepLines: false, replacement: " ")), limit: summaryLimit)
+        if let duration = digest.durationMs { bot.durationMs = duration }
+        bot.filesChanged = digest.filesChanged
+        return GlanceEntry(bot: bot, startedAt: entry.startedAt, until: entry.until)
+    }
+
+    private static func wholeMs(_ value: Double) -> Int64? {
+        guard value.isFinite, value >= 0, value < 1e15 else { return nil }
+        return Int64(value)
     }
 
     /// One entry per bot that works, waits on the person, asks, or failed, in fleet order.
@@ -318,12 +429,31 @@ public enum Glance {
         let working = threads.first { $0.isWorking && !$0.isWaitingOnTeammate }?.threadId
             ?? (bot.busy == true && bot.waitingOnTeammate != true ? bot.threadId : nil)
         if let working {
-            return entry(working, .working, line: line(state.streaming[working]))
+            var found = entry(working, .working, line: line(state.streaming[working]))
+            let progress = state.progress[working]
+            found.activity = progress?.activity
+            found.steps = progress?.steps
+            found.turnStartedAt = threads.first { $0.threadId == working }?.turnStartedAt.flatMap(wholeMs)
+            return found
         }
-        let failed = threads.first { task in
-            task.unread == true && lastTurnFailed(in: state.visibleTranscript(forThread: task.threadId))
+        for task in threads where task.unread == true {
+            let messages = state.visibleTranscript(forThread: task.threadId)
+            guard lastTurnFailed(in: messages) else { continue }
+            var found = entry(task.threadId, .failed)
+            let failure = failureOf(messages)
+            found.failure = failure
+            found.canRetry = failure == .other && retryOfferMessageId(in: messages) != nil
+                && lastUserMessage(in: messages) != nil
+            return found
         }
-        return failed.map { entry($0.threadId, .failed) }
+        return nil
+    }
+
+    /// Reads the newest failed turn's row. A limit needs the reset time the engine gave.
+    private static func failureOf(_ messages: [Message]) -> GlanceFailure {
+        guard let tool = messages.last(where: { isFailedTurn($0) && $0.tool?.partial != true })?.tool else { return .other }
+        if let reset = tool.limitResetsAt.flatMap(wholeMs), reset > 0 { return .limit(resetsAt: reset) }
+        return tool.setup == true ? .setup : .other
     }
 
     private static func threadsOf(_ bot: Bot) -> [BotTask] {
@@ -359,8 +489,20 @@ public enum Glance {
         return GlanceAsk(
             kind: kind, requestId: requestId, threadId: approval.threadId,
             title: clip(collapse(strip(dropFormat(card.title), keepLines: false, replacement: " ")), limit: titleLimit),
-            detail: detail, at: approval.message.at
+            detail: detail, at: approval.message.at,
+            options: kind == .question ? optionsOf(card) : []
         )
+    }
+
+    /// The first `optionMax` answers of a pending question. One answer over `optionLimit`
+    /// characters, or an empty one, gives none: an answer that was changed or cut could send what the person did not read.
+    private static func optionsOf(_ card: OptionCard) -> [String] {
+        let all = Array(ChatUpdate.answerOptions(kind: .needsYou, card: card).prefix(optionMax))
+        let plain = all.map { collapse(strip(dropFormat($0), keepLines: false, replacement: " ")) }
+        guard !all.isEmpty, plain == all, plain.allSatisfy({ !$0.isEmpty && $0.unicodeScalars.count <= optionLimit }) else {
+            return []
+        }
+        return all
     }
 
     private static func put(_ list: inout [GlanceMemory.Keyed], _ entry: GlanceEntry, key: String) {
@@ -369,6 +511,11 @@ public enum Glance {
         } else {
             list.append(GlanceMemory.Keyed(key: key, entry: entry))
         }
+    }
+
+    /// `text` on one row without control or format characters, cut to `limit` characters.
+    public static func short(_ text: String, limit: Int) -> String {
+        clip(collapse(strip(dropFormat(text), keepLines: false, replacement: " ")), limit: limit)
     }
 
     private static func clip(_ text: String, limit: Int, fromEnd: Bool = false) -> String {

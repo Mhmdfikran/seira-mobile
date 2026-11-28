@@ -29,6 +29,41 @@ public struct RuntimeEvent: Codable, Hashable, Sendable {
     /// content.delta only
     public var delta: String?
     public var streamKind: String?
+    /// turn.progress only: the kind of step, as a word. Never the command or its target.
+    public var activity: String?
+    /// turn.plan only: tasks done and tasks in the plan.
+    public var done: Int?
+    public var total: Int?
+
+    private enum CodingKeys: String, CodingKey {
+        case type, threadId, delta, streamKind, activity, done, total
+    }
+
+    public init(
+        type: String, threadId: String, delta: String? = nil, streamKind: String? = nil,
+        activity: String? = nil, done: Int? = nil, total: Int? = nil
+    ) {
+        self.type = type
+        self.threadId = threadId
+        self.delta = delta
+        self.streamKind = streamKind
+        self.activity = activity
+        self.done = done
+        self.total = total
+    }
+
+    /// The fields a newer computer adds are read one by one: a value of the wrong kind reads as
+    /// absent and never fails the frame.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        type = try container.decode(String.self, forKey: .type)
+        threadId = try container.decode(String.self, forKey: .threadId)
+        delta = try container.decodeIfPresent(String.self, forKey: .delta)
+        streamKind = try container.decodeIfPresent(String.self, forKey: .streamKind)
+        activity = try? container.decodeIfPresent(String.self, forKey: .activity)
+        done = try? container.decodeIfPresent(Int.self, forKey: .done)
+        total = try? container.decodeIfPresent(Int.self, forKey: .total)
+    }
 }
 
 public enum Frame: Sendable {

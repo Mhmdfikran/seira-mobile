@@ -95,6 +95,9 @@ public struct CompanionState: Sendable {
     /// right now, and a reconnect that missed it gets the settled message
     /// instead, which is strictly better.
     public var streaming: [String: String] = [:]
+    /// What each running turn does and how far its task list is, per thread. It lives until the
+    /// turn ends, not until a reply settles: a reply in the middle of a turn leaves it in place.
+    public var progress: [String: TurnProgress] = [:]
     /// The bot's reasoning, per thread, when the provider emits it. Kept
     /// apart from `streaming` because it is not the answer — running them
     /// together reads as the bot contradicting itself mid-sentence.
@@ -540,7 +543,7 @@ public struct CompanionState: Sendable {
             // instead of starting fresh. The desktop client learned this the
             // hard way; no reason to learn it twice.
             if message.role == .bot, message.kind == .text {
-                clearStream(threadId)
+                clearLiveText(threadId)
             }
 
         case let .messagePatch(threadId, message):
@@ -739,6 +742,14 @@ public struct CompanionState: Sendable {
                 // is better than showing thinking as if it were the answer
                 break
             }
+        case "turn.progress":
+            guard let word = event.activity else { return }
+            progress[event.threadId, default: TurnProgress()].activity = GlanceActivity(wire: word)
+        case "turn.plan":
+            var plan = progress[event.threadId] ?? TurnProgress()
+            plan.stepsDone = event.done
+            plan.stepsTotal = event.total
+            progress[event.threadId] = plan
         case "turn.completed", "turn.failed", "turn.aborted":
             clearStream(event.threadId)
         default:
@@ -790,6 +801,11 @@ public struct CompanionState: Sendable {
     /// Drop a thread's live text. The settled message that triggers this
     /// already contains every token it held.
     public mutating func clearStream(_ threadId: String) {
+        clearLiveText(threadId)
+        progress.removeValue(forKey: threadId)
+    }
+
+    private mutating func clearLiveText(_ threadId: String) {
         streaming.removeValue(forKey: threadId)
         reasoning.removeValue(forKey: threadId)
     }

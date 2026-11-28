@@ -751,6 +751,8 @@ public struct CompanionState: Sendable {
             plan.stepsDone = event.done
             plan.stepsTotal = event.total
             progress[event.threadId] = plan
+        case "turn.started":
+            progress.removeValue(forKey: event.threadId)
         case "turn.completed", "turn.failed", "turn.aborted":
             clearStream(event.threadId)
         default:

@@ -92,6 +92,15 @@ final class GlanceTests: XCTestCase {
         XCTAssertNil(Glance.bots(state).first?.activity)
     }
 
+    func testATurnStartClearsTheProgressOfTheThread() {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.progress", threadId: "t1", activity: "edit")))
+        state.apply(.runtime(RuntimeEvent(type: "turn.plan", threadId: "t1", done: 2, total: 5)))
+        state.apply(.runtime(RuntimeEvent(type: "turn.started", threadId: "t1")))
+        XCTAssertTrue(state.progress["t1"] == nil)
+        XCTAssertNil(Glance.bots(state).first?.steps)
+    }
+
     func testARefreshKeepsTheProgressOfABusyTurnOnly() {
         var state = glanceState(busy: true)
         state.apply(.runtime(RuntimeEvent(type: "turn.progress", threadId: "t1", activity: "edit")))

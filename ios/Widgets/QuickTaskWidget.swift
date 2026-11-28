@@ -73,7 +73,7 @@ struct QuickTaskView: View {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.up.circle.fill")
                     .foregroundStyle(WidgetTint.working)
-                Text(verbatim: prompt.text)
+                Text(verbatim: prompt.chipText)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)

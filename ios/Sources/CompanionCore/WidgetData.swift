@@ -93,15 +93,24 @@ public struct WidgetChief: Codable, Equatable, Sendable {
 /// A text the person sent from this phone, with the bot that got it.
 public struct WidgetPrompt: Codable, Hashable, Sendable {
     public static let limit = 3
-    public static let maximumLength = 80
+    public static let maximumLength = 500
+    public static let displayLength = 80
 
     public let text: String
     public let botId: String
     public let botName: String
     public let threadId: String
 
+    /// What a chip shows: the first `displayLength` characters, and an ellipsis when the text is longer.
+    /// The chip sends the full `text`.
+    public var chipText: String {
+        guard text.count > Self.displayLength else { return text }
+        let start = text.prefix(Self.displayLength).trimmingCharacters(in: .whitespacesAndNewlines)
+        return start + "\u{2026}"
+    }
+
     /// The list after one more send, newest first. A text that is empty or longer than
-    /// `maximumLength` is not kept, because a chip sends exactly the text it shows.
+    /// `maximumLength` is not kept, because a chip must send the full text.
     /// A text the list already holds for the same bot moves to the front.
     public static func recording(
         _ text: String,

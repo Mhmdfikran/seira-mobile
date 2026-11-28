@@ -218,14 +218,27 @@ final class WidgetDataTests: XCTestCase {
         XCTAssertEqual(list.map(\.text), ["four", "three", "two"])
     }
 
-    func testAPromptIsTrimmedAndOneOverEightyCharactersIsNotKept() {
+    func testAPromptIsTrimmedAndOneOverFiveHundredCharactersIsNotKept() {
         let kept = WidgetPrompt.recording("  Check the build \n", botId: "b1", botName: "B", threadId: "t", in: [])
         XCTAssertEqual(kept.map(\.text), ["Check the build"])
-        let edge = String(repeating: "a", count: 80)
-        XCTAssertEqual(WidgetPrompt.recording(edge, botId: "b1", botName: "B", threadId: "t", in: []).count, 1)
-        let over = String(repeating: "a", count: 81)
+        let long = String(repeating: "a", count: 81)
+        XCTAssertEqual(WidgetPrompt.recording(long, botId: "b1", botName: "B", threadId: "t", in: []).map(\.text), [long])
+        let edge = String(repeating: "a", count: 500)
+        XCTAssertEqual(WidgetPrompt.recording(edge, botId: "b1", botName: "B", threadId: "t", in: []).map(\.text), [edge])
+        let over = String(repeating: "a", count: 501)
         XCTAssertEqual(WidgetPrompt.recording(over, botId: "b1", botName: "B", threadId: "t", in: kept), kept)
         XCTAssertEqual(WidgetPrompt.recording("   ", botId: "b1", botName: "B", threadId: "t", in: kept), kept)
+    }
+
+    func testAChipShowsEightyCharactersAndSendsTheFullText() {
+        let short = WidgetPrompt(text: String(repeating: "a", count: 80), botId: "b1", botName: "B", threadId: "t")
+        XCTAssertEqual(short.chipText, short.text)
+        let text = String(repeating: "a", count: 79) + " " + String(repeating: "b", count: 120)
+        let long = WidgetPrompt(text: text, botId: "b1", botName: "B", threadId: "t")
+        XCTAssertEqual(long.chipText, String(repeating: "a", count: 79) + "\u{2026}")
+        XCTAssertEqual(long.text, text)
+        let words = WidgetPrompt(text: String(repeating: "c", count: 90), botId: "b1", botName: "B", threadId: "t")
+        XCTAssertEqual(words.chipText, String(repeating: "c", count: 80) + "\u{2026}")
     }
 
     func testTheSameTextForTheSameBotMovesToTheFront() {

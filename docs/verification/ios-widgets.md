@@ -14,8 +14,9 @@ From `ios/`, run `swift test`. `WidgetDataTests` covers the snapshot:
 - The routines keep the next four, soonest first. The writer counts the routines
   left today from all routines. Without that count, the widget counts the four.
 - An app write keeps the action result that the widget extension wrote.
-- The prompts keep the last three. A prompt is trimmed. A prompt over 80 characters
-  is not kept, because a chip sends exactly the text it shows.
+- The prompts keep the last three. A prompt is trimmed. A prompt over 500 characters
+  is not kept, because a chip sends the full text. A chip shows the first 80
+  characters and an ellipsis.
 - A failed action shows for 30 seconds. Other results show for 8 seconds.
 
 `GlanceTests` checks that a new turn clears the progress of its thread.

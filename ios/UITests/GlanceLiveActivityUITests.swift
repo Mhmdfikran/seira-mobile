@@ -40,6 +40,46 @@ final class GlanceLiveActivityUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
     }
 
+    /// Launches once for each fixed scene (`-glance-scene`), so no paired computer is needed, and
+    /// photographs the compact island, the expanded island and the lock screen for it. The minimal
+    /// form shows only beside another app's activity and cannot be reached alone.
+    @MainActor
+    func testGlanceShowsEveryStateInEveryForm() {
+        continueAfterFailure = true
+        for scene in ["working", "approval", "question", "done", "failed", "crew", "stale"] {
+            let app = XCUIApplication()
+            app.terminate()
+            app.launchArguments = [
+                "-store-preview", "-approval-preview", "-glance-scene", scene,
+                "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                "-companion.prefs.islandIntro", "never",
+                "-companion.onboarding.welcomeSeen", "YES",
+                "-companion.onboarding.notificationsSeen", "YES"
+            ]
+            app.launch()
+            XCTAssertTrue(app.buttons["chat-row.preview-mochi"].waitForExistence(timeout: 15), "the preview bot is on the roster")
+            pause(5)
+
+            XCUIDevice.shared.press(.home)
+            pause(3)
+            capture("Glance \(scene): compact")
+
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.5)
+            pause(2)
+            capture("Glance \(scene): expanded")
+
+            XCUIDevice.shared.press(.home)
+            pause(1)
+            pressSideButton()
+            pause(2)
+            pressSideButton()
+            pause(3)
+            capture("Glance \(scene): lock screen")
+            XCUIDevice.shared.press(.home)
+        }
+    }
+
     /// The first press turns the screen off. The second press wakes it on the lock screen.
     private func pressSideButton() {
         let lock = NSSelectorFromString("pressLockButton")

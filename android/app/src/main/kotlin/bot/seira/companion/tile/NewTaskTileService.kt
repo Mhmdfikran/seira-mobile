@@ -9,7 +9,7 @@ import bot.seira.companion.widget.WidgetSnapshotStore
 import bot.seira.companion.widget.openAppIntent
 
 /** Quick Settings tile that opens a new message to the chief of staff, with the keyboard ready. */
-class NewTaskTileService : TalkTileService() {
+open class NewTaskTileService : TalkTileService() {
     override val labelRes: Int get() = R.string.tile_new_task_label
 
     override fun clickIntent(): Intent = NewTaskIntents.intent(this)

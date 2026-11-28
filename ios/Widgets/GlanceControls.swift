@@ -7,12 +7,12 @@ import CompanionCore
 import SwiftUI
 
 struct GlancePill: View {
-    static let height: CGFloat = 30
+    static let regularHeight: CGFloat = 30
     static let compactHeight: CGFloat = 24
 
     let title: LocalizedStringKey
     let fill: Color
-    var height: CGFloat = GlancePill.height
+    var height: CGFloat = GlancePill.regularHeight
 
     var body: some View {
         Text(title)
@@ -47,7 +47,7 @@ struct GlanceNaturalPill: View {
 struct GlanceOpenChat: View {
     let content: GlanceContent
     var natural = false
-    var height: CGFloat = GlancePill.height
+    var height: CGFloat = GlancePill.regularHeight
 
     var body: some View {
         if let url = GlanceLink.chat(threadId: content.threadId) {

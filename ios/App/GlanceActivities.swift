@@ -5,6 +5,7 @@
 // activity is exact while the app is alive.
 #if !targetEnvironment(macCatalyst)
 import ActivityKit
+import UIKit
 #endif
 import Combine
 import CompanionCore
@@ -39,6 +40,7 @@ final class GlanceCoordinator {
     private var dueTask: Task<Void, Never>?
     #if DEBUG
     private var showsScene = false
+    private var sceneReport: GlanceSceneReport?
     #endif
 
     func attach(to session: Session) {
@@ -328,18 +330,99 @@ final class GlanceCoordinator {
     }
 
     private func startScene(_ name: String) {
-        guard authorization.areActivitiesEnabled else { return }
-        let now = Date()
-        let (content, stale) = GlancePreviewScene.content(name, now: now)
+        let report = sceneReport ?? GlanceSceneReport()
+        sceneReport = report
+        guard authorization.areActivitiesEnabled else {
+            report.add("\(name): Live Activities are off")
+            return
+        }
+        let (content, stale) = GlancePreviewScene.content(name, now: Date())
+        let state = ActivityContent(state: content, staleDate: stale)
         Task {
+            await Self.waitUntilActive()
             for old in SystemActivity.activities { await old.end(nil, dismissalPolicy: .immediate) }
-            _ = try? SystemActivity.request(
-                attributes: GlanceActivityAttributes(), content: ActivityContent(state: content, staleDate: stale), pushType: nil
-            )
+            for attempt in 1...3 {
+                do {
+                    let created = try SystemActivity.request(attributes: GlanceActivityAttributes(), content: state, pushType: nil)
+                    report.add("\(name): started")
+                    self.watch(created, scene: name, report: report)
+                    return
+                } catch {
+                    report.add("\(name): request \(attempt) failed: \(String(reflecting: error)) \(error.localizedDescription)")
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                }
+            }
+        }
+    }
+
+    /// ActivityKit starts an activity only for an app in the foreground. At the first `onAppear` the
+    /// app can still be inactive.
+    private static func waitUntilActive() async {
+        var tries = 0
+        while UIApplication.shared.applicationState != .active && tries < 50 {
+            tries += 1
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
+    private func watch(_ activity: SystemActivity, scene: String, report: GlanceSceneReport) {
+        Task {
+            for await state in activity.activityStateUpdates {
+                report.add("\(scene): \(state)")
+            }
         }
     }
     #endif
 }
+
+#if DEBUG
+/// What each `-glance-scene` request did, on screen. The scene UI test reads it by its identifier.
+@MainActor
+private final class GlanceSceneReport {
+    private var window: UIWindow?
+    private var label: UILabel?
+    private var lines: [String] = []
+
+    func add(_ line: String) {
+        lines.append(line)
+        let label = self.label ?? makeLabel()
+        label?.text = lines.joined(separator: "\n")
+    }
+
+    private func makeLabel() -> UILabel? {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return nil }
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        label.textColor = .white
+        label.backgroundColor = UIColor.black.withAlphaComponent(0.75)
+        label.accessibilityIdentifier = "glance-scene-report"
+        label.translatesAutoresizingMaskIntoConstraints = false
+        let controller = UIViewController()
+        controller.view.backgroundColor = .clear
+        controller.view.addSubview(label)
+        let guide = controller.view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 8),
+            label.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -8),
+            label.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -8),
+        ])
+        let window = GlancePassThroughWindow(windowScene: scene)
+        window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.alert.rawValue + 1)
+        window.backgroundColor = .clear
+        window.rootViewController = controller
+        window.isHidden = false
+        self.window = window
+        self.label = label
+        return label
+    }
+}
+
+/// Every touch goes to the app below.
+private final class GlancePassThroughWindow: UIWindow {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
+}
+#endif
 
 #endif
 
@@ -364,13 +447,13 @@ enum GlancePreviewScene {
         case "approval":
             let ask = GlanceAsk(
                 kind: .approval, requestId: "scene", threadId: "scene-mochi-thread",
-                title: "Run a command in the shop folder", detail: "npm test --filter login", at: 1
+                title: "Run a command in the shop folder", detail: "npm test --filter login", at: Double(nowMs)
             )
             return (GlanceContent(entry: entry(bot(.needs, ask: ask))), nil)
         case "question":
             let ask = GlanceAsk(
                 kind: .question, requestId: "scene", threadId: "scene-mochi-thread",
-                title: "Which logo goes on the invoice?", detail: "", at: 1, options: ["Blue logo", "Green logo"]
+                title: "Which logo goes on the invoice?", detail: "", at: Double(nowMs), options: ["Blue logo", "Green logo"]
             )
             return (GlanceContent(entry: entry(bot(.question, ask: ask))), nil)
         case "done":
@@ -387,7 +470,7 @@ enum GlancePreviewScene {
         case "crew":
             let ask = GlanceAsk(
                 kind: .approval, requestId: "scene", threadId: "scene-pip-thread",
-                title: "Run a command in the shop folder", detail: "", at: 1
+                title: "Run a command in the shop folder", detail: "", at: Double(nowMs)
             )
             let others = [
                 bot(.needs, id: "scene-pip", name: "Pip", ask: ask),

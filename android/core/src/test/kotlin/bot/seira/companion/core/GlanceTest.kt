@@ -37,17 +37,18 @@ class GlanceTest {
     @Test
     fun aBotThatStopsWorkingShowsAsFinishedForEightSecondsThenLeaves() {
         var memory = Glance.step(GlanceMemory(), listOf(entry("a", GlanceState.WORKING, line = "Reading")), now = 1_000).first
-        val (afterStop, stopped) = Glance.step(memory, emptyList(), now = 2_000)
+        val (afterStop, stopped) = Glance.step(memory, emptyList(), now = 10_000)
         val done = stopped.entries.single()
         assertEquals(GlanceState.DONE, done.bot.state)
         assertEquals("", done.bot.line)
         assertNull(done.bot.ask)
-        assertEquals(2_000 + Glance.DONE_MS, stopped.nextAt)
+        assertEquals(10_000 + Glance.DONE_MS, stopped.nextAt)
+        assertEquals(18_000L, stopped.nextAt)
         memory = afterStop
 
-        val (stillDone, view) = Glance.step(memory, emptyList(), now = 2_000 + Glance.DONE_MS - 1)
+        val (stillDone, view) = Glance.step(memory, emptyList(), now = 17_999)
         assertEquals(listOf(GlanceState.DONE), view.entries.map { it.bot.state })
-        val (_, gone) = Glance.step(stillDone, emptyList(), now = 2_000 + Glance.DONE_MS)
+        val (_, gone) = Glance.step(stillDone, emptyList(), now = 18_000)
         assertTrue(gone.entries.isEmpty())
         assertNull(gone.nextAt)
     }
@@ -313,17 +314,6 @@ class GlanceTest {
     }
 
     // Glance v2 (AC-01 to AC-07)
-
-    @Test
-    fun aBotThatStopsWorkingShowsAsFinishedForEightSecondsThenLeaves() {
-        val memory = Glance.step(GlanceMemory(), listOf(working()), now = 1_000).first
-        val (afterStop, stopped) = Glance.step(memory, emptyList(), now = 10_000)
-        assertEquals(GlanceState.DONE, stopped.entries.single().bot.state)
-        assertEquals(18_000L, stopped.nextAt)
-        val (stillDone, view) = Glance.step(afterStop, emptyList(), now = 17_999)
-        assertEquals(listOf(GlanceState.DONE), view.entries.map { it.bot.state })
-        assertTrue(Glance.step(stillDone, emptyList(), now = 18_000).second.entries.isEmpty())
-    }
 
     @Test
     fun aTurnProgressGivesTheWorkingBotItsActivityUntilTheTurnEnds() {

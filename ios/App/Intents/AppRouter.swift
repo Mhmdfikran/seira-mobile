@@ -6,6 +6,8 @@ enum AppRoute: Equatable {
     /// call waits for the person to tap Start call.
     case talk(confirmed: Bool)
     case newChat
+    /// seira://new-task: the message field of the main bot. It sends nothing.
+    case newTask
 }
 
 @MainActor
@@ -19,6 +21,7 @@ final class AppRouter: ObservableObject {
         switch url.host?.lowercased() {
         case "talk": return .talk(confirmed: false)
         case "new-chat": return .newChat
+        case "new-task": return .newTask
         default: return nil
         }
     }

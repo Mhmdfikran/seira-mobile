@@ -597,6 +597,17 @@ struct ChatView: View {
         // view (`showsJumpToLatest`).
         .onUserScrollCompat { scrolling in readerScroll(scrolling) }
         .task(id: session.focusedMessageId) { revealFocusedMessage(proxy, in: transcript) }
+        .task(id: session.composeThreadId) { await focusComposerIfAsked() }
+    }
+
+    /// Next task, from the Live Activity: the chat opens with the cursor in its message field.
+    @MainActor
+    private func focusComposerIfAsked() async {
+        guard session.composeThreadId == threadId else { return }
+        try? await Task.sleep(nanoseconds: 400_000_000)
+        guard !Task.isCancelled, session.composeThreadId == threadId else { return }
+        composerFocused = true
+        session.consumeCompose()
     }
 
     /// The rows, then whatever is live, then the end marker.

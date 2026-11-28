@@ -1,0 +1,3 @@
+Pantau bot dari notifikasi. Saat bot bekerja, kamu melihat jam berjalan, apa yang dikerjakan, dan "Step 3 of 5" saat bot mengikuti daftar. Hentikan bot, jawab pertanyaannya, atau coba lagi tanpa membuka app. Bot yang selesai menampilkan ringkasan dan jumlah berkas yang berubah.
+Widget baru: Needs you, Crew, Bot, Talk, Today, Quick task, dan Routines. Juga baru: tile New task, Mute di Live call, dan pemberitahuan sebelum routine mulai.
+Beberapa fitur butuh Seira terbaru di komputer.

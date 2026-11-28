@@ -30,6 +30,39 @@ class NativeSurfacesManifestTest {
     }
 
     @Test
+    fun `all eight widgets are declared with a provider file each`() {
+        val receivers = mapOf(
+            ".widget.UpdatesWidgetReceiver" to "updates",
+            ".widget.NeedsYouWidgetReceiver" to "needs_you",
+            ".widget.CrewWidgetReceiver" to "crew",
+            ".widget.BotWidgetReceiver" to "bot",
+            ".widget.TalkWidgetReceiver" to "talk",
+            ".widget.TodayWidgetReceiver" to "today",
+            ".widget.QuickTaskWidgetReceiver" to "quick_task",
+            ".widget.RoutinesWidgetReceiver" to "routines",
+        )
+        for ((name, key) in receivers) {
+            val receiver = component("receiver", name)
+            val action = (receiver.getElementsByTagName("action").item(0) as Element).getAttributeNS(android, "name")
+            assertEquals("android.appwidget.action.APPWIDGET_UPDATE", action, name)
+            val meta = receiver.getElementsByTagName("meta-data").item(0) as Element
+            assertEquals("android.appwidget.provider", meta.getAttributeNS(android, "name"), name)
+            val file = meta.getAttributeNS(android, "resource").removePrefix("@xml/")
+            assertNotNull(parse(resource("src/main/res/xml/$file.xml")), name)
+            assertEquals("${key}_widget_info", file, name)
+        }
+    }
+
+    @Test
+    fun `the Bot widget has a setup screen and both tiles are bound only by the system`() {
+        val config = component("activity", ".widget.BotWidgetConfigActivity")
+        assertEquals("android.appwidget.action.APPWIDGET_CONFIGURE", (config.getElementsByTagName("action").item(0) as Element).getAttributeNS(android, "name"))
+        for (name in listOf(".tile.TalkTileService", ".tile.NewTaskTileService")) {
+            assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", component("service", name).getAttributeNS(android, "permission"), name)
+        }
+    }
+
+    @Test
     fun `the launcher reads the static shortcuts and the Talk shortcut sends the talk action`() {
         val alias = component("activity-alias", "com.openmausbot.companion.MainActivity")
         assertEquals(".MainActivity", alias.getAttributeNS(android, "targetActivity"))

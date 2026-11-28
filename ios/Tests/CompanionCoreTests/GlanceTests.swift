@@ -26,20 +26,20 @@ final class GlanceTests: XCTestCase {
         XCTAssertEqual(view.focus?.bot.botId, "q")
     }
 
-    func testABotThatStopsWorkingShowsAsFinishedForFourSecondsThenLeaves() throws {
+    func testABotThatStopsWorkingShowsAsFinishedForEightSecondsThenLeaves() throws {
         var memory = Glance.step(GlanceMemory(), bots: [entry("a", .working, line: "Reading")], now: 1_000).0
-        let (afterStop, stopped) = Glance.step(memory, bots: [], now: 2_000)
+        let (afterStop, stopped) = Glance.step(memory, bots: [], now: 10_000)
         let done = try XCTUnwrap(stopped.entries.first)
         XCTAssertEqual(stopped.entries.count, 1)
         XCTAssertEqual(done.bot.state, .done)
         XCTAssertEqual(done.bot.line, "")
         XCTAssertNil(done.bot.ask)
-        XCTAssertEqual(stopped.nextAt, 2_000 + Glance.doneMs)
+        XCTAssertEqual(stopped.nextAt, 18_000)
         memory = afterStop
 
-        let (stillDone, view) = Glance.step(memory, bots: [], now: 2_000 + Glance.doneMs - 1)
+        let (stillDone, view) = Glance.step(memory, bots: [], now: 17_999)
         XCTAssertEqual(view.entries.map(\.bot.state), [.done])
-        let (_, gone) = Glance.step(stillDone, bots: [], now: 2_000 + Glance.doneMs)
+        let (_, gone) = Glance.step(stillDone, bots: [], now: 18_000)
         XCTAssertTrue(gone.entries.isEmpty)
         XCTAssertNil(gone.nextAt)
     }
@@ -68,6 +68,191 @@ final class GlanceTests: XCTestCase {
         let (_, view) = Glance.step(early, bots: [entry("a", .working), entry("b", .working)], now: 50)
         XCTAssertEqual(view.entries.map(\.bot.botId), ["b", "a"])
         XCTAssertEqual(view.entries.map(\.startedAt), [0, 50])
+    }
+
+    func testTheFinishedStateLastsExactlyEightSeconds() {
+        XCTAssertEqual(Glance.doneMs, 8_000)
+        let memory = Glance.step(GlanceMemory(), bots: [entry("a", .working)], now: 1_000).0
+        let (afterStop, stopped) = Glance.step(memory, bots: [], now: 10_000)
+        XCTAssertEqual(stopped.entries.map(\.bot.state), [.done])
+        let (still, last) = Glance.step(afterStop, bots: [], now: 17_999)
+        XCTAssertEqual(last.entries.map(\.bot.state), [.done])
+        let (_, gone) = Glance.step(still, bots: [], now: 18_000)
+        XCTAssertTrue(gone.entries.isEmpty)
+    }
+
+    // Turn progress, options, digest and failure (AC-01..AC-06, AC-13, AC-15, AC-17)
+
+    func testATurnProgressGivesTheWorkingBotItsActivityUntilTheTurnEnds() throws {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.progress", threadId: "t1", activity: "edit")))
+        XCTAssertEqual(try XCTUnwrap(Glance.bots(state).first).activity, .edit)
+        state.apply(.runtime(RuntimeEvent(type: "turn.completed", threadId: "t1")))
+        XCTAssertTrue(state.progress["t1"] == nil)
+        XCTAssertNil(Glance.bots(state).first?.activity)
+    }
+
+    func testATurnStartClearsTheProgressOfTheThread() {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.progress", threadId: "t1", activity: "edit")))
+        state.apply(.runtime(RuntimeEvent(type: "turn.plan", threadId: "t1", done: 2, total: 5)))
+        state.apply(.runtime(RuntimeEvent(type: "turn.started", threadId: "t1")))
+        XCTAssertTrue(state.progress["t1"] == nil)
+        XCTAssertNil(Glance.bots(state).first?.steps)
+    }
+
+    func testARefreshKeepsTheProgressOfABusyTurnOnly() {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.progress", threadId: "t1", activity: "edit")))
+        let busy = state.bots
+        state.hydrate(Fleet(bots: busy, groups: []))
+        XCTAssertEqual(state.progress["t1"]?.activity, .edit)
+        var idle = busy[0]
+        idle.busy = false
+        state.hydrate(Fleet(bots: [idle], groups: []))
+        XCTAssertTrue(state.progress["t1"] == nil)
+    }
+
+    func testAnUnknownActivityShowsAsUsingATool() throws {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.progress", threadId: "t1", activity: "browse_dom")))
+        XCTAssertEqual(try XCTUnwrap(Glance.bots(state).first).activity, .tool)
+    }
+
+    func testATurnPlanGivesTheWorkingBotItsSteps() throws {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.plan", threadId: "t1", done: 2, total: 5)))
+        XCTAssertEqual(try XCTUnwrap(Glance.bots(state).first).steps, GlanceSteps(done: 2, total: 5))
+        XCTAssertEqual(GlanceSteps(done: 2, total: 5).current, 3)
+        XCTAssertEqual(GlanceSteps(done: 5, total: 5).current, 5)
+    }
+
+    func testAPlanWithFewerThanTwoStepsGivesNoSteps() throws {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.plan", threadId: "t1", done: 0, total: 1)))
+        XCTAssertNil(try XCTUnwrap(Glance.bots(state).first).steps)
+    }
+
+    func testAPlanWithMoreDoneThanTotalGivesNoSteps() throws {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.plan", threadId: "t1", done: 4, total: 3)))
+        XCTAssertNil(try XCTUnwrap(Glance.bots(state).first).steps)
+    }
+
+    func testAPlanWithAMissingCountGivesNoSteps() throws {
+        let json = Data(#"{"type":"turn.plan","threadId":"t1","total":4}"#.utf8)
+        let event = try JSONDecoder().decode(RuntimeEvent.self, from: json)
+        var state = glanceState(busy: true)
+        state.apply(.runtime(event))
+        XCTAssertNil(try XCTUnwrap(Glance.bots(state).first).steps)
+    }
+
+    func testAQuestionGivesAtMostTwoOptions() throws {
+        var state = glanceState()
+        state.messages = ["t1": [options("m1", question("q1", ["Yes", "No", "Later"]), at: 1)]]
+        let ask = try XCTUnwrap(Glance.bots(state).first?.ask)
+        XCTAssertEqual(ask.kind, .question)
+        XCTAssertEqual(ask.options, ["Yes", "No"])
+    }
+
+    func testAQuestionWithAnOptionOverTwentyEightCharactersGivesNoOptions() throws {
+        var state = glanceState()
+        let long = String(repeating: "a", count: Glance.optionLimit + 1)
+        state.messages = ["t1": [options("m1", question("q1", ["Yes", long]), at: 1)]]
+        XCTAssertEqual(try XCTUnwrap(Glance.bots(state).first?.ask).options, [])
+        let exact = String(repeating: "a", count: Glance.optionLimit)
+        state.messages = ["t1": [options("m1", question("q1", ["Yes", exact]), at: 1)]]
+        XCTAssertEqual(try XCTUnwrap(Glance.bots(state).first?.ask).options, ["Yes", exact])
+    }
+
+    func testAnApprovalHasNoOptions() throws {
+        var state = glanceState()
+        state.messages = ["t1": [options("m1", permission("r1", subtitle: "ls"), at: 1)]]
+        XCTAssertEqual(try XCTUnwrap(Glance.bots(state).first?.ask).options, [])
+    }
+
+    func testAFinishedBotCarriesTheSummaryDurationAndFilesOfItsDigest() throws {
+        let memory = Glance.step(GlanceMemory(), bots: [entry("b1", .working)], now: 1_000).0
+        var state = glanceState()
+        var message = Message(id: "d1", role: .bot, kind: .digest, at: 9_500)
+        message.digest = TurnDigest(
+            at: 9_500, durationMs: 42_000, reply: String(repeating: "a", count: 200),
+            files: DigestFiles(changed: ["a.txt", "b.txt"], added: ["c.txt"], deleted: [])
+        )
+        state.messages = ["b1-thread": [message]]
+        let digests = Glance.digests(state, threadIds: ["b1-thread"])
+        let (_, view) = Glance.step(memory, bots: [], now: 10_000, digests: digests)
+        let done = try XCTUnwrap(view.entries.first?.bot)
+        XCTAssertEqual(done.state, .done)
+        XCTAssertEqual(done.summary.unicodeScalars.count, Glance.summaryLimit)
+        XCTAssertEqual(done.durationMs, 42_000)
+        XCTAssertEqual(done.filesChanged, 3)
+    }
+
+    func testAFinishedBotWithoutADigestUsesTheTimeItWorked() throws {
+        let memory = Glance.step(GlanceMemory(), bots: [entry("b1", .working)], now: 1_000).0
+        let (_, view) = Glance.step(memory, bots: [], now: 10_000)
+        let done = try XCTUnwrap(view.entries.first?.bot)
+        XCTAssertEqual(done.summary, "")
+        XCTAssertEqual(done.durationMs, 9_000)
+        XCTAssertNil(done.filesChanged)
+    }
+
+    func testADigestOfAnEarlierTurnIsNotUsed() throws {
+        let memory = Glance.step(GlanceMemory(), bots: [entry("b1", .working)], now: 1_000).0
+        let old = GlanceDigest(reply: "Old news", durationMs: 5, filesChanged: 9, at: 500)
+        let (_, view) = Glance.step(memory, bots: [], now: 10_000, digests: ["b1-thread": old])
+        let done = try XCTUnwrap(view.entries.first?.bot)
+        XCTAssertEqual(done.summary, "")
+        XCTAssertEqual(done.durationMs, 9_000)
+    }
+
+    func testAFailedBotCarriesItsCauseAndWhetherItCanRetry() throws {
+        var state = glanceState(unread: true)
+        var limit = activity("e1", "error: Usage limit reached")
+        limit.tool?.limitResetsAt = 5_000_000
+        state.messages = ["t1": [text("u1", .user, "Fix it"), limit]]
+        var failed = try XCTUnwrap(Glance.bots(state).first)
+        XCTAssertEqual(failed.state, .failed)
+        XCTAssertEqual(failed.failure, .limit(resetsAt: 5_000_000))
+        XCTAssertFalse(failed.canRetry)
+
+        var setup = activity("e1", "error: Install the tool first")
+        setup.tool?.setup = true
+        state.messages = ["t1": [text("u1", .user, "Fix it"), setup]]
+        failed = try XCTUnwrap(Glance.bots(state).first)
+        XCTAssertEqual(failed.failure, .setup)
+        XCTAssertFalse(failed.canRetry)
+
+        state.messages = ["t1": [text("u1", .user, "Fix it"), activity("e1", "error: The engine stopped")]]
+        failed = try XCTUnwrap(Glance.bots(state).first)
+        XCTAssertEqual(failed.failure, .other)
+        XCTAssertTrue(failed.canRetry)
+
+        state.messages = ["t1": [activity("e1", "error: The engine stopped")]]
+        XCTAssertFalse(try XCTUnwrap(Glance.bots(state).first).canRetry)
+    }
+
+    func testNoGlanceTextCarriesACommandOrAFileNameOutsideTheApprovalDetail() throws {
+        let json = Data(
+            #"{"type":"turn.progress","threadId":"t1","activity":"command","command":"rm -rf build","target":"secret.txt"}"#.utf8
+        )
+        let event = try JSONDecoder().decode(RuntimeEvent.self, from: json)
+        var state = glanceState(busy: true)
+        state.apply(.runtime(event))
+        let working = try XCTUnwrap(Glance.bots(state).first)
+        XCTAssertEqual(working.activity, .command)
+        XCTAssertFalse(String(describing: working).contains("rm -rf"))
+        XCTAssertFalse(String(describing: working).contains("secret.txt"))
+
+        state.messages = ["t1": [options("m1", permission("r1", subtitle: "rm -rf build secret.txt"), at: 1)]]
+        let asked = try XCTUnwrap(Glance.bots(state).first)
+        let outside = [asked.name, asked.line, asked.summary, asked.ask?.title ?? ""] + (asked.ask?.options ?? [])
+        for text in outside {
+            XCTAssertFalse(text.contains("rm -rf"))
+            XCTAssertFalse(text.contains("secret.txt"))
+        }
+        XCTAssertEqual(asked.ask?.detail, "rm -rf build secret.txt")
     }
 
     // What the state says (AC-04, AC-05)
@@ -290,6 +475,22 @@ final class GlanceTests: XCTestCase {
     }
 
     // Helpers
+
+    private func glanceState(busy: Bool? = nil, unread: Bool = false) -> CompanionState {
+        var bot = makeBot("b1", busy: busy, unread: unread)
+        bot.threadId = "t1"
+        var state = CompanionState()
+        state.bots = [bot]
+        return state
+    }
+
+    private func question(_ requestId: String, _ choices: [String]) -> OptionCard {
+        var card = permission(requestId, subtitle: "Which one?")
+        card.tool = nil
+        card.requestType = "question"
+        card.options = choices
+        return card
+    }
 
     private func entry(_ id: String, _ state: GlanceState, line: String = "") -> GlanceBot {
         GlanceBot(

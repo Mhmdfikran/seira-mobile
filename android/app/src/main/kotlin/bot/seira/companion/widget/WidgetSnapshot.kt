@@ -1,11 +1,5 @@
 package bot.seira.companion.widget
 
-import bot.seira.companion.core.Chat
-import bot.seira.companion.core.ActivityDetail
-import bot.seira.companion.core.CompanionState
-import bot.seira.companion.ui.ChatUpdate
-import bot.seira.companion.ui.UpdateKind
-import bot.seira.companion.ui.updates
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -23,6 +17,14 @@ data class WidgetSnapshot(
     /** The Activity setting the rows were folded under. */
     val detail: String? = null,
     val rows: List<Row> = emptyList(),
+    /** The next enabled routines, soonest first. */
+    val routines: List<RoutineRow> = emptyList(),
+    /** How many enabled routines run later today, all of them, not only the [routines] kept. */
+    val routinesToday: Int = 0,
+    /** The main bot: the one a new task goes to. */
+    val chief: Chief? = null,
+    /** What the person sent from this phone last, newest first. */
+    val prompts: List<Prompt> = emptyList(),
 ) {
     @Serializable
     enum class Kind {
@@ -44,9 +46,66 @@ data class WidgetSnapshot(
         val line: String,
         /** When this chat's current kind began. Null means not known. */
         val since: Long? = null,
+        /** Working only: when the turn began. Falls back to [since]. */
+        val startedAt: Long? = null,
+        /** Working only: one word from `GlanceActivity`, lower case. Never a command or a file. */
+        val activity: String? = null,
+        val stepsDone: Int? = null,
+        val stepsTotal: Int? = null,
+        /** The id of the mascot mood that fits the state. */
+        val mood: String? = null,
+        /** The bot's own last words while it works, without markup. */
+        val said: String? = null,
+        val ask: Ask? = null,
     ) {
-        internal fun matchesExceptLine(other: Row): Boolean = copy(line = "") == other.copy(line = "")
+        internal fun matchesExceptLine(other: Row): Boolean = narrationless() == other.narrationless()
+
+        internal fun saysTheSameAs(other: Row): Boolean = line == other.line && said == other.said && activity == other.activity
+
+        private fun narrationless(): Row = copy(line = "", said = null, activity = null)
     }
+
+    @Serializable
+    data class Ask(
+        val kind: AskKind,
+        val requestId: String,
+        val title: String = "",
+        /** Security: the whole approval text, or empty. Never a cut text. */
+        val detail: String = "",
+        val options: List<String> = emptyList(),
+    )
+
+    @Serializable
+    enum class AskKind {
+        @SerialName("approval") APPROVAL,
+        @SerialName("question") QUESTION,
+        @SerialName("review") REVIEW,
+    }
+
+    @Serializable
+    data class RoutineRow(
+        val id: String,
+        val name: String,
+        val botId: String,
+        val botName: String = "",
+        val lookKey: String = "",
+        val color: String = "",
+        val nextRunAt: Long,
+        val schedule: String = "",
+        val threadId: String = "",
+    )
+
+    @Serializable
+    data class Chief(
+        val botId: String,
+        val name: String,
+        val color: String = "",
+        val lookKey: String = "",
+        val threadId: String = "",
+    )
+
+    @Serializable
+    data class Prompt(val text: String, val botId: String, val botName: String = "")
 
     /**
      * Payload changes publish at once. A working row whose line alone moved is
@@ -55,10 +114,11 @@ data class WidgetSnapshot(
      */
     fun shouldReplace(previous: WidgetSnapshot?, workingLineIntervalMs: Long = WORKING_LINE_INTERVAL_MS): Boolean {
         if (previous == null || connectionId != previous.connectionId || rows.size != previous.rows.size) return true
+        if (routines != previous.routines || routinesToday != previous.routinesToday || chief != previous.chief || prompts != previous.prompts) return true
         var narrationOnly = false
         for ((current, held) in rows.zip(previous.rows)) {
             if (!current.matchesExceptLine(held)) return true
-            if (current.line != held.line) {
+            if (!current.saysTheSameAs(held)) {
                 if (current.kind != Kind.WORKING) return true
                 narrationOnly = true
             }
@@ -103,47 +163,4 @@ class WidgetSinceClock(seed: WidgetSnapshot? = null) {
     }
 
     private fun key(botId: String, threadId: String) = "$botId/$threadId"
-}
-
-internal fun UpdateKind.toWidgetKind(): WidgetSnapshot.Kind = when (this) {
-    UpdateKind.NEEDS_YOU -> WidgetSnapshot.Kind.NEEDS_YOU
-    UpdateKind.WORKING -> WidgetSnapshot.Kind.WORKING
-    UpdateKind.TO_REVIEW -> WidgetSnapshot.Kind.TO_REVIEW
-}
-
-/** Freezes the current updates for the widget, one row per update. */
-internal fun CompanionState.widgetSnapshot(
-    connectionId: String,
-    detail: ActivityDetail,
-    now: Long,
-    clock: WidgetSinceClock = WidgetSinceClock(),
-): WidgetSnapshot {
-    val updates = updates(detail)
-    val rows = updates.map { update -> update.toRow(clock, now) }
-    clock.forgetAbsentFrom(rows.map { it.botId to it.threadId })
-    return WidgetSnapshot(now, connectionId, detail.wireValue, rows)
-}
-
-private fun ChatUpdate.toRow(clock: WidgetSinceClock, now: Long): WidgetSnapshot.Row {
-    val widgetKind = kind.toWidgetKind()
-    return WidgetSnapshot.Row(
-        botId = chat.id,
-        threadId = chat.threadId,
-        roomId = (chat as? Chat.RoomChat)?.room?.id,
-        name = chat.name,
-        color = chat.color,
-        lookKey = lookKey(chat),
-        kind = widgetKind,
-        line = line.replace('\n', ' ').take(WidgetSnapshot.MAX_LINE),
-        since = clock.stamp(chat.id, chat.threadId, widgetKind, now),
-    )
-}
-
-internal fun lookKey(chat: Chat): String = when (chat) {
-    is Chat.BotChat -> listOf(
-        chat.bot.mascotBody.orEmpty(),
-        chat.color,
-        chat.bot.mascotAccessories.orEmpty().joinToString(","),
-    ).joinToString("|")
-    is Chat.RoomChat -> "room|${chat.color}"
 }

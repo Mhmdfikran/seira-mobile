@@ -16,6 +16,9 @@ import bot.seira.companion.lifecycle.ServiceProcessAnchor
 import bot.seira.companion.lifecycle.SessionLingerController
 import bot.seira.companion.lifecycle.installSessionLinger
 import bot.seira.companion.glance.GlanceActionHandler
+import bot.seira.companion.glance.GlanceMascot
+import bot.seira.companion.routine.RoutineAlarms
+import bot.seira.companion.routine.RoutineCountdownObserver
 import bot.seira.companion.glance.GlanceNotifier
 import bot.seira.companion.notifications.LocalNotificationPoster
 import bot.seira.companion.notifications.NotificationActionHandler
@@ -25,12 +28,14 @@ import bot.seira.companion.storage.PrefsPushRegistrationStore
 import bot.seira.companion.shortcuts.BotShortcutSync
 import bot.seira.companion.shortcuts.BotShortcuts
 import bot.seira.companion.tile.TalkTileState
-import bot.seira.companion.widget.UpdatesWidget
+import bot.seira.companion.widget.PromptHistory
+import bot.seira.companion.widget.TalkWidgetState
 import bot.seira.companion.widget.WidgetFaces
+import bot.seira.companion.widget.WidgetRegistry
+import bot.seira.companion.widget.WidgetScheduleText
 import bot.seira.companion.widget.WidgetSnapshotStore
 import bot.seira.companion.widget.WidgetSync
 import bot.seira.companion.widget.WorkManagerFreshness
-import androidx.glance.appwidget.updateAll
 import bot.seira.companion.storage.ChatPreferences
 import bot.seira.companion.permissions.CompanionPermissions
 import bot.seira.companion.sharing.ShareInbox
@@ -61,6 +66,9 @@ class SeiraApp : Application() {
     lateinit var notificationActions: NotificationActionHandler
         private set
     lateinit var glanceActions: GlanceActionHandler
+    lateinit var routineAlarms: RoutineAlarms
+        private set
+    lateinit var routineCountdown: RoutineCountdownObserver
         private set
     lateinit var shortcuts: BotShortcuts
         private set
@@ -96,6 +104,10 @@ class SeiraApp : Application() {
     lateinit var chatPreferences: ChatPreferences
         private set
 
+    /** The last prompts sent from this phone, for the Quick task widget. */
+    lateinit var promptHistory: PromptHistory
+        private set
+
     override fun onCreate() {
         super.onCreate()
         shareInbox = ShareInbox()
@@ -129,9 +141,19 @@ class SeiraApp : Application() {
         shortcuts = BotShortcuts(this)
         notifications.bind(session, avatars, shortcuts, appScope)
         notificationActions = NotificationActionHandler(session, notifications)
-        val glance = GlanceNotifier(this, session.state, session.status, avatarFor = { bot -> avatars.bitmapFor(bot) })
+        val glance = GlanceNotifier(
+            this, session.state, session.status,
+            avatarFor = { bot -> avatars.bitmapFor(bot) },
+            mascotFor = { bot, state -> GlanceMascot.render(this, bot, state) },
+        )
         glanceActions = GlanceActionHandler(this, session, glance, glance::budget)
         glance.start(appScope)
+        routineAlarms = RoutineAlarms(this)
+        routineCountdown = RoutineCountdownObserver(
+            this, session, routineAlarms,
+            avatarFor = { bot -> avatars.bitmapFor(bot) },
+        )
+        routineCountdown.start(appScope)
         pushDelivery = PushDelivery(session, notifications)
         RemotePush(this, session, appScope).start()
         appScope.launch {
@@ -140,22 +162,43 @@ class SeiraApp : Application() {
         chatPreferences = ChatPreferences(this)
         val widgetStore = WidgetSnapshotStore.forContext(this)
         val widgetFaces = WidgetFaces(this, widgetStore)
+        promptHistory = PromptHistory.forStore(widgetStore, java.util.concurrent.Executors.newSingleThreadExecutor())
         appScope.launch {
             WidgetSync(
                 session = session,
                 store = widgetStore,
                 detail = chatPreferences.activityDetail,
                 faces = widgetFaces::ensure,
-                refresh = { UpdatesWidget().updateAll(this@SeiraApp) },
+                refresh = { WidgetRegistry.updateAll(this@SeiraApp) },
                 freshness = WorkManagerFreshness(this@SeiraApp),
+                routines = routineCountdown.routines,
+                prompts = promptHistory.recent,
+                clearPrompts = promptHistory::clear,
+                scheduleText = { WidgetScheduleText.of(this@SeiraApp, it) },
             ).run()
         }
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_START && session.status.value is Session.Status.Live) {
+                    appScope.launch { routineCountdown.refresh() }
+                }
+            },
+        )
         // Live calls hold media across screens, and end when the process
         // leaves the foreground — not when a rotation recreates the Activity —
         // so the manager is app-scoped and observes the process lifecycle, as
         // the linger controller below does.
         liveCalls = LiveCallManager(this, session, appScope)
         ProcessLifecycleOwner.get().lifecycle.addObserver(liveCalls)
+        appScope.launch {
+            liveCalls.state
+                .map { call -> if (call.active) call.liveSince ?: System.currentTimeMillis() else null }
+                .distinctUntilChanged()
+                .collect { since ->
+                    TalkWidgetState.set(this@SeiraApp, since)
+                    WidgetRegistry.updateAll(this@SeiraApp)
+                }
+        }
         // A voice note or a voice preview asks for the audio focus, and the
         // call ends when it loses that focus: both players refuse while the
         // call holds the audio, whatever asks them to play.

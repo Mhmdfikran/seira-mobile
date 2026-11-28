@@ -38,14 +38,25 @@ object NotificationIntents {
      * Distinct for every `(botId, threadId)` pair — including UUID strings
      * that collide under 32-bit [String.hashCode].
      */
-    fun contentIdentity(botId: String, threadId: String, pairing: String? = null): String =
+    fun contentIdentity(
+        botId: String,
+        threadId: String,
+        pairing: String? = null,
+        focusComposer: Boolean = false,
+    ): String =
         "openmaus://notification/${encode(botId)}/${encode(threadId)}" +
-            (pairing?.let { "?pairing=${encode(it)}" } ?: "")
+            listOfNotNull(
+                pairing?.let { "pairing=${encode(it)}" },
+                if (focusComposer) "composer=1" else null,
+            ).takeIf { it.isNotEmpty() }?.joinToString("&", prefix = "?").orEmpty()
 
-    fun contentUri(botId: String, threadId: String, pairing: String? = null): Uri =
-        Uri.parse(contentIdentity(botId, threadId, pairing))
+    fun contentUri(botId: String, threadId: String, pairing: String? = null, focusComposer: Boolean = false): Uri =
+        Uri.parse(contentIdentity(botId, threadId, pairing, focusComposer))
 
     const val EXTRA_SHORTCUT_ID = "openmaus.shortcutId"
+
+    /** Set on a tap that opens the chat with the message field ready to type in. */
+    const val EXTRA_FOCUS_COMPOSER = "seira.focusComposer"
 
     fun contentIntent(
         packageContext: android.content.Context,
@@ -65,14 +76,16 @@ object NotificationIntents {
         threadId: String,
         kind: String? = null,
         pairing: String? = null,
+        focusComposer: Boolean = false,
     ): Intent = Intent(packageContext, MainActivity::class.java).apply {
         action = ACTION_OPEN
-        data = contentUri(botId, threadId, pairing)
+        data = contentUri(botId, threadId, pairing, focusComposer)
         flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         putExtra(LocalNotificationPoster.EXTRA_THREAD_ID, threadId)
         putExtra(LocalNotificationPoster.EXTRA_BOT_ID, botId)
         if (kind != null) putExtra(LocalNotificationPoster.EXTRA_KIND, kind)
         if (pairing != null) putExtra(LocalNotificationPoster.EXTRA_PAIRING, pairing)
+        if (focusComposer) putExtra(EXTRA_FOCUS_COMPOSER, true)
     }
 
     fun openPending(
@@ -81,10 +94,11 @@ object NotificationIntents {
         threadId: String,
         kind: String? = null,
         pairing: String? = null,
+        focusComposer: Boolean = false,
     ): android.app.PendingIntent = android.app.PendingIntent.getActivity(
         packageContext,
         0,
-        openIntent(packageContext, botId, threadId, kind, pairing),
+        openIntent(packageContext, botId, threadId, kind, pairing, focusComposer),
         android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
     )
 

@@ -39,6 +39,8 @@ data class CompanionState(
     val cursor: String? = null,
     val notifications: List<NotificationFrame> = emptyList(),
     val streaming: Map<String, String> = emptyMap(),
+    /** What each running turn reports live: its tool activity and its step counts. Cleared with [streaming]. */
+    val progress: Map<String, TurnProgress> = emptyMap(),
     val reasoning: Map<String, String> = emptyMap(),
     val activeLeafIds: Map<String, String?> = emptyMap(),
     val screens: Map<String, ScreenFrame> = emptyMap(),
@@ -178,6 +180,10 @@ data class CompanionState(
             ?.forTask(threadId)?.let { view ->
                 if (activeLeafIds.containsKey(threadId)) view.copy(activeLeafId = activeLeafIds[threadId]) else view
             }
+    /** Whether the bot's turn on [threadId] runs now. Live progress outlives no other turn. */
+    private fun threadIsBusy(threadId: String): Boolean =
+        botForThread(threadId)?.let { it.busy == true || it.activity == "working" || it.activity == "running" } == true
+
     fun roomForThread(threadId: String): Room? = rooms.firstOrNull { it.threadId == threadId }
     fun roomOwningTask(threadId: String): Room? = rooms.firstOrNull {
         it.threadId == threadId || it.tasks.orEmpty().any { task -> task.threadId == threadId }
@@ -277,6 +283,7 @@ data class CompanionState(
             hasMore = hydratedHasMore,
             activeLeafIds = fleet.bots.associate { it.threadId to it.activeLeafId },
         )
+            .let { state -> state.copy(progress = state.progress.filterKeys(state::threadIsBusy)) }
             .let { state -> fleet.botQueuedMessages?.let { state.replaceBotQueues(it) } ?: state }
             .let { state -> fleet.sections?.let { state.withDeclaredSections(it) } ?: state }
             .reconcileAllQueued()
@@ -382,6 +389,9 @@ data class CompanionState(
         streaming = streaming - threadId,
         reasoning = reasoning - threadId,
     )
+
+    /** The turn ended or its thread settled: its text and its live progress both go. */
+    fun clearTurn(threadId: String): CompanionState = clearStream(threadId).copy(progress = progress - threadId)
 
     // MARK: - Held mid-turn sends
 
@@ -564,7 +574,7 @@ data class CompanionState(
         val settled = bot.tasks.orEmpty().filter { it.busy == false }.map(BotTask::threadId)
         val legacy = if (bot.tasks.orEmpty().none { it.busy != null } && bot.busy != true)
             listOf(bot.threadId) else emptyList()
-        return (settled + legacy).fold(this) { state, thread -> state.clearStream(thread) }
+        return (settled + legacy).fold(this) { state, thread -> state.clearTurn(thread) }
     }
 
     private fun deleteBot(botId: String): CompanionState {
@@ -576,6 +586,7 @@ data class CompanionState(
             hasMore = hasMore - threads.toSet(),
             activeLeafIds = activeLeafIds - threads.toSet(),
             streaming = streaming - threads.toSet(),
+            progress = progress - threads.toSet(),
             reasoning = reasoning - threads.toSet(),
             pendingQueued = pendingQueued - threads.toSet(),
             screens = screens - botId,
@@ -606,8 +617,8 @@ data class CompanionState(
             rooms = rooms.replacing(index, stamped.copy(messages = room.messages)),
             messages = messages + (room.threadId to room.messages),
             hasMore = hasMore + (room.threadId to (room.hasMore ?: false)),
-        ).clearStream(previous.threadId)
-        if (previous.threadId != room.threadId) result = result.clearStream(room.threadId)
+        ).clearTurn(previous.threadId)
+        if (previous.threadId != room.threadId) result = result.clearTurn(room.threadId)
         return result
     }
 
@@ -618,6 +629,7 @@ data class CompanionState(
             messages = messages - room.threadId,
             hasMore = hasMore - room.threadId,
             streaming = streaming - room.threadId,
+            progress = progress - room.threadId,
             reasoning = reasoning - room.threadId,
         )
     }
@@ -640,12 +652,23 @@ data class CompanionState(
                     }
                 }
             }
-            "turn.completed", "turn.failed", "turn.aborted" -> clearStream(event.threadId)
+            "turn.progress" -> withProgress(event.threadId) { it.copy(activity = GlanceActivity.of(event.activity)) }
+            "turn.plan" -> withProgress(event.threadId) {
+                it.copy(stepsDone = event.done.wholeOrNull(), stepsTotal = event.total.wholeOrNull())
+            }
+            "turn.started" -> copy(progress = progress - event.threadId)
+            "turn.completed", "turn.failed", "turn.aborted" -> clearTurn(event.threadId)
             else -> this
         }
     }
 
+    private fun withProgress(threadId: String, change: (TurnProgress) -> TurnProgress): CompanionState =
+        copy(progress = progress + (threadId to change(progress[threadId] ?: TurnProgress())))
+
     private companion object {
+        fun Double?.wholeOrNull(): Int? =
+            this?.takeIf { it.isFinite() && it == Math.rint(it) && it in 0.0..1_000_000.0 }?.toInt()
+
         fun sectionName(raw: String?): String? = raw?.trim()?.takeIf(String::isNotEmpty)
 
         fun isSidebarPinned(bot: Bot): Boolean = bot.pinned == true && bot.chiefOfStaff != true

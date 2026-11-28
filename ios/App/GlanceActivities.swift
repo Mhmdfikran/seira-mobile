@@ -478,7 +478,8 @@ enum GlancePreviewScene {
             ]
             return (GlanceContent(entry: entry(working, started: nowMs - 74_000), others: others), nil)
         case "stale":
-            return (GlanceContent(entry: entry(working, started: nowMs - 74_000)), now.addingTimeInterval(2))
+            // The iOS 26 simulator did not redraw the activity at a future stale date.
+            return (GlanceContent(entry: entry(working, started: nowMs - 74_000)), now.addingTimeInterval(-60))
         default:
             return (GlanceContent(entry: entry(working, started: nowMs - 74_000)), nil)
         }

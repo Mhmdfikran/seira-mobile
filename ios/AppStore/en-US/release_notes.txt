@@ -1,7 +1,5 @@
-A new look for Seira. Chats groups your bots by department, as on your computer. Fold a department, add bots to it, or make a new bot right inside it.
+The Dynamic Island and the Lock Screen show more of your bot's work: a running clock, what it does, and "Step 3 of 5" when it follows a list. Stop a bot, answer its question, or try again right there. A finished bot shows a short summary and how many files changed.
 
-Turn on Advanced mode in Settings for more tools: rename a chat, copy it or save it as Markdown, see how full the context is and compact it, and allow a step for the rest of a session.
-
-Automations asks "What should happen?" and sets up the routine for you. The calendar has a Week view.
+New widgets: Crew, Today, Quick task and Routines. The Bot widget shows the step. Add New task to Control Center.
 
 Some features need the newest Seira on your computer.

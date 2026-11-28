@@ -3,6 +3,7 @@ package bot.seira.companion.glance
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.CompanionState
 import bot.seira.companion.core.Glance
+import bot.seira.companion.core.GlanceAsk
 import bot.seira.companion.core.GlanceAskKind
 import bot.seira.companion.core.GlanceBudget
 import bot.seira.companion.core.GlanceState
@@ -29,8 +30,15 @@ class GlanceActionHandler(
     private val budget: () -> GlanceBudget,
     private val readyWaitMs: Long = READY_WAIT_MS,
 ) {
-    /** True when the action landed. [replyText] is what the person typed into the Reply box. */
-    suspend fun handle(request: GlanceActions.Request, replyText: String? = null): Boolean {
+    /**
+     * True when the action landed. [replyText] is what the person typed into the Reply box.
+     * [allowCheck] replaces the notification's whole-text check for a surface with its own layout.
+     */
+    suspend fun handle(
+        request: GlanceActions.Request,
+        replyText: String? = null,
+        allowCheck: ((GlanceAsk) -> Boolean)? = null,
+    ): Boolean {
         val token = tokenOf(request)
         try {
             if (!awaitLive()) {
@@ -38,7 +46,7 @@ class GlanceActionHandler(
                 return false
             }
             return when (request.choice) {
-                GlanceActions.Choice.DENY, GlanceActions.Choice.ALLOW -> approve(request, token)
+                GlanceActions.Choice.DENY, GlanceActions.Choice.ALLOW -> approve(request, token, allowCheck)
                 GlanceActions.Choice.ANSWER -> answer(request, request.option, token)
                 GlanceActions.Choice.REPLY -> answer(request, replyText?.trim()?.takeIf { it.isNotEmpty() }, token)
                 GlanceActions.Choice.STOP -> stop(request, token)
@@ -58,12 +66,12 @@ class GlanceActionHandler(
         else -> request.requestId
     }
 
-    private suspend fun approve(request: GlanceActions.Request, token: String): Boolean {
+    private suspend fun approve(request: GlanceActions.Request, token: String, allowCheck: ((GlanceAsk) -> Boolean)?): Boolean {
         val state = session.state.value
         val ask = Glance.currentAsk(state, request.botId, request.requestId) ?: return false
         if (ask.kind != GlanceAskKind.APPROVAL || ask.threadId != request.threadId) return false
         val allow = request.choice == GlanceActions.Choice.ALLOW
-        if (allow && !GlanceNotification.canAllow(context, ask, budget())) return false
+        if (allow && !(allowCheck?.invoke(ask) ?: GlanceNotification.canAllow(context, ask, budget()))) return false
 
         val pending = pendingCard(state, request) ?: return false
         if (!Glance.isPlainPermission(pending)) return false
@@ -136,7 +144,8 @@ class GlanceActionHandler(
             .filter { it.kind == Message.Kind.OPTIONS && it.card?.isPending == true && it.card?.requestId == request.requestId }
             .singleOrNull()?.card
 
-    private suspend fun awaitLive(): Boolean {
+    /** True once the stream is live; false when nothing is paired or it does not come up in time. */
+    suspend fun awaitLive(): Boolean {
         session.awaitRestored()
         if (session.connection.value == null) return false
         session.connect()

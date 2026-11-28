@@ -369,7 +369,11 @@ class MainActivity : ComponentActivity() {
         }
         intent.getStringExtra(NotificationIntents.EXTRA_SHORTCUT_ID)?.let(app.shortcuts::reportUsed)
         if (BuildConfig.LIVE_CALLS && talk && intent.action == TalkIntents.ACTION_TALK) {
-            TalkRequestHandler(app.session, callUi, notificationNavigation, lifecycleScope).handle()
+            if (intent.getBooleanExtra(TalkIntents.EXTRA_END_IF_ACTIVE, false) && app.liveCalls.state.value.active) {
+                app.liveCalls.hangUp()
+            } else {
+                TalkRequestHandler(app.session, callUi, notificationNavigation, lifecycleScope).handle()
+            }
         }
     }
 

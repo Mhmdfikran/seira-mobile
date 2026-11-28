@@ -53,6 +53,7 @@ object RoutineNotification {
         avatar: Bitmap?,
         now: Long = System.currentTimeMillis(),
         promotionSdk: Int = Build.VERSION.SDK_INT,
+        couldNotStart: Boolean = false,
     ): Notification {
         ensureChannel(context)
         val run = PendingIntent.getBroadcast(
@@ -64,7 +65,11 @@ object RoutineNotification {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_seira_mark)
             .setContentTitle(NotificationText.anchored(context.getString(R.string.routine_starts_soon, upcoming.name)))
-            .setContentText(NotificationText.anchored(upcoming.botName))
+            .setContentText(
+                NotificationText.anchored(
+                    if (couldNotStart) context.getString(R.string.routine_could_not_start) else upcoming.botName,
+                ),
+            )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

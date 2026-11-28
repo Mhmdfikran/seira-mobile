@@ -37,9 +37,14 @@ open class TalkTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val open = Runnable { startTalk(TalkIntents.intent(this)) }
+        val open = Runnable { startTalk(clickIntent()) }
         if (deviceLocked()) unlock(open) else open.run()
     }
+
+    /** What a tap opens. */
+    internal open fun clickIntent(): Intent = TalkIntents.intent(this)
+
+    internal open val labelRes: Int get() = R.string.tile_talk_label
 
     internal open fun deviceLocked(): Boolean = isLocked
 
@@ -65,7 +70,7 @@ open class TalkTileService : TileService() {
     private fun render(paired: Boolean, chiefName: String?) {
         val tile = qsTile ?: return
         tile.state = tileStateFor(paired)
-        tile.label = getString(R.string.tile_talk_label)
+        tile.label = getString(labelRes)
         if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (paired) chiefName else null
         tile.updateTile()
     }

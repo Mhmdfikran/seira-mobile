@@ -48,11 +48,11 @@ class UpdatesWidget : GlanceAppWidget() {
         val store = WidgetSnapshotStore.forContext(context)
         val snapshot = store.read()
         val faces = WidgetFaces(context, store)
-        val bitmaps = snapshot?.rows.orEmpty().associate { it.lookKey to faces.load(it) }
+        val bitmaps = snapshot?.rows.orEmpty().associate { it.chatKey to faces.load(it) }
         provideContent {
             UpdatesWidgetContent(
                 view = WidgetPresentation.view(snapshot, System.currentTimeMillis()),
-                face = { row -> bitmaps[row.lookKey] ?: WidgetFaces.dot(row.color) },
+                face = { row -> bitmaps[row.chatKey] ?: WidgetFaces.dot(row.color) },
             )
         }
     }

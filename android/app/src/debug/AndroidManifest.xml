@@ -7,5 +7,8 @@
         <receiver
             android:name=".routine.RoutineDemoReceiver"
             android:exported="true" />
+        <receiver
+            android:name=".widget.WidgetDemoReceiver"
+            android:exported="true" />
     </application>
 </manifest>

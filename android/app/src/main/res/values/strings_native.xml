@@ -57,4 +57,28 @@
     <string name="tile_talk_label">Talk</string>
     <string name="shortcut_talk_short">Talk</string>
     <string name="shortcut_talk_long">Talk with your chief of staff</string>
+
+    <string name="tile_new_task_label">New task</string>
+    <string name="routine_could_not_start">Could not start</string>
+    <string name="widget_needs_you_label">Needs you</string>
+    <string name="widget_needs_you_description">Answer a question or approve a step without opening Seira.</string>
+    <string name="widget_crew_label">Crew</string>
+    <string name="widget_crew_description">See what your bots do now, with a running clock.</string>
+    <string name="widget_bot_label">Bot</string>
+    <string name="widget_bot_description">Follow one bot of your choice.</string>
+    <string name="widget_talk_label">Talk</string>
+    <string name="widget_talk_description">Start a live call with your main bot.</string>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_description">Bots at work, chats that wait for you, and routines left today.</string>
+    <string name="widget_quick_task_label">Quick task</string>
+    <string name="widget_quick_task_description">Start a task in one tap, or send one of your last prompts again.</string>
+    <string name="widget_routines_label">Routines</string>
+    <string name="widget_routines_description">Count down to your next routine and run it now.</string>
+    <string name="widget_new_task">New task</string>
+    <string name="widget_talk_on_call">On a call</string>
+    <string name="widget_today_working">Working now</string>
+    <string name="widget_today_waiting">Waiting for you</string>
+    <string name="widget_today_routines">Routines left today</string>
+    <string name="widget_routines_none">No routines planned</string>
+    <string name="widget_bot_config_title">Choose a bot</string>
 </resources>

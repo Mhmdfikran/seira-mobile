@@ -8,6 +8,9 @@ import bot.seira.companion.core.Routine
 import bot.seira.companion.core.Session
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -28,15 +31,24 @@ class RoutineCountdownObserver(
 ) {
     private val appContext = context.applicationContext
     private val manager = NotificationManagerCompat.from(appContext)
-    private var routines: List<Routine> = emptyList()
-    private var postedId: String? = null
+    private val routineList = MutableStateFlow<List<Routine>>(emptyList())
+    private var known: List<Routine>
+        get() = routineList.value
+        set(value) {
+            routineList.value = value
+        }
+    private var posted: RoutineCountdown.Upcoming? = null
+    private val postedId: String? get() = posted?.routineId
+
+    /** The routines of the last successful read, for the widgets. */
+    val routines: StateFlow<List<Routine>> = routineList.asStateFlow()
 
     fun start(scope: CoroutineScope) {
         scope.launch {
             session.status.collectLatest { status ->
                 when (status) {
                     Session.Status.Unpaired -> {
-                        routines = emptyList()
+                        known = emptyList()
                         alarms.cancel()
                         cancelNotification()
                     }
@@ -53,7 +65,7 @@ class RoutineCountdownObserver(
     /** Reads the routines again and plans the next countdown. */
     suspend fun refresh() {
         val loaded = load() ?: return
-        routines = loaded
+        known = loaded
         plan()
     }
 
@@ -68,7 +80,7 @@ class RoutineCountdownObserver(
 
     private suspend fun plan() {
         val state = session.state.value
-        val routine = RoutineCountdown.next(routines, now())
+        val routine = RoutineCountdown.next(known, now())
         if (routine == null) {
             alarms.cancel()
             cancelNotification()
@@ -97,31 +109,38 @@ class RoutineCountdownObserver(
     }
 
     /** Shows the countdown, unless the run time has passed. */
-    suspend fun post(upcoming: RoutineCountdown.Upcoming) {
+    suspend fun post(upcoming: RoutineCountdown.Upcoming, couldNotStart: Boolean = false) {
         if (upcoming.runAt <= now() || !manager.areNotificationsEnabled()) return
         val bot = session.state.value.bot(upcoming.botId)
         val avatar = bot?.let { withTimeoutOrNull(AVATAR_WAIT_MS) { avatarFor(it) } }
-        val notification = RoutineNotification.build(appContext, upcoming, avatar, now())
+        val notification = RoutineNotification.build(appContext, upcoming, avatar, now(), couldNotStart = couldNotStart)
         try {
             manager.notify(RoutineNotification.TAG, RoutineNotification.NOTIFICATION_ID, notification)
-            postedId = upcoming.routineId
+            posted = upcoming
         } catch (_: SecurityException) {
-            postedId = null
+            posted = null
         }
     }
 
     /** The Run now button: starts the routine, then plans again. */
     suspend fun runNow(routineId: String): Boolean {
-        if (!awaitLive()) return false
-        val routine = (routines.firstOrNull { it.id == routineId }) ?: load()?.also { routines = it }?.firstOrNull { it.id == routineId }
-            ?: return false
+        if (!awaitLive()) return couldNotStart(routineId)
+        val routine = (known.firstOrNull { it.id == routineId }) ?: load()?.also { known = it }?.firstOrNull { it.id == routineId }
+            ?: return couldNotStart(routineId)
         session.actionError = null
         val run = session.runRoutine(routine)
         session.actionError = null
-        if (run == null) return false
+        if (run == null) return couldNotStart(routineId)
         cancelNotification()
         refresh()
         return true
+    }
+
+    /** Keeps the countdown and its Open button, and says that the run did not start. */
+    private suspend fun couldNotStart(routineId: String): Boolean {
+        val shown = posted
+        if (shown != null && shown.routineId == routineId) post(shown, couldNotStart = true)
+        return false
     }
 
     private suspend fun awaitLive(): Boolean {
@@ -136,7 +155,7 @@ class RoutineCountdownObserver(
     private fun cancelNotification() {
         if (postedId == null) return
         manager.cancel(RoutineNotification.TAG, RoutineNotification.NOTIFICATION_ID)
-        postedId = null
+        posted = null
     }
 
     companion object {

@@ -80,6 +80,7 @@ import bot.seira.companion.audio.MicrophoneAccess
 import bot.seira.companion.core.ActivityDetail
 import bot.seira.companion.core.AttachmentPolicy
 import bot.seira.companion.core.Bot
+import bot.seira.companion.SeiraApp
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.SignInOpenTarget
 import bot.seira.companion.core.ComposerMention
@@ -904,6 +905,11 @@ private fun LoadedChat(
         publishFrom(composer)
     }
 
+    fun recordPrompt(text: String) {
+        val bot = (chat as? Chat.BotChat)?.bot ?: return
+        (context.applicationContext as? SeiraApp)?.promptHistory?.record(text, bot.id, bot.name)
+    }
+
     /**
      * The port of iOS `submit(_ explicitText:)`. A command or a chip sends its
      * own prompt and still clears the composer, exactly as the Swift does: the
@@ -938,6 +944,7 @@ private fun LoadedChat(
                     session.actionError = null
                     return@launch
                 }
+                recordPrompt(text)
                 if (replied != null && replyTarget == replied) replyTarget = null
                 // Compare with what was in the field at tap time, so a newer
                 // edit made while uploading survives the clear.
@@ -1002,6 +1009,7 @@ private fun LoadedChat(
         // 409 and Session surfaces "The bot is busy — stop it first." That is a
         // clearer answer than a dead button.
         if (replied != null) replyTarget = null
+        recordPrompt(text)
         scope.launch { session.send(withReply(text), chat) }
     }
 

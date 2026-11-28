@@ -178,9 +178,9 @@ class SeiraApp : Application() {
             ).run()
         }
         ProcessLifecycleOwner.get().lifecycle.addObserver(
-            object : androidx.lifecycle.DefaultLifecycleObserver {
-                override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
-                    if (session.status.value is Session.Status.Live) appScope.launch { routineCountdown.refresh() }
+            androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_START && session.status.value is Session.Status.Live) {
+                    appScope.launch { routineCountdown.refresh() }
                 }
             },
         )

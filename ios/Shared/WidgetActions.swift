@@ -40,6 +40,8 @@ enum WidgetActionOutcome {
 struct QuickTaskSendIntent: AppIntent {
     static var title: LocalizedStringResource = "Send task"
     static var isDiscoverable = false
+    /// Security: StandBy shows widgets on a locked phone, and this starts work on the computer.
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Text") var text: String
     @Parameter(title: "Bot") var botId: String
@@ -82,6 +84,8 @@ struct QuickTaskSendIntent: AppIntent {
 struct RoutineRunNowIntent: AppIntent {
     static var title: LocalizedStringResource = "Run routine now"
     static var isDiscoverable = false
+    /// Security: StandBy shows widgets on a locked phone, and this starts work on the computer.
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Routine") var routineId: String
 

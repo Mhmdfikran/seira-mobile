@@ -17,7 +17,10 @@ object GlanceActions {
         ANSWER("bot.seira.companion.action.GLANCE_ANSWER", "answer", true),
         REPLY("bot.seira.companion.action.GLANCE_REPLY", "reply", true),
         STOP("bot.seira.companion.action.GLANCE_STOP", "stop", false),
-        RETRY("bot.seira.companion.action.GLANCE_RETRY", "retry", false),
+        RETRY("bot.seira.companion.action.GLANCE_RETRY", "retry", false);
+
+        /** Security: from the lock screen only Deny and Stop act at once. Every choice that makes a bot run or answer needs the phone unlocked. */
+        val needsUnlock: Boolean get() = this != DENY && this != STOP
     }
 
     /** [requestId] is empty for Stop and Try again. [option] is the words of an option button. */
@@ -82,7 +85,7 @@ object GlanceActions {
         return NotificationCompat.Action.Builder(0, label, pending)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_NONE)
             .setShowsUserInterface(false)
-            .setAuthenticationRequired(choice == Choice.ALLOW)
+            .setAuthenticationRequired(choice.needsUnlock)
             .build()
     }
 
@@ -107,6 +110,7 @@ object GlanceActions {
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
             .setShowsUserInterface(false)
             .setAllowGeneratedReplies(false)
+            .setAuthenticationRequired(true)
             .build()
     }
 }

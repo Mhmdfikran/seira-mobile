@@ -90,6 +90,7 @@ object RoutineNotification {
                 NotificationCompat.Action.Builder(0, context.getString(R.string.routine_run_now), run)
                     .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_NONE)
                     .setShowsUserInterface(false)
+                    .setAuthenticationRequired(true)
                     .build(),
             )
             .addAction(openAction(context, upcoming))

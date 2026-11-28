@@ -57,6 +57,7 @@ class RoutineNotificationTest {
         val run = shadowOf(notification.actions[0].actionIntent).savedIntent
         assertEquals(RoutineNotification.ACTION_RUN, run.action)
         assertEquals("routine-1", run.getStringExtra(RoutineNotification.EXTRA_ROUTINE_ID))
+        assertTrue(notification.actions[0].isAuthenticationRequired)
         val open = shadowOf(notification.actions[1].actionIntent).savedIntent
         assertEquals("bot-1", open.getStringExtra(LocalNotificationPoster.EXTRA_BOT_ID))
         assertEquals("thread-1", open.getStringExtra(LocalNotificationPoster.EXTRA_THREAD_ID))

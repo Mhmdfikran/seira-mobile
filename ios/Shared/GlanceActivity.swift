@@ -94,6 +94,8 @@ struct GlanceStopIntent: LiveActivityIntent {
 struct GlanceAnswerIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Answer"
     static var isDiscoverable = false
+    /// Security: this makes the bot answer or run again, so the phone must be unlocked.
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Bot") var botId: String
     @Parameter(title: "Thread") var threadId: String
@@ -117,6 +119,8 @@ struct GlanceAnswerIntent: LiveActivityIntent {
 struct GlanceRetryIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Try again"
     static var isDiscoverable = false
+    /// Security: this makes the bot answer or run again, so the phone must be unlocked.
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Bot") var botId: String
     @Parameter(title: "Thread") var threadId: String

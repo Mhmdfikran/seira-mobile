@@ -306,6 +306,7 @@ class GlanceNotificationTest {
         val reply = notification.actions.first { it.title.toString() == "Reply" }
         assertEquals(1, reply.remoteInputs.size)
         assertNotEqualsData(notification.actions[0], notification.actions[1])
+        assertTrue(notification.actions.all { it.isAuthenticationRequired }, "an answer from the lock screen needs the phone unlocked")
     }
 
     @Test
@@ -374,6 +375,7 @@ class GlanceNotificationTest {
             GlanceActions.Request(GlanceActions.Choice.RETRY, "bot-1", "thread-1"),
             GlanceActions.request(shadowOf(retry.actionIntent).savedIntent),
         )
+        assertTrue(retry.isAuthenticationRequired)
     }
 
     @Test

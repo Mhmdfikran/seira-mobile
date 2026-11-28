@@ -45,7 +45,10 @@ class WidgetSyncTest {
         scheduled.clear()
     }
 
+    private var promptClears = 0
+
     private fun sync(session: bot.seira.companion.core.Session) = WidgetSync(
+        clearPrompts = { promptClears++ },
         session = session,
         store = store,
         detail = detail,
@@ -99,6 +102,38 @@ class WidgetSyncTest {
         assertNull(store.read())
         assertFalse(store.file.exists())
         assertTrue(refreshes >= 1)
+    }
+
+    @Test
+    fun `an unpaired phone clears the prompt history`() = runTest {
+        store.write(WidgetFixture.snapshot())
+        backgroundScope.launch { sync(unpairedSession()).run() }
+        runCurrent()
+
+        assertEquals(1, promptClears)
+    }
+
+    @Test
+    fun `a new connection id clears the prompt history and the same id keeps it`() = runTest {
+        val server = MockWebServer().apply { start() }
+        try {
+            val session = liveSession(server, askFleet())
+            val id = requireNotNull(session.connection.value).id
+            store.write(WidgetFixture.snapshot().copy(connectionId = id))
+            backgroundScope.launch { sync(session).run() }
+            advanceTimeBy(WidgetSync.WINDOW_MS + 1)
+            runCurrent()
+            assertEquals(0, promptClears)
+
+            store.write(WidgetFixture.snapshot().copy(connectionId = "another-computer"))
+            val other = liveSession(server, askFleet())
+            backgroundScope.launch { sync(other).run() }
+            advanceTimeBy(WidgetSync.WINDOW_MS + 1)
+            runCurrent()
+            assertEquals(1, promptClears)
+        } finally {
+            server.shutdown()
+        }
     }
 
     @Test

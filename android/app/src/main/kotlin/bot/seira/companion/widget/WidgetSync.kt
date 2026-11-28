@@ -40,6 +40,7 @@ class WidgetSync(
 ) {
     private var lastWritten: WidgetSnapshot? = null
     private var sinceClock = WidgetSinceClock(store.read())
+    private var knownConnectionId: String? = store.read()?.connectionId
 
     @OptIn(FlowPreview::class)
     suspend fun run() = coroutineScope {
@@ -60,10 +61,14 @@ class WidgetSync(
                 .sample(windowMs)
                 .collect { input ->
                     val id = input.connectionId ?: return@collect
+                    val changed = knownConnectionId?.let { it != id } == true
+                    if (changed) clearPrompts()
+                    knownConnectionId = id
                     publish(
                         input.state.widgetSnapshot(
                             id, input.detail, clock(), sinceClock,
-                            routines = input.routines, prompts = input.prompts, scheduleText = scheduleText,
+                            routines = input.routines, prompts = if (changed) emptyList() else input.prompts,
+                            scheduleText = scheduleText,
                         ),
                     )
                 }
@@ -97,6 +102,7 @@ class WidgetSync(
 
     private suspend fun clear() {
         lastWritten = null
+        knownConnectionId = null
         sinceClock = WidgetSinceClock()
         clearPrompts()
         store.remove()

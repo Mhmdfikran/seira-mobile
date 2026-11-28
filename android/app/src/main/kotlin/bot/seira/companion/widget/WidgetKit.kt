@@ -22,6 +22,8 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.width
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
@@ -112,10 +114,15 @@ internal fun numberStyle() = TextStyle(color = GlanceTheme.colors.onSurface, fon
  * ticks it, so the widget is not redrawn every second.
  */
 @Composable
-internal fun Clock(from: Long, now: Long, countDown: Boolean, sizeSp: Float = 12f, modifier: GlanceModifier = GlanceModifier) {
+internal fun Clock(from: Long, now: Long, countDown: Boolean, sizeSp: Float = 12f, widthEm: Float = CLOCK_WIDTH_EM) {
     val context = LocalContext.current
-    AndroidRemoteViews(clockViews(context, from, now, countDown, sizeSp), modifier)
+    val box = GlanceModifier.width((sizeSp * widthEm).dp).height((sizeSp * CLOCK_HEIGHT_EM).dp)
+    AndroidRemoteViews(clockViews(context, from, now, countDown, sizeSp), box)
 }
+
+/** A remote view takes all free space in a row or column, so the clock gets a size that fits `0:00:00`. */
+internal const val CLOCK_WIDTH_EM = 4.4f
+private const val CLOCK_HEIGHT_EM = 1.35f
 
 internal fun clockViews(context: Context, from: Long, now: Long, countDown: Boolean, sizeSp: Float): RemoteViews {
     val offset = if (countDown) from - now else -(now - from)

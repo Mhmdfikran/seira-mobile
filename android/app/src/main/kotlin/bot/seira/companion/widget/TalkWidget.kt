@@ -32,8 +32,8 @@ class TalkWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val model = WidgetModels.load(context)
-        provideContent { TalkContent(model) }
+        val initial = WidgetModels.load(context)
+        provideContent { TalkContent(rememberWidgetModel(context, initial)) }
     }
 }
 

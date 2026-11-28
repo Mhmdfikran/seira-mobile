@@ -76,7 +76,7 @@ class BotWidgetConfigActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val id = GlanceAppWidgetManager(this@BotWidgetConfigActivity).getGlanceIdBy(appWidgetId)
-                BotWidget().update(this@BotWidgetConfigActivity, id)
+                WidgetRefresh.refresh(this@BotWidgetConfigActivity, BotWidget(), id)
             } catch (_: Exception) {
             }
             setResult(RESULT_OK, result)

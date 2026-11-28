@@ -31,16 +31,28 @@ class BotWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val model = WidgetModels.load(context)
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val pick = BotWidgetChoice(context).read(appWidgetId)
-        val idle = pick?.let { idleRow(it) }
-        val idleFace = idle?.let {
-            val faces = WidgetFaces(context, WidgetSnapshotStore.forContext(context))
-            faces.ensure(listOf(it))
-            faces.load(it)
+        val initial = BotWidgetState.load(context, appWidgetId)
+        provideContent {
+            val state = rememberRefreshed(initial) { BotWidgetState.load(context, appWidgetId) }
+            BotContent(state.model, state.pick, appWidgetId, state.idleFace)
         }
-        provideContent { BotContent(model, pick, appWidgetId, idleFace) }
+    }
+}
+
+internal class BotWidgetState(val model: WidgetModel, val pick: BotWidgetChoice.Pick?, val idleFace: android.graphics.Bitmap?) {
+    companion object {
+        fun load(context: Context, appWidgetId: Int): BotWidgetState {
+            val model = WidgetModels.load(context)
+            val pick = BotWidgetChoice(context).read(appWidgetId)
+            val idle = pick?.let { idleRow(it) }
+            val idleFace = idle?.let {
+                val faces = WidgetFaces(context, WidgetSnapshotStore.forContext(context))
+                faces.ensure(listOf(it))
+                faces.load(it)
+            }
+            return BotWidgetState(model, pick, idleFace)
+        }
     }
 }
 

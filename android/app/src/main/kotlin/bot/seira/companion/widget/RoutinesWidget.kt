@@ -35,8 +35,8 @@ class RoutinesWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val model = WidgetModels.load(context)
-        provideContent { RoutinesContent(model) }
+        val initial = WidgetModels.load(context)
+        provideContent { RoutinesContent(rememberWidgetModel(context, initial)) }
     }
 
     companion object {
@@ -76,7 +76,7 @@ private fun Next(context: Context, model: WidgetModel, next: WidgetSnapshot.Rout
     val failed = model.feedback(WidgetFeedback.routine(next.id)) == WidgetFeedback.State.FAILED
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Column(modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity(routineIntent(context, next)))) {
-            Clock(next.nextRunAt, model.now, countDown = true, sizeSp = 22f)
+            Clock(next.nextRunAt, model.now, countDown = true, sizeSp = 22f, widthEm = 3.9f)
             Text(next.name, style = nameStyle(), maxLines = 1)
             if (failed || !compact) {
                 Text(

@@ -45,15 +45,10 @@ class UpdatesWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE, TALL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val store = WidgetSnapshotStore.forContext(context)
-        val snapshot = store.read()
-        val faces = WidgetFaces(context, store)
-        val bitmaps = snapshot?.rows.orEmpty().associate { it.chatKey to faces.load(it) }
+        val initial = UpdatesState.load(context)
         provideContent {
-            UpdatesWidgetContent(
-                view = WidgetPresentation.view(snapshot, System.currentTimeMillis()),
-                face = { row -> bitmaps[row.chatKey] ?: WidgetFaces.dot(row.color) },
-            )
+            val state = rememberRefreshed(initial) { UpdatesState.load(context) }
+            UpdatesWidgetContent(view = state.view, face = state.face)
         }
     }
 
@@ -61,6 +56,21 @@ class UpdatesWidget : GlanceAppWidget() {
         val SMALL = DpSize(110.dp, 110.dp)
         val WIDE = DpSize(250.dp, 110.dp)
         val TALL = DpSize(250.dp, 250.dp)
+    }
+}
+
+internal class UpdatesState(val view: WidgetView, val face: (WidgetSnapshot.Row) -> Bitmap) {
+    companion object {
+        fun load(context: Context): UpdatesState {
+            val store = WidgetSnapshotStore.forContext(context)
+            val snapshot = store.read()
+            val faces = WidgetFaces(context, store)
+            val bitmaps = snapshot?.rows.orEmpty().associate { it.chatKey to faces.load(it) }
+            return UpdatesState(
+                view = WidgetPresentation.view(snapshot, System.currentTimeMillis()),
+                face = { row -> bitmaps[row.chatKey] ?: WidgetFaces.dot(row.color) },
+            )
+        }
     }
 }
 

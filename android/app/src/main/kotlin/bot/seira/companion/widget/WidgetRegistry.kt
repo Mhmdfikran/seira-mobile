@@ -2,7 +2,6 @@ package bot.seira.companion.widget
 
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.updateAll
 
 /** Every Seira home screen widget, so one call redraws them all. */
 object WidgetRegistry {
@@ -18,13 +17,6 @@ object WidgetRegistry {
     )
 
     suspend fun updateAll(context: Context) {
-        for (widget in all()) {
-            try {
-                widget.updateAll(context)
-            } catch (cancellation: kotlinx.coroutines.CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-            }
-        }
+        WidgetRefresh.refreshAll(context, all())
     }
 }

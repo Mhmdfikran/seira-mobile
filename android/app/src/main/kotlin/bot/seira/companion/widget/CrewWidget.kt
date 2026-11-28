@@ -29,8 +29,8 @@ class CrewWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val model = WidgetModels.load(context)
-        provideContent { CrewContent(model) }
+        val initial = WidgetModels.load(context)
+        provideContent { CrewContent(rememberWidgetModel(context, initial)) }
     }
 }
 

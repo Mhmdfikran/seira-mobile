@@ -36,8 +36,8 @@ class QuickTaskWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(ONE_ROW, TWO_ROWS))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val model = WidgetModels.load(context)
-        provideContent { QuickTaskContent(model) }
+        val initial = WidgetModels.load(context)
+        provideContent { QuickTaskContent(rememberWidgetModel(context, initial)) }
     }
 
     companion object {

@@ -41,8 +41,8 @@ class TodayWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val model = WidgetModels.load(context)
-        provideContent { TodayContent(model) }
+        val initial = WidgetModels.load(context)
+        provideContent { TodayContent(rememberWidgetModel(context, initial)) }
     }
 }
 

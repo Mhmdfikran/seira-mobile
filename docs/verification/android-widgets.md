@@ -68,7 +68,9 @@ States: `ask` (default), `question`, `quiet`, `clear`.
 
 4. Turn on airplane mode and tap Deny, a chip, or Run now. The widget shows "Could not send" or "Could not start" and keeps Open chat.
 5. Pull down the Quick Settings, edit the tiles, and add New task. A tap opens the composer of the main bot with the keyboard ready. On a locked phone it asks to unlock first.
-6. Use `--es state clear` and check that all widgets say to open Seira to pair.
+6. Send `--es state ask`, wait 5 seconds, then send `--es state question`. Both changes show within 5 seconds each, with no pause of 45 seconds. Two changes 5 s apart both show.
+7. Check every row with a clock (Crew, Today, Bot, Routines, Talk). The name and the line show, and the clock sits at the end of the row.
+8. Use `--es state clear` and check that all widgets say to open Seira to pair.
 
 ## Needs a real device
 

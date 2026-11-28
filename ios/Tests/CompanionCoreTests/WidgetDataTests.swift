@@ -57,7 +57,7 @@ final class WidgetDataTests: XCTestCase {
         let full = state.widgetSnapshot(connectionID: "c1", detail: .full, now: now) { _ in "idle" }
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: try encoded(full)) as? [String: Any])
         var old = object
-        for key in ["routines", "chief", "prompts", "lastAction"] { old.removeValue(forKey: key) }
+        for key in ["routines", "chief", "prompts", "lastAction", "routinesLeftToday"] { old.removeValue(forKey: key) }
         old["rows"] = (object["rows"] as? [[String: Any]] ?? []).map { row in
             var copy = row
             for key in ["startedAt", "activity", "stepsDone", "stepsTotal"] { copy.removeValue(forKey: key) }
@@ -70,6 +70,7 @@ final class WidgetDataTests: XCTestCase {
         XCTAssertNil(snapshot.chief)
         XCTAssertNil(snapshot.prompts)
         XCTAssertNil(snapshot.lastAction)
+        XCTAssertNil(snapshot.routinesLeftToday)
         XCTAssertNil(snapshot.rows[0].activity)
         XCTAssertNil(snapshot.rows[0].startedAt)
         XCTAssertNil(snapshot.rows[0].steps)
@@ -88,6 +89,7 @@ final class WidgetDataTests: XCTestCase {
             prompts: WidgetPrompt.recording("Check the build", botId: "b1", botName: "Bot b1", threadId: "b1-thread", in: [])
         )
         snapshot.lastAction = WidgetActionResult(kind: .couldNotSend, at: now, threadId: "b1-thread")
+        snapshot.routinesLeftToday = 6
         try store.write(snapshot)
         XCTAssertEqual(store.read(), snapshot)
         XCTAssertEqual(store.read()?.chief?.look.look, SeiraLook(bot: bot))
@@ -182,9 +184,28 @@ final class WidgetDataTests: XCTestCase {
         }
         var snapshot = WidgetSnapshot.empty(connectionID: "c1", now: noon)
         snapshot.routines = [routine("a", hours: 2), routine("b", hours: 11), routine("c", hours: 13), routine("d", hours: 30)]
-        XCTAssertEqual(snapshot.routinesLeftToday(now: noon, calendar: calendar), 2)
+        XCTAssertEqual(snapshot.routinesLeft(at: noon, calendar: calendar), 2)
         snapshot.routines = nil
-        XCTAssertEqual(snapshot.routinesLeftToday(now: noon, calendar: calendar), 0)
+        XCTAssertEqual(snapshot.routinesLeft(at: noon, calendar: calendar), 0)
+    }
+
+    func testTheCountOfRoutinesLeftTodayComesFromEveryRoutine() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let noon = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 4, hour: 12)))
+        let base = noon.timeIntervalSince1970
+        var routines = try (1...6).map { try makeRoutine("r\($0)", next: base + Double($0) * 3_600) }
+        routines.append(try makeRoutine("tomorrow", next: base + 20 * 3_600))
+        let all = WidgetRoutine.next(from: routines, bots: [makeBot("b1")], now: noon, limit: .max)
+        XCTAssertEqual(all.count, 7)
+        var snapshot = WidgetSnapshot.empty(connectionID: "c1", now: noon)
+        snapshot.routines = WidgetRoutine.kept(all, now: noon)
+        snapshot.routinesLeftToday = WidgetRoutine.leftToday(in: all, now: noon, calendar: calendar)
+        XCTAssertEqual(snapshot.routines?.count, WidgetRoutine.limit)
+        XCTAssertEqual(snapshot.routinesLeftToday, 6)
+        XCTAssertEqual(snapshot.routinesLeft(at: noon, calendar: calendar), 6)
+        XCTAssertEqual(snapshot.routinesLeft(at: noon.addingTimeInterval(2 * 3_600 + 1), calendar: calendar), 4)
+        XCTAssertEqual(snapshot.routinesLeft(at: noon.addingTimeInterval(19 * 3_600), calendar: calendar), 0)
     }
 
     // MARK: - Prompts
@@ -226,5 +247,43 @@ final class WidgetDataTests: XCTestCase {
         XCTAssertTrue(failed.isShown(at: now.addingTimeInterval(29)))
         XCTAssertFalse(failed.isShown(at: now.addingTimeInterval(30)))
         XCTAssertFalse(failed.isShown(at: now.addingTimeInterval(-1)))
+    }
+
+    func testTheAppWriteKeepsTheResultAWidgetActionWrote() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = WidgetSnapshotStore(directory: directory)
+        let writer = WidgetSnapshotWriter(store: store)
+        let state = busyState
+        let first = state.widgetSnapshot(connectionID: "c1", detail: .full, now: now) { _ in "idle" }
+        let written = expectation(description: "first write")
+        writer.publish(first) { _ in written.fulfill() }
+        wait(for: [written], timeout: 5)
+        let failed = WidgetActionResult(kind: .couldNotSend, at: now.addingTimeInterval(1), threadId: "t1")
+        var fromWidget = try XCTUnwrap(store.read())
+        fromWidget.lastAction = failed
+        try store.write(fromWidget)
+        func snapshot(at offset: TimeInterval) -> WidgetSnapshot {
+            state.widgetSnapshot(
+                connectionID: "c1", detail: .full, now: now.addingTimeInterval(offset), routinesLeftToday: 1,
+                face: { _ in "idle" }
+            )
+        }
+        let second = snapshot(at: 2)
+        let third = snapshot(at: 3)
+        let completed = expectation(description: "the app writes after the widget")
+        completed.expectedFulfillmentCount = 2
+        writer.publish(second) { changed in
+            XCTAssertTrue(changed)
+            XCTAssertEqual(store.read()?.lastAction, failed)
+            XCTAssertEqual(store.read()?.routinesLeftToday, 1)
+            completed.fulfill()
+        }
+        writer.publish(third) { changed in
+            XCTAssertFalse(changed, "the kept result is not a change")
+            XCTAssertEqual(store.read()?.lastAction, failed)
+            completed.fulfill()
+        }
+        wait(for: [completed], timeout: 5)
     }
 }

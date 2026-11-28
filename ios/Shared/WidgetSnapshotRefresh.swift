@@ -107,12 +107,25 @@ enum WidgetSnapshotRefresh {
         // The extension cannot see the app's Activity setting; the snapshot
         // the app last wrote carries it, so a refresh folds the same way.
         // Routines and prompts the pull cannot refresh stay as the app wrote them.
-        let routines = pulledRoutines.map { WidgetRoutine.next(from: $0, bots: state.bots) } ?? previous?.routines
+        let now = Date()
+        let routines: [WidgetRoutine]?
+        let routinesLeftToday: Int?
+        if let pulledRoutines {
+            let all = WidgetRoutine.next(from: pulledRoutines, bots: state.bots, now: now, limit: .max)
+            routines = WidgetRoutine.kept(all, now: now)
+            routinesLeftToday = WidgetRoutine.leftToday(in: all, now: now)
+        } else {
+            let held = previous?.connectionID == connection.id ? previous : nil
+            routines = (held?.routines).map { WidgetRoutine.kept($0, now: now) }
+            routinesLeftToday = held?.countedRoutinesLeftToday(at: now)
+        }
         var snapshot = state.widgetSnapshot(
             connectionID: connection.id,
             detail: previous?.detail ?? .phoneDefault,
+            now: now,
             routines: routines,
-            prompts: previous?.prompts
+            prompts: previous?.prompts,
+            routinesLeftToday: routinesLeftToday
         ) { chat in
             CharacterMood.forChat(chat, in: state).rawValue
         } since: { update in

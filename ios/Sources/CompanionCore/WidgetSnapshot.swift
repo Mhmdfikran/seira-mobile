@@ -94,6 +94,9 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var prompts: [WidgetPrompt]? = nil
     /// The result of the last widget action, shown for a few seconds.
     public var lastAction: WidgetActionResult? = nil
+    /// How many enabled routines run later on the day of `writtenAt`, counted
+    /// from all routines, not only the kept ones; nil when the writer did not know them.
+    public var routinesLeftToday: Int? = nil
 }
 
 extension WidgetSnapshot {
@@ -127,7 +130,8 @@ extension WidgetSnapshot {
               routines == previous.routines,
               chief == previous.chief,
               prompts == previous.prompts,
-              lastAction == previous.lastAction
+              lastAction == previous.lastAction,
+              routinesLeftToday == previous.routinesLeftToday
         else { return true }
         var narrationOnly = false
         for (current, held) in zip(rows, previous.rows) {
@@ -204,7 +208,8 @@ extension WidgetSnapshot {
             routines: routines,
             chief: chief,
             prompts: prompts,
-            lastAction: lastAction
+            lastAction: lastAction,
+            routinesLeftToday: routinesLeftToday
         )
     }
 }
@@ -229,6 +234,7 @@ extension CompanionState {
         now: Date = Date(),
         routines: [WidgetRoutine]? = nil,
         prompts: [WidgetPrompt]? = nil,
+        routinesLeftToday: Int? = nil,
         face: (Chat) -> String,
         since: (ChatUpdate) -> Date? = { _ in nil }
     ) -> WidgetSnapshot {
@@ -277,7 +283,8 @@ extension CompanionState {
             detail: detail,
             routines: routines,
             chief: chiefBot.map(WidgetChief.init(bot:)),
-            prompts: prompts
+            prompts: prompts,
+            routinesLeftToday: routinesLeftToday
         )
     }
 }
@@ -398,11 +405,21 @@ public final class WidgetSnapshotWriter: @unchecked Sendable {
         completion: @escaping @Sendable (Bool) -> Void
     ) {
         queue.async { [self] in
-            if let snapshot {
+            if var snapshot {
+                // The widget extension also writes this file. Keep the action result that it wrote.
+                if snapshot.lastAction == nil, lastWritten?.connectionID == snapshot.connectionID {
+                    snapshot.lastAction = lastWritten?.lastAction
+                }
                 let interval = exact ? 0 : WidgetSnapshot.workingLineInterval
                 guard snapshot.shouldReplace(lastWritten, workingLineInterval: interval) else {
                     completion(false)
                     return
+                }
+                if let onDisk = store.read(),
+                   onDisk.connectionID == snapshot.connectionID,
+                   let action = onDisk.lastAction,
+                   action.at > (snapshot.lastAction?.at ?? .distantPast) {
+                    snapshot.lastAction = action
                 }
                 do {
                     try store.write(snapshot)

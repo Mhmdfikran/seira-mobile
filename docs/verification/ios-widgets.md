@@ -11,8 +11,9 @@ From `ios/`, run `swift test`. `WidgetDataTests` covers the snapshot:
 - A working row carries its activity, its steps and the start of its turn.
 - A change of line, activity or steps waits for the narration interval. A change of
   routines, chief, prompts or action result replaces the snapshot at once.
-- The routines keep the next four, soonest first. The count of routines left today
-  is taken from them.
+- The routines keep the next four, soonest first. The writer counts the routines
+  left today from all routines. Without that count, the widget counts the four.
+- An app write keeps the action result that the widget extension wrote.
 - The prompts keep the last three. A prompt is trimmed. A prompt over 80 characters
   is not kept, because a chip sends exactly the text it shows.
 - A failed action shows for 30 seconds. Other results show for 8 seconds.

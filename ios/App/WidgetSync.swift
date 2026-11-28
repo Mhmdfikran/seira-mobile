@@ -33,7 +33,10 @@ final class WidgetSyncBridge {
     private var statusCancellable: AnyCancellable?
     private var routineTimer: AnyCancellable?
     private var routineTask: Task<Void, Never>?
-    private var routines: [WidgetRoutine] = []
+    /// Every routine from the last read, tagged with the connection it came from.
+    private var routineList: (connectionID: String, all: [WidgetRoutine])?
+    /// The snapshot on disk at launch. It gives the routines until the first read.
+    private var routineSeed: WidgetSnapshot?
     private var prompts: [WidgetPrompt] = []
     private var latestState: CompanionState?
     private var latestConnectionID: String?
@@ -46,7 +49,7 @@ final class WidgetSyncBridge {
         let seed = store?.read()
         sinceClock = WidgetSinceClock(seed: seed)
         clockConnectionID = seed?.connectionID
-        routines = seed?.routines ?? []
+        routineSeed = seed
         prompts = seed?.prompts ?? []
     }
 
@@ -103,12 +106,13 @@ final class WidgetSyncBridge {
 
     /// Reads the routines again and publishes them. Nothing happens off a live stream.
     func refreshRoutines() {
-        guard let session, session.status == .live else { return }
+        guard let session, session.status == .live, let connectionID = session.connection?.id else { return }
         routineTask?.cancel()
         routineTask = Task { [weak self] in
             guard let list = await session.widgetRoutines() else { return }
-            guard !Task.isCancelled, let self else { return }
-            self.routines = WidgetRoutine.next(from: list, bots: session.state.bots)
+            guard !Task.isCancelled, let self, session.connection?.id == connectionID else { return }
+            let all = WidgetRoutine.next(from: list, bots: session.state.bots, limit: .max)
+            self.routineList = (connectionID: connectionID, all: all)
             self.republish()
         }
     }
@@ -136,7 +140,8 @@ final class WidgetSyncBridge {
             // one did.
             sinceClock = WidgetSinceClock()
             clockConnectionID = nil
-            routines = []
+            routineList = nil
+            routineSeed = nil
             prompts = []
             publish(nil, flushGeneration: flushGeneration)
             return
@@ -144,14 +149,28 @@ final class WidgetSyncBridge {
         if clockConnectionID != connectionID {
             sinceClock = WidgetSinceClock()
             clockConnectionID = connectionID
-            routines = []
             prompts = []
+        }
+        let now = Date()
+        let routines: [WidgetRoutine]
+        let routinesLeftToday: Int?
+        if let routineList, routineList.connectionID == connectionID {
+            routines = WidgetRoutine.kept(routineList.all, now: now)
+            routinesLeftToday = WidgetRoutine.leftToday(in: routineList.all, now: now)
+        } else if let routineSeed, routineSeed.connectionID == connectionID {
+            routines = WidgetRoutine.kept(routineSeed.routines ?? [], now: now)
+            routinesLeftToday = routineSeed.countedRoutinesLeftToday(at: now)
+        } else {
+            routines = []
+            routinesLeftToday = nil
         }
         let snapshot = state.widgetSnapshot(
             connectionID: connectionID,
             detail: .stored,
+            now: now,
             routines: routines,
-            prompts: prompts
+            prompts: prompts,
+            routinesLeftToday: routinesLeftToday
         ) { chat in
             CharacterMood.forChat(chat, in: state).rawValue
         } since: { update in

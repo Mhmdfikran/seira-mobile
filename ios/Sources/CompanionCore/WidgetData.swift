@@ -146,12 +146,34 @@ public struct WidgetActionResult: Codable, Equatable, Sendable {
     }
 }
 
+extension WidgetRoutine {
+    /// The routines in `list` whose next run is later on the day of `now`. A routine counts once.
+    public static func leftToday(in list: [WidgetRoutine], now: Date = Date(), calendar: Calendar = .current) -> Int {
+        list.filter { $0.nextRunAt > now && calendar.isDate($0.nextRunAt, inSameDayAs: now) }.count
+    }
+
+    /// The first routines of a list from `next` that have not run at `now`.
+    public static func kept(_ list: [WidgetRoutine], now: Date = Date(), limit: Int = WidgetRoutine.limit) -> [WidgetRoutine] {
+        Array(list.filter { $0.nextRunAt >= now }.prefix(max(0, limit)))
+    }
+}
+
 extension WidgetSnapshot {
     public var workingCount: Int { rows.filter { $0.kind == .working }.count }
     public var waitingCount: Int { rows.filter { $0.kind == .needsYou }.count }
 
-    /// The kept routines whose next run is later today. A routine counts once.
-    public func routinesLeftToday(now: Date = Date(), calendar: Calendar = .current) -> Int {
-        (routines ?? []).filter { $0.nextRunAt > now && calendar.isDate($0.nextRunAt, inSameDayAs: now) }.count
+    /// `routinesLeftToday` at `now`, less the kept routines that ran after the write.
+    /// Nil when the writer did not count, or when the count is from another day.
+    public func countedRoutinesLeftToday(at now: Date, calendar: Calendar = .current) -> Int? {
+        guard let counted = routinesLeftToday, calendar.isDate(writtenAt, inSameDayAs: now) else { return nil }
+        let ran = (routines ?? []).filter { $0.nextRunAt > writtenAt && $0.nextRunAt <= now }.count
+        return max(0, counted - ran)
+    }
+
+    /// The routines left later today, for the Today widget.
+    public func routinesLeft(at now: Date = Date(), calendar: Calendar = .current) -> Int {
+        let kept = WidgetRoutine.leftToday(in: routines ?? [], now: now, calendar: calendar)
+        guard let counted = countedRoutinesLeftToday(at: now, calendar: calendar) else { return kept }
+        return max(kept, counted)
     }
 }

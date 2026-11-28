@@ -90,7 +90,7 @@ struct TodayView: View {
             TodayCount(value: snapshot?.workingCount ?? 0, label: "Working", tint: WidgetTint.working)
             TodayCount(value: snapshot?.waitingCount ?? 0, label: "Waiting for you", tint: WidgetTint.needs)
             TodayCount(
-                value: snapshot?.routinesLeftToday(now: entry.date) ?? 0,
+                value: snapshot?.routinesLeft(at: entry.date) ?? 0,
                 label: "Routines left today",
                 tint: WidgetTint.done
             )

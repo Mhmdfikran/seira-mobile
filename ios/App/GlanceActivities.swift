@@ -23,10 +23,9 @@ final class GlanceCoordinator {
     private static let staleInterval: TimeInterval = 120
     /// While the stream is live, a working activity is sent again at least this often.
     private static let renewInterval: TimeInterval = 60
-    /// A finished turn's digest can arrive just after the bot stops; the activity waits this long for it.
-    private static let digestGrace: TimeInterval = 2
 
     private var cancellable: AnyCancellable?
+    private var statusCancellable: AnyCancellable?
     private weak var session: Session?
     private let authorization = ActivityAuthorizationInfo()
     private var activitiesEnabled = false
@@ -34,10 +33,10 @@ final class GlanceCoordinator {
     private var memory = GlanceMemory()
     private var couldNotSend = Set<String>()
     private var sent: (content: GlanceContent, at: Date)?
+    /// When the finished bot on show leaves the island.
+    private var leaveAt: Date?
     private var due: Date?
     private var dueTask: Task<Void, Never>?
-    private var doneSince: Date?
-    private var finished = false
     #if DEBUG
     private var showsScene = false
     #endif
@@ -76,6 +75,11 @@ final class GlanceCoordinator {
             .collect(.byTime(DispatchQueue.main, .milliseconds(400)))
             .compactMap(\.last)
             .sink { [weak self] state in self?.sync(state) }
+        statusCancellable = session.$status
+            .removeDuplicates()
+            .sink { [weak self] status in
+                if status != .live { self?.handOffDone() }
+            }
     }
 
     private func endPerBotActivities() {
@@ -108,10 +112,11 @@ final class GlanceCoordinator {
         }
         guard let focus = view.focus else {
             sent = nil
-            doneSince = nil
-            finished = false
+            leaveAt = nil
             couldNotSend.removeAll()
-            if let activity = running.first { Task { await activity.end(nil, dismissalPolicy: .immediate) } }
+            for activity in all where activity.activityState != .dismissed {
+                Task { await activity.end(nil, dismissalPolicy: .immediate) }
+            }
             schedule(at: wake)
             return
         }
@@ -128,8 +133,7 @@ final class GlanceCoordinator {
             finish(content, until: focus.until, now: now, existing: running.first, wake: wake)
             return
         }
-        doneSince = nil
-        finished = false
+        leaveAt = nil
         for ended in all where ended.activityState == .ended {
             Task { await ended.end(nil, dismissalPolicy: .immediate) }
         }
@@ -156,29 +160,32 @@ final class GlanceCoordinator {
         schedule(at: wake)
     }
 
-    /// A finished bot stays on screen until `until`. The activity ends with its final content and
-    /// the system removes it then, so the app need not be alive at that time.
+    /// A finished bot shows in the island until `until`. The activity takes the done content, and
+    /// the due timer ends it then. When the stream stops first, `handOffDone` ends it.
     private func finish(_ content: GlanceContent, until: Int64?, now: Date, existing: SystemActivity?, wake: Date?) {
-        let since = doneSince ?? now
-        doneSince = since
-        guard let existing, !finished else {
+        guard let existing else {
             schedule(at: wake)
             return
         }
-        let waitUntil = since.addingTimeInterval(Self.digestGrace)
-        guard !content.summary.isEmpty || now >= waitUntil else {
-            if sent?.content != content {
-                sent = (content, now)
-                Task { await existing.update(ActivityContent(state: content, staleDate: nil)) }
-            }
-            schedule(at: Self.earliest(wake, waitUntil))
-            return
-        }
-        finished = true
-        sent = (content, now)
         let leave = until.map { Date(timeIntervalSince1970: TimeInterval($0) / 1_000) } ?? now
-        Task { await existing.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: .after(leave)) }
-        schedule(at: wake)
+        leaveAt = leave
+        if sent?.content != content {
+            sent = (content, now)
+            Task { await existing.update(ActivityContent(state: content, staleDate: leave)) }
+        }
+        schedule(at: Self.earliest(wake, leave))
+    }
+
+    /// Without the stream the app can be suspended before the finished bot leaves. The activity
+    /// ends now with the done content, and the system removes it when the bot leaves.
+    private func handOffDone() {
+        guard let last = sent, last.content.state == .done, let leave = leaveAt else { return }
+        leaveAt = nil
+        let ending = ActivityContent(state: last.content, staleDate: leave)
+        let policy: ActivityUIDismissalPolicy = leave > Date() ? .after(leave) : .immediate
+        for activity in SystemActivity.activities where isLive(activity) {
+            Task { await activity.end(ending, dismissalPolicy: policy) }
+        }
     }
 
     private static func earliest(_ dates: Date?...) -> Date? {

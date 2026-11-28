@@ -4,5 +4,8 @@
         <receiver
             android:name=".glance.GlanceDemoReceiver"
             android:exported="true" />
+        <receiver
+            android:name=".routine.RoutineDemoReceiver"
+            android:exported="true" />
     </application>
 </manifest>

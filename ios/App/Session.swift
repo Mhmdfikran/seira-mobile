@@ -2258,7 +2258,8 @@ final class Session: ObservableObject {
     /// Sends the person's newest message of this thread again, in place of the failed turn. The
     /// Live Activity's Try again runs it; the chat's own button does the same through `edit`.
     func retryLast(botId: String, threadId: String) async {
-        guard let bot = state.bot(forThread: threadId), bot.id == botId,
+        guard let bot = state.bot(forThread: threadId), bot.id == botId, bot.busy != true,
+              state.pendingEdits[threadId] == nil,
               let message = lastUserMessage(in: state.visibleTranscript(forThread: threadId)) else { return }
         await edit(message, for: bot, text: message.text ?? "")
     }

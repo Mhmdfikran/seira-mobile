@@ -28,18 +28,18 @@ final class GlanceTests: XCTestCase {
 
     func testABotThatStopsWorkingShowsAsFinishedForEightSecondsThenLeaves() throws {
         var memory = Glance.step(GlanceMemory(), bots: [entry("a", .working, line: "Reading")], now: 1_000).0
-        let (afterStop, stopped) = Glance.step(memory, bots: [], now: 2_000)
+        let (afterStop, stopped) = Glance.step(memory, bots: [], now: 10_000)
         let done = try XCTUnwrap(stopped.entries.first)
         XCTAssertEqual(stopped.entries.count, 1)
         XCTAssertEqual(done.bot.state, .done)
         XCTAssertEqual(done.bot.line, "")
         XCTAssertNil(done.bot.ask)
-        XCTAssertEqual(stopped.nextAt, 2_000 + Glance.doneMs)
+        XCTAssertEqual(stopped.nextAt, 18_000)
         memory = afterStop
 
-        let (stillDone, view) = Glance.step(memory, bots: [], now: 2_000 + Glance.doneMs - 1)
+        let (stillDone, view) = Glance.step(memory, bots: [], now: 17_999)
         XCTAssertEqual(view.entries.map(\.bot.state), [.done])
-        let (_, gone) = Glance.step(stillDone, bots: [], now: 2_000 + Glance.doneMs)
+        let (_, gone) = Glance.step(stillDone, bots: [], now: 18_000)
         XCTAssertTrue(gone.entries.isEmpty)
         XCTAssertNil(gone.nextAt)
     }
@@ -90,6 +90,18 @@ final class GlanceTests: XCTestCase {
         state.apply(.runtime(RuntimeEvent(type: "turn.completed", threadId: "t1")))
         XCTAssertTrue(state.progress["t1"] == nil)
         XCTAssertNil(Glance.bots(state).first?.activity)
+    }
+
+    func testARefreshKeepsTheProgressOfABusyTurnOnly() {
+        var state = glanceState(busy: true)
+        state.apply(.runtime(RuntimeEvent(type: "turn.progress", threadId: "t1", activity: "edit")))
+        let busy = state.bots
+        state.hydrate(Fleet(bots: busy, groups: []))
+        XCTAssertEqual(state.progress["t1"]?.activity, .edit)
+        var idle = busy[0]
+        idle.busy = false
+        state.hydrate(Fleet(bots: [idle], groups: []))
+        XCTAssertTrue(state.progress["t1"] == nil)
     }
 
     func testAnUnknownActivityShowsAsUsingATool() throws {

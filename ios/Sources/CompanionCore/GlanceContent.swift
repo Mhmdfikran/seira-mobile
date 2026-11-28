@@ -127,7 +127,7 @@ public struct GlanceContent: Codable, Hashable, Sendable {
         }
         failureResetsAt = bot.state == .failed ? reset : nil
         if bot.state != .failed { failure = nil }
-        canRetry = bot.state == .failed && bot.canRetry && !couldNotSend
+        self.canRetry = bot.state == .failed && bot.canRetry && !couldNotSend
         let done = bot.state == .done
         summary = done ? bot.summary : ""
         durationMs = done ? bot.durationMs : nil
@@ -160,7 +160,7 @@ public struct GlanceContent: Codable, Hashable, Sendable {
         options = (try? c.decodeIfPresent([String].self, forKey: .options)) ?? []
         failure = try? c.decodeIfPresent(GlanceFailureKind.self, forKey: .failure)
         failureResetsAt = try? c.decodeIfPresent(Int64.self, forKey: .failureResetsAt)
-        canRetry = (try? c.decodeIfPresent(Bool.self, forKey: .canRetry)) ?? false
+        self.canRetry = (try? c.decodeIfPresent(Bool.self, forKey: .canRetry)) ?? false
         summary = (try? c.decodeIfPresent(String.self, forKey: .summary)) ?? ""
         durationMs = try? c.decodeIfPresent(Int64.self, forKey: .durationMs)
         filesChanged = try? c.decodeIfPresent(Int.self, forKey: .filesChanged)

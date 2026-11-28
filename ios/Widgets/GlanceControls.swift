@@ -113,7 +113,9 @@ struct GlanceWorkingButtons: View {
     let content: GlanceContent
 
     var body: some View {
-        if #available(iOS 17.0, *), !content.couldNotSend {
+        if content.couldNotSend {
+            GlanceOpenChat(content: content)
+        } else if #available(iOS 17.0, *) {
             GlanceInteractiveStop(content: content)
         } else {
             GlanceOpenChat(content: content)
@@ -141,7 +143,9 @@ struct GlanceQuestionButtons: View {
     let content: GlanceContent
 
     var body: some View {
-        if #available(iOS 17.0, *), !content.options.isEmpty {
+        if content.options.isEmpty {
+            GlanceOpenChat(content: content)
+        } else if #available(iOS 17.0, *) {
             ViewThatFits(in: .horizontal) {
                 GlanceInteractiveAnswers(content: content, withChat: true)
                 GlanceInteractiveAnswers(content: content, withChat: false)
@@ -180,7 +184,9 @@ struct GlanceFailedButtons: View {
     let content: GlanceContent
 
     var body: some View {
-        if #available(iOS 17.0, *), content.canRetry {
+        if !content.canRetry {
+            GlanceOpenChat(content: content)
+        } else if #available(iOS 17.0, *) {
             GlanceInteractiveRetry(content: content)
         } else {
             GlanceOpenChat(content: content)

@@ -421,6 +421,7 @@ public struct CompanionState: Sendable {
         for (threadId, page) in waitingThreads where bot(forThread: threadId) != nil {
             merge(page, intoThread: threadId)
         }
+        progress = progress.filter { bot(forThread: $0.key)?.currentTaskBusy == true }
         // The fleet route returns the whole queue snapshot beside the bots,
         // so every refresh re-seeds it; landed lines then retire their rows.
         if let queues = fleet.botQueuedMessages {

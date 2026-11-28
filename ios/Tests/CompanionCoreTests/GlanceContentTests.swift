@@ -90,7 +90,7 @@ final class GlanceContentTests: XCTestCase {
         )
         let bot = GlanceBot(
             botId: String(repeating: "b", count: 64), threadId: String(repeating: "t", count: 64),
-            name: String(repeating: "う", count: Glance.nameLimit), color: "blue", state: .needs, line: "", ask: ask,
+            name: String(repeating: "😀", count: Glance.nameLimit), color: "blue", state: .needs, line: "", ask: ask,
             mascotBody: "cursor", mascotFaceColor: "white", mascotAccessories: Array(repeating: "accessory-name", count: 6)
         )
         let content = GlanceContent(entry: GlanceEntry(bot: bot, startedAt: 0), budget: GlanceBudget(lineChars: 1_000, lines: 10))
@@ -181,7 +181,7 @@ final class GlanceContentTests: XCTestCase {
     }
 
     func testAFullCrewContentEncodesUnderFourKilobytes() throws {
-        let long = String(repeating: "う", count: 400)
+        let long = String(repeating: "😀", count: 400)
         let row = { (id: String) in
             GlanceBot(
                 botId: String(repeating: "b", count: 64), threadId: String(repeating: "t", count: 64),
@@ -191,9 +191,9 @@ final class GlanceContentTests: XCTestCase {
         }
         let bot = GlanceBot(
             botId: String(repeating: "b", count: 64), threadId: String(repeating: "t", count: 64),
-            name: String(repeating: "う", count: Glance.nameLimit), color: "blue", state: .done, line: "", ask: nil,
+            name: String(repeating: "😀", count: Glance.nameLimit), color: "blue", state: .done, line: "", ask: nil,
             mascotBody: "cursor", mascotFaceColor: "white", mascotAccessories: Array(repeating: "accessory-name", count: 6),
-            failure: .limit(resetsAt: 1_764_000_000_000), summary: String(repeating: "う", count: Glance.summaryLimit),
+            failure: .limit(resetsAt: 1_764_000_000_000), summary: String(repeating: "😀", count: Glance.summaryLimit),
             durationMs: 42_000, filesChanged: 3
         )
         let content = GlanceContent(entry: GlanceEntry(bot: bot, startedAt: 0), others: [row("x"), row("y"), row("z")])
@@ -204,8 +204,8 @@ final class GlanceContentTests: XCTestCase {
 
         let question = GlanceAsk(
             kind: .question, requestId: String(repeating: "r", count: 64), threadId: String(repeating: "t", count: 64),
-            title: String(repeating: "う", count: Glance.titleLimit), detail: "", at: 1,
-            options: [String(repeating: "う", count: Glance.optionLimit), String(repeating: "う", count: Glance.optionLimit)]
+            title: String(repeating: "😀", count: Glance.titleLimit), detail: "", at: 1,
+            options: [String(repeating: "😀", count: Glance.optionLimit), String(repeating: "😀", count: Glance.optionLimit)]
         )
         var asked = bot
         asked.state = .question

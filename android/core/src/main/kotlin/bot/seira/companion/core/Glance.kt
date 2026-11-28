@@ -14,6 +14,60 @@ enum class GlanceAskKind {
     REVIEW,
 }
 
+/** What a running tool call does, in one word. Never the command, the target or a file name. */
+enum class GlanceActivity {
+    WRITE, EDIT, COMMAND, WEB, READ, FETCH, SEARCH, TOOL;
+
+    companion object {
+        /** A word this build does not know reads as [TOOL]; no word reads as null. */
+        fun of(raw: String?): GlanceActivity? {
+            if (raw == null) return null
+            return entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: TOOL
+        }
+    }
+}
+
+/** What a running turn reports live: the activity of its tool call and its step counts. */
+data class TurnProgress(
+    val activity: GlanceActivity? = null,
+    val stepsDone: Int? = null,
+    val stepsTotal: Int? = null,
+)
+
+data class GlanceSteps(val done: Int, val total: Int) {
+    /** The step the bot is on. */
+    val number: Int get() = minOf(done + 1, total)
+
+    /** Whether a surface may draw one segment for each step. */
+    val hasSegments: Boolean get() = total <= Glance.SEGMENTS_MAX
+
+    companion object {
+        fun of(progress: TurnProgress?): GlanceSteps? {
+            val done = progress?.stepsDone ?: return null
+            val total = progress.stepsTotal ?: return null
+            return GlanceSteps(done, total).takeIf { total >= 2 && done in 0..total }
+        }
+    }
+}
+
+sealed interface GlanceFailure {
+    /** A usage limit stopped the turn; [resetsAt] is epoch ms when it resets, if the computer said. */
+    data class Limit(val resetsAt: Long?) : GlanceFailure
+
+    /** The engine or the computer needs setup, such as a sign-in. */
+    data object Setup : GlanceFailure
+
+    data object Other : GlanceFailure
+}
+
+/** The evidence of one finished turn, as far as Glance shows it. [id] tells one digest from another. */
+data class GlanceDigest(
+    val id: String,
+    val reply: String,
+    val durationMs: Long?,
+    val filesChanged: Int?,
+)
+
 data class GlanceAsk(
     val kind: GlanceAskKind,
     val requestId: String,
@@ -25,6 +79,8 @@ data class GlanceAsk(
      */
     val detail: String,
     val at: Double,
+    /** One-tap answers of a [GlanceAskKind.QUESTION]: at most 2, none when one is over [Glance.OPTION_LIMIT] characters. */
+    val options: List<String> = emptyList(),
 ) {
     val canDeny: Boolean get() = kind == GlanceAskKind.APPROVAL
 
@@ -81,6 +137,22 @@ data class GlanceBot(
     /** The bot's own words while it works; empty in every other state. */
     val line: String,
     val ask: GlanceAsk?,
+    /** Working only. */
+    val activity: GlanceActivity? = null,
+    /** Working only, and only when the turn has at least 2 steps. */
+    val steps: GlanceSteps? = null,
+    /** Epoch ms when the turn began, when the computer said. */
+    val turnStartedAt: Long? = null,
+    /** Failed only. */
+    val failure: GlanceFailure? = null,
+    /** Failed only: the person's last message can go again. */
+    val canRetry: Boolean = false,
+    /** Done only: the first sentence of the reply, or empty. */
+    val summary: String = "",
+    /** Done only. */
+    val durationMs: Long? = null,
+    /** Done only: how many files the turn changed, when known and more than 0. */
+    val filesChanged: Int? = null,
 ) {
     val key: String get() = "$botId\n$threadId"
 }
@@ -91,6 +163,8 @@ data class GlanceEntry(
     val startedAt: Long,
     /** When a finished entry leaves, in ms; null for every other state. */
     val until: Long? = null,
+    /** The newest digest of the thread when the model first saw the bot: a later one belongs to the turn. */
+    val digestBase: String? = null,
 )
 
 data class GlanceMemory(
@@ -114,30 +188,52 @@ data class GlanceView(
  * comes first, then one that failed, then the one that works longest, then one that finished.
  */
 object Glance {
-    const val DONE_MS = 4_000L
+    const val DONE_MS = 8_000L
+    const val SEGMENTS_MAX = 8
+    const val OPTION_LIMIT = 28
+    const val OPTIONS_MAX = 2
+    const val SUMMARY_LIMIT = 160
     const val NAME_LIMIT = 80
     const val LINE_LIMIT = 160
     const val TITLE_LIMIT = 240
     const val DETAIL_LIMIT = 400
 
-    fun step(memory: GlanceMemory, bots: List<GlanceBot>, now: Long): Pair<GlanceMemory, GlanceView> {
+    /** [digests] holds the newest digest of each thread by thread id, see [digests]. */
+    fun step(
+        memory: GlanceMemory,
+        bots: List<GlanceBot>,
+        now: Long,
+        digests: Map<String, GlanceDigest> = emptyMap(),
+    ): Pair<GlanceMemory, GlanceView> {
         val present = bots.map(GlanceBot::key).toSet()
         val seen = LinkedHashMap<String, GlanceEntry>()
         val failedShown = mutableSetOf<String>()
         for (bot in bots) {
             val before = memory.seen[bot.key]
-            seen[bot.key] = GlanceEntry(bot, before?.startedAt ?: now)
+            seen[bot.key] = GlanceEntry(
+                bot,
+                bot.turnStartedAt ?: before?.startedAt ?: now,
+                digestBase = if (before != null) before.digestBase else digests[bot.threadId]?.id,
+            )
             val failureIsNew = bot.key in memory.failedShown || (before != null && before.bot.state != GlanceState.FAILED)
             if (bot.state == GlanceState.FAILED && failureIsNew) failedShown += bot.key
         }
         val done = LinkedHashMap<String, GlanceEntry>()
         for ((key, entry) in memory.done) {
-            if (key !in present && (entry.until ?: 0) > now) done[key] = entry
+            if (key !in present && (entry.until ?: 0) > now) done[key] = entry.withDigest(digests[entry.bot.threadId])
         }
         for ((key, before) in memory.seen) {
             if (key in present || before.bot.state != GlanceState.WORKING) continue
-            val finished = before.bot.copy(state = GlanceState.DONE, line = "", ask = null)
-            done[key] = GlanceEntry(finished, before.startedAt, now + DONE_MS)
+            val finished = before.bot.copy(
+                state = GlanceState.DONE,
+                line = "",
+                ask = null,
+                activity = null,
+                steps = null,
+                durationMs = (now - before.startedAt).coerceAtLeast(0),
+            )
+            done[key] = GlanceEntry(finished, before.startedAt, now + DONE_MS, before.digestBase)
+                .withDigest(digests[before.bot.threadId])
         }
         val shown = seen.values.filter { it.bot.state != GlanceState.FAILED || it.bot.key in failedShown }
         val entries = (shown + done.values)
@@ -151,6 +247,33 @@ object Glance {
             .map { it.value }
         val next = done.values.mapNotNull(GlanceEntry::until).minOrNull()
         return GlanceMemory(seen, failedShown, done) to GlanceView(entries, next)
+    }
+
+    /** The newest digest of each thread, by thread id. */
+    fun digests(state: CompanionState): Map<String, GlanceDigest> {
+        val out = LinkedHashMap<String, GlanceDigest>()
+        for ((threadId, messages) in state.messages) {
+            val message = messages.lastOrNull { it.kind == Message.Kind.DIGEST } ?: continue
+            val digest = message.digest
+            out[threadId] = GlanceDigest(
+                id = message.id,
+                reply = digest?.reply.orEmpty(),
+                durationMs = digest?.durationMs?.takeIf { it.isFinite() && it >= 0 }?.toLong(),
+                filesChanged = digest?.files?.count?.takeIf { it > 0 },
+            )
+        }
+        return out
+    }
+
+    private fun GlanceEntry.withDigest(digest: GlanceDigest?): GlanceEntry {
+        if (digest == null || digest.id == digestBase) return this
+        return copy(
+            bot = bot.copy(
+                summary = clip(clean(digest.reply), SUMMARY_LIMIT),
+                durationMs = digest.durationMs ?: bot.durationMs,
+                filesChanged = digest.filesChanged,
+            ),
+        )
     }
 
     /** One entry per bot that works, waits on the person, asks, or failed, in fleet order. */
@@ -227,6 +350,15 @@ object Glance {
         val name = clip(clean(bot.name), NAME_LIMIT)
         fun entry(threadId: String, state: GlanceState, line: String = "", ask: GlanceAsk? = null) =
             GlanceBot(bot.id, threadId, name, bot.color, state, line, ask)
+        fun workingEntry(threadId: String): GlanceBot {
+            val progress = state.progress[threadId]
+            return entry(threadId, GlanceState.WORKING, line(state.streaming[threadId])).copy(
+                activity = progress?.activity,
+                steps = GlanceSteps.of(progress),
+                turnStartedAt = threads.firstOrNull { it.threadId == threadId }?.turnStartedAt
+                    ?.takeIf { it.isFinite() && it > 0 }?.toLong(),
+            )
+        }
         if (ask != null) {
             val askState = if (ask.kind == GlanceAskKind.QUESTION) GlanceState.QUESTION else GlanceState.NEEDS
             return entry(ask.threadId, askState, ask = ask)
@@ -234,11 +366,39 @@ object Glance {
         threads.firstOrNull { it.activity == "waiting-on-you" }?.let { return entry(it.threadId, GlanceState.NEEDS) }
         val working = threads.firstOrNull { it.isWorking && !it.isWaitingOnTeammate }?.threadId
             ?: bot.threadId.takeIf { bot.busy == true && bot.waitingOnTeammate != true }
-        if (working != null) return entry(working, GlanceState.WORKING, line(state.streaming[working]))
+        if (working != null) return workingEntry(working)
         val failed = threads.firstOrNull { task ->
             task.unread == true && FailedTurnActions.lastTurnFailed(state.visibleTranscript(task.threadId))
+        } ?: return null
+        val transcript = state.visibleTranscript(failed.threadId)
+        val failure = failureOf(transcript)
+        return entry(failed.threadId, GlanceState.FAILED).copy(
+            failure = failure,
+            canRetry = failure == GlanceFailure.Other && retryable(transcript),
+        )
+    }
+
+    private fun failureOf(transcript: List<Message>): GlanceFailure {
+        val tool = transcript.lastOrNull { isFailedTurn(it) && it.tool?.partial != true }?.tool ?: return GlanceFailure.Other
+        val fix = settingFix(tool)
+        val limited = tool.limitResetsAt != null || fix == SettingFix.MODEL && isLimitNotice(tool) ||
+            fix == SettingFix.SPEND_LIMIT || tool.isCodexUsageLimit()
+        return when {
+            limited -> GlanceFailure.Limit(tool.limitResetsAt?.takeIf { it.isFinite() && it > 0 }?.toLong())
+            fix == SettingFix.SIGN_IN || tool.setup == true -> GlanceFailure.Setup
+            else -> GlanceFailure.Other
         }
-        return failed?.let { entry(it.threadId, GlanceState.FAILED) }
+    }
+
+    private fun isLimitNotice(tool: ToolActivity): Boolean =
+        tool.nameCode?.let { it.startsWith("chat.notice.usageLimit") || it.startsWith("chat.notice.claudeLimit") || it == "chat.notice.claudeExtraUsage" } == true ||
+            failedTurnCause(tool.name)?.contains("usage limit", ignoreCase = true) == true ||
+            failedTurnCause(tool.name)?.contains("rate limit", ignoreCase = true) == true
+
+    private fun retryable(transcript: List<Message>): Boolean {
+        val tool = transcript.lastOrNull { isFailedTurn(it) && it.tool?.partial != true }?.tool
+        if (tool != null && (tool.claudeUpdate == true || CloudComputerNotice.matches(tool))) return false
+        return FailedTurnActions.lastUserMessage(transcript) != null
     }
 
     private fun threadsOf(bot: Bot): List<BotTask> =
@@ -263,7 +423,15 @@ object Glance {
             else -> GlanceAskKind.REVIEW
         }
         val detail = if (kind == GlanceAskKind.APPROVAL) approvalDetail(card) else ""
-        return GlanceAsk(kind, requestId, approval.threadId, clip(clean(card.title), TITLE_LIMIT), detail, approval.message.at)
+        val options = if (kind == GlanceAskKind.QUESTION) answerOptions(card) else emptyList()
+        return GlanceAsk(kind, requestId, approval.threadId, clip(clean(card.title), TITLE_LIMIT), detail, approval.message.at, options)
+    }
+
+    /** The first [OPTIONS_MAX] answers of a pending card, or none when one is longer than [OPTION_LIMIT] characters. */
+    private fun answerOptions(card: OptionCard): List<String> {
+        if (!card.isPending || card.skillRequest != null) return emptyList()
+        val options = card.options.take(OPTIONS_MAX)
+        return if (options.any { it.codePointCount(0, it.length) > OPTION_LIMIT }) emptyList() else options
     }
 
     private fun clean(text: String): String = text.replace(FORMAT, "").replace(CONTROL, " ").replace(SPACES, " ").trim()

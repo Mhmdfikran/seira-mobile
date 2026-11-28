@@ -19,6 +19,7 @@ import androidx.core.graphics.drawable.IconCompat
 import bot.seira.companion.MainActivity
 import bot.seira.companion.SeiraApp
 import bot.seira.companion.R
+import bot.seira.companion.notifications.NotificationText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,6 +44,10 @@ class LiveCallService : Service() {
         val state: StateFlow<LiveCallSnapshot>
 
         fun hangUp()
+
+        fun setMuted(muted: Boolean)
+
+        fun setSpeaker(speaker: Boolean)
 
         /** The service could not become a foreground service. */
         fun onBackgroundFailed()
@@ -73,6 +78,16 @@ class LiveCallService : Service() {
             host.hangUp()
             if (!foreground) stopSelf()
             return START_NOT_STICKY
+        }
+        when (intent?.action) {
+            ACTION_MUTE -> {
+                if (foreground) host.setMuted(!host.state.value.muted)
+                return START_NOT_STICKY
+            }
+            ACTION_SPEAKER -> {
+                if (foreground) host.setSpeaker(!host.state.value.speaker)
+                return START_NOT_STICKY
+            }
         }
         if (!foreground && !promote(host)) return START_NOT_STICKY
         if (watching == null) watching = scope?.launch { host.state.collect { onState(host, it) } }
@@ -160,10 +175,20 @@ class LiveCallService : Service() {
             .apply { avatar?.let { setIcon(IconCompat.createWithBitmap(it)) } }
             .build()
         val live = snapshot.phase == LiveCallPhase.LIVE
+        val status = getString(if (live) R.string.call_service_live else R.string.call_service_connecting)
+        val caption = snapshot.caption.trim().takeLast(CAPTION_CHARS).trim()
+        val publicVersion = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_seira_mark)
+            .setContentTitle(NotificationText.anchored(snapshot.botName.ifBlank { getString(R.string.call_service_live) }))
+            .setContentText(status)
+            .build()
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_seira_mark)
-            .setContentText(getString(if (live) R.string.call_service_live else R.string.call_service_connecting))
+            .setContentText(if (caption.isEmpty()) status else NotificationText.anchored(caption))
+            .setPublicVersion(publicVersion)
             .setStyle(NotificationCompat.CallStyle.forOngoingCall(bot, hangUp))
+            .addAction(0, getString(if (snapshot.muted) R.string.call_screen_unmute else R.string.call_screen_mute), toggle(ACTION_MUTE, REQUEST_MUTE))
+            .addAction(0, getString(R.string.call_screen_speaker), toggle(ACTION_SPEAKER, REQUEST_SPEAKER))
             .setContentIntent(open)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
@@ -177,10 +202,22 @@ class LiveCallService : Service() {
             .build()
     }
 
+    private fun toggle(action: String, request: Int): PendingIntent = PendingIntent.getService(
+        this,
+        request,
+        Intent(this, LiveCallService::class.java).setAction(action),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     companion object {
         const val CHANNEL_ID = "live_calls"
         const val NOTIFICATION_ID = 2
         const val ACTION_HANG_UP = "bot.seira.companion.livecall.HANG_UP"
+        const val ACTION_MUTE = "bot.seira.companion.livecall.MUTE"
+        const val ACTION_SPEAKER = "bot.seira.companion.livecall.SPEAKER"
+        private const val CAPTION_CHARS = 120
+        private const val REQUEST_MUTE = 3
+        private const val REQUEST_SPEAKER = 4
         private const val REQUEST_HANG_UP = 1
         private const val REQUEST_OPEN = 2
 

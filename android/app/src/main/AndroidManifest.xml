@@ -283,7 +283,15 @@
             android:name=".notifications.NotificationActionReceiver"
             android:exported="false" />
 
-        <!-- Deny and Allow once buttons of the Glance notification. Not exported. -->
+        <!-- The routine countdown: the alarm that posts it and its Run now button. Not exported. -->
+        <receiver
+            android:name=".routine.RoutineAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".routine.RoutineActionReceiver"
+            android:exported="false" />
+
+        <!-- The buttons of the Glance notification. Not exported. -->
         <receiver
             android:name=".glance.GlanceActionReceiver"
             android:exported="false" />
@@ -303,6 +311,102 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/updates_widget_info" />
         </receiver>
+
+        <!-- More home screen widgets. Each one reads the same snapshot file. -->
+        <receiver
+            android:name=".widget.NeedsYouWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_needs_you_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/needs_you_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CrewWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_crew_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/crew_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BotWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_bot_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/bot_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TalkWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_talk_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/talk_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TodayWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_today_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.QuickTaskWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_quick_task_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_task_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.RoutinesWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_routines_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/routines_widget_info" />
+        </receiver>
+
+        <!-- Lets the person pick the bot of a Bot widget. The widget host starts it. -->
+        <activity
+            android:name=".widget.BotWidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.SeiraMobile">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <!--
           Remote push. Firebase starts itself only after a computer is paired
@@ -328,6 +432,18 @@
             android:exported="true"
             android:icon="@drawable/ic_tile_talk"
             android:label="@string/tile_talk_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Quick Settings tile that opens a new message to the chief of staff. -->
+        <service
+            android:name=".tile.NewTaskTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_new_task"
+            android:label="@string/tile_new_task_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

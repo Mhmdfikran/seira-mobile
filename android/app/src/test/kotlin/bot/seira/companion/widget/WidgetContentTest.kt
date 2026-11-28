@@ -127,7 +127,7 @@ class WidgetContentTest {
     @Test
     fun `Quick task shows the last prompts as chips and the result of the last send`() = runGlanceAppWidgetUnitTest {
         setContext(context)
-        setAppWidgetSize(QuickTaskWidget.TWO_ROWS)
+        setAppWidgetSize(DpSize(250.dp, 110.dp))
         val snapshot = WidgetFixture.snapshot().copy(prompts = listOf(WidgetSnapshot.Prompt("Fix the build", "bot-1", "Scout")))
         provideComposable { QuickTaskContent(model(snapshot, latestChip = WidgetFeedback.State.SENT)) }
 
@@ -138,7 +138,7 @@ class WidgetContentTest {
     @Test
     fun `Quick task shows 80 characters and an ellipsis for a long prompt`() = runGlanceAppWidgetUnitTest {
         setContext(context)
-        setAppWidgetSize(QuickTaskWidget.TWO_ROWS)
+        setAppWidgetSize(DpSize(250.dp, 110.dp))
         val long = "abcdefghij".repeat(12)
         val snapshot = WidgetFixture.snapshot().copy(prompts = listOf(WidgetSnapshot.Prompt(long, "bot-1", "Scout")))
         provideComposable { QuickTaskContent(model(snapshot)) }
@@ -149,7 +149,7 @@ class WidgetContentTest {
     @Test
     fun `Quick task says Could not send when a chip failed`() = runGlanceAppWidgetUnitTest {
         setContext(context)
-        setAppWidgetSize(QuickTaskWidget.TWO_ROWS)
+        setAppWidgetSize(DpSize(250.dp, 110.dp))
         val snapshot = WidgetFixture.snapshot().copy(prompts = listOf(WidgetSnapshot.Prompt("Fix the build", "bot-1", "Scout")))
         provideComposable { QuickTaskContent(model(snapshot, latestChip = WidgetFeedback.State.FAILED)) }
 

@@ -79,4 +79,5 @@
     <string name="widget_today_routines">오늘 남은 루틴</string>
     <string name="widget_routines_none">예정된 루틴 없음</string>
     <string name="widget_bot_config_title">봇 선택</string>
+    <string name="widget_bot_config_open_app">Seira 열기</string>
 </resources>

@@ -79,4 +79,5 @@
     <string name="widget_today_routines">今日の残りのルーティン</string>
     <string name="widget_routines_none">予定のルーティンはありません</string>
     <string name="widget_bot_config_title">ボットを選択</string>
+    <string name="widget_bot_config_open_app">Seira を開く</string>
 </resources>

@@ -82,4 +82,5 @@
     <string name="widget_today_routines">Rutyny na dziś</string>
     <string name="widget_routines_none">Brak zaplanowanych rutyn</string>
     <string name="widget_bot_config_title">Wybierz bota</string>
+    <string name="widget_bot_config_open_app">Otwórz Seira</string>
 </resources>

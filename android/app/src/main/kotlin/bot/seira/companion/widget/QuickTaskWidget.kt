@@ -2,7 +2,6 @@ package bot.seira.companion.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -33,16 +32,11 @@ import bot.seira.companion.widgetaction.SendPromptCallback
 
 /** Quick task (4x1 and 4x2): a New task field, a mic, and the last prompts as chips. */
 class QuickTaskWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(ONE_ROW, TWO_ROWS))
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val initial = WidgetModels.load(context)
         provideContent { QuickTaskContent(rememberWidgetModel(context, initial)) }
-    }
-
-    companion object {
-        val ONE_ROW = DpSize(250.dp, 40.dp)
-        val TWO_ROWS = DpSize(250.dp, 110.dp)
     }
 }
 
@@ -54,13 +48,13 @@ class QuickTaskWidgetReceiver : GlanceAppWidgetReceiver() {
 internal fun QuickTaskContent(model: WidgetModel) {
     val context = LocalContext.current
     val size = LocalSize.current
-    val field = if (size.height < 80.dp) 28.dp else 36.dp
-    WidgetFrame(padding = 6.dp) {
+    val layout = quickLayout(size.height.value, model.latestChip != null)
+    WidgetFrame(padding = FRAME_PAD_DP.dp) {
         if (!model.paired) {
             WidgetNotice(context.getString(R.string.widget_open_to_pair))
             return@WidgetFrame
         }
-        val slots = ((size.height.value - FIELD_BLOCK_DP) / CHIP_DP).toInt().coerceIn(0, CHIPS_MAX)
+        val field = layout.fieldDp.dp
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 NewTaskField(context, model, GlanceModifier.defaultWeight(), field)
@@ -68,8 +62,8 @@ internal fun QuickTaskContent(model: WidgetModel) {
                 MicButton(context, field)
             }
             val note = model.latestChip
-            val chips = if (note != null) model.prompts.take((slots - 1).coerceAtLeast(0)) else model.prompts.take(slots)
-            if (note != null && slots > 0) {
+            val chips = model.prompts.take(layout.chips)
+            if (note != null && layout.showNote) {
                 Spacer(GlanceModifier.height(4.dp))
                 Text(
                     context.getString(if (note == WidgetFeedback.State.SENT) R.string.widget_sent else R.string.widget_send_failed),
@@ -101,6 +95,20 @@ private fun Chip(prompt: WidgetSnapshot.Prompt) {
     }
 }
 
-private const val FIELD_BLOCK_DP = 48f
+internal class QuickLayout(val fieldDp: Float, val showNote: Boolean, val chips: Int)
+
+/** What fits in [heightDp]: the field row, then the feedback line when there is one, then up to three chip rows. */
+internal fun quickLayout(heightDp: Float, hasNote: Boolean): QuickLayout {
+    val field = if (heightDp < 80f) FIELD_SMALL_DP else FIELD_DP
+    var free = heightDp - 2 * FRAME_PAD_DP - field
+    val showNote = hasNote && free >= NOTE_DP
+    if (showNote) free -= NOTE_DP
+    return QuickLayout(field, showNote, (free / CHIP_DP).toInt().coerceIn(0, CHIPS_MAX))
+}
+
+private const val FRAME_PAD_DP = 6f
+private const val FIELD_DP = 36f
+private const val FIELD_SMALL_DP = 28f
+private const val NOTE_DP = 18f
 private const val CHIP_DP = 30f
 private const val CHIPS_MAX = 3

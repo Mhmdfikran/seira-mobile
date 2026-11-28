@@ -80,4 +80,5 @@
     <string name="widget_today_routines">Rutinas que quedan hoy</string>
     <string name="widget_routines_none">No hay rutinas planificadas</string>
     <string name="widget_bot_config_title">Elige un bot</string>
+    <string name="widget_bot_config_open_app">Abrir Seira</string>
 </resources>

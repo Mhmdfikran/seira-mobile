@@ -80,4 +80,5 @@
     <string name="widget_today_routines">आज बची रूटीन</string>
     <string name="widget_routines_none">कोई रूटीन तय नहीं</string>
     <string name="widget_bot_config_title">बॉट चुनें</string>
+    <string name="widget_bot_config_open_app">Seira खोलें</string>
 </resources>

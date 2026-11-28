@@ -6,7 +6,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,8 +15,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import bot.seira.companion.ui.CompanionTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Composable
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -41,30 +50,33 @@ class BotWidgetConfigActivity : ComponentActivity() {
             finish()
             return
         }
-        val bots = (application as? SeiraApp)?.session?.state?.value?.bots.orEmpty()
-            .filter { it.hidden != true && it.name.isNotBlank() }
+        val app = application as? SeiraApp
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+            var restored by remember { mutableStateOf(app == null) }
+            LaunchedEffect(Unit) {
+                app?.session?.awaitRestored()
+                restored = true
+            }
+            val state = app?.session?.state?.collectAsState()
+            val bots = state?.value?.bots.orEmpty().filter { it.hidden != true && it.name.isNotBlank() }
+            CompanionTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(getString(R.string.widget_bot_config_title), style = MaterialTheme.typography.titleLarge)
-                        if (bots.isEmpty()) {
-                            Text(getString(R.string.widget_open_to_pair), modifier = Modifier.padding(top = 16.dp))
-                        } else {
-                            LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
-                                items(bots, key = { it.id }) { bot ->
-                                    Text(
-                                        bot.name,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        modifier = Modifier.fillMaxWidth().clickable { choose(bot) }.padding(vertical = 14.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    BotChooser(
+                        loading = !restored && bots.isEmpty(),
+                        bots = bots,
+                        onPick = ::choose,
+                        onOpenApp = ::openApp,
+                        modifier = Modifier.safeDrawingPadding().padding(16.dp),
+                    )
                 }
             }
         }
+    }
+
+    private fun openApp() {
+        startActivity(openAppIntent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
+        finish()
     }
 
     private fun choose(bot: Bot) {
@@ -81,6 +93,38 @@ class BotWidgetConfigActivity : ComponentActivity() {
             }
             setResult(RESULT_OK, result)
             finish()
+        }
+    }
+}
+
+@Composable
+internal fun BotChooser(
+    loading: Boolean,
+    bots: List<Bot>,
+    onPick: (Bot) -> Unit,
+    onOpenApp: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    Column(modifier = modifier) {
+        Text(context.getString(R.string.widget_bot_config_title), style = MaterialTheme.typography.titleLarge)
+        when {
+            loading -> CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp))
+            bots.isEmpty() -> {
+                Text(context.getString(R.string.widget_open_to_pair), modifier = Modifier.padding(top = 16.dp))
+                Button(onClick = onOpenApp, modifier = Modifier.padding(top = 16.dp)) {
+                    Text(context.getString(R.string.widget_bot_config_open_app))
+                }
+            }
+            else -> LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
+                items(bots, key = { it.id }) { bot ->
+                    Text(
+                        bot.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(bot) }.padding(vertical = 14.dp),
+                    )
+                }
+            }
         }
     }
 }

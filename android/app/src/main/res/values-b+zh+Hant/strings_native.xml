@@ -79,4 +79,5 @@
     <string name="widget_today_routines">今天剩餘例程</string>
     <string name="widget_routines_none">沒有規劃的例程</string>
     <string name="widget_bot_config_title">選擇機器人</string>
+    <string name="widget_bot_config_open_app">開啟 Seira</string>
 </resources>

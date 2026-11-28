@@ -82,4 +82,5 @@
     <string name="widget_today_routines">Рутин лишилося сьогодні</string>
     <string name="widget_routines_none">Рутини не заплановані</string>
     <string name="widget_bot_config_title">Оберіть бота</string>
+    <string name="widget_bot_config_open_app">Відкрити Seira</string>
 </resources>

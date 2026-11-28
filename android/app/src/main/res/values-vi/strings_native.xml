@@ -79,4 +79,5 @@
     <string name="widget_today_routines">Quy trình còn lại hôm nay</string>
     <string name="widget_routines_none">Chưa có quy trình nào</string>
     <string name="widget_bot_config_title">Chọn bot</string>
+    <string name="widget_bot_config_open_app">Mở Seira</string>
 </resources>

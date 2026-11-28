@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.text.StaticLayout
 import android.text.format.DateFormat
-import android.text.format.DateUtils
 import android.text.TextPaint
 import android.util.TypedValue
 import java.util.Date
@@ -132,7 +131,7 @@ object GlanceNotification {
     }
 
     private fun doneDetail(context: Context, bot: GlanceBot): String? = listOfNotNull(
-        bot.durationMs?.let { DateUtils.formatElapsedTime(it / 1000) },
+        bot.durationMs?.let { "${it / 60_000}:${((it / 1000) % 60).toString().padStart(2, '0')}" },
         bot.filesChanged?.takeIf { it > 0 }
             ?.let { context.resources.getQuantityString(R.plurals.glance_files_changed, it, it) },
     ).takeIf { it.isNotEmpty() }?.joinToString(" \u00B7 ")

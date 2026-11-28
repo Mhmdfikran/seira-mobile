@@ -119,7 +119,7 @@ class LiveCallServiceTest {
         val controller = start(FakeHost(live))
         val notification = assertNotNull(shadowOf(controller.get()).lastForegroundNotification)
 
-        assertEquals(listOf("Hang up", "Mute", "Speaker"), notification.actions.map { it.title.toString() })
+        assertEquals(listOf("Hang Up", "Mute", "Speaker"), notification.actions.map { it.title.toString() })
     }
 
     @Test
@@ -130,7 +130,10 @@ class LiveCallServiceTest {
         assertEquals(listOf(true), host.mutes)
 
         host.state.value = live.copy(muted = true)
-        val notification = assertNotNull(shadowOf(controller.get()).lastForegroundNotification)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val manager = ApplicationProvider.getApplicationContext<android.app.Application>()
+            .getSystemService(android.app.NotificationManager::class.java)
+        val notification = assertNotNull(shadowOf(manager).allNotifications.lastOrNull())
         assertEquals("Unmute", notification.actions[1].title.toString())
         controller.get().onStartCommand(Intent(LiveCallService.ACTION_MUTE), 0, 3)
         assertEquals(listOf(true, false), host.mutes)

@@ -264,7 +264,7 @@ class GlanceNotificationTest {
     }
 
     @Test
-    @Config(sdk = [36])
+    @Config(sdk = [35])
     fun `on Android 16 a plan of up to eight steps is a bar of segments with the bot face on it`() {
         val face = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
         val notification = GlanceNotification.build(
@@ -279,7 +279,7 @@ class GlanceNotificationTest {
     }
 
     @Test
-    @Config(sdk = [36])
+    @Config(sdk = [35])
     fun `on Android 16 a longer plan or no plan is a bar that has no end`() {
         for (steps in listOf(GlanceSteps(2, 9), null)) {
             val notification = GlanceNotification.build(

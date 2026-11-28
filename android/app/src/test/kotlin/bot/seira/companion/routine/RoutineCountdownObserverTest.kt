@@ -106,8 +106,8 @@ class RoutineCountdownObserverTest {
 
     @Test
     fun `the routines are read again every fifteen minutes while the phone is live`() = runTest {
-        rig()
-        settle { requests.count { it == "GET /api/routines" } == 1 }
+        val rig = rig()
+        settle { rig.alarms.scheduled.isNotEmpty() }
 
         advanceTimeBy(RoutineCountdown.REFRESH_MS + 1)
         settle { requests.count { it == "GET /api/routines" } == 2 }

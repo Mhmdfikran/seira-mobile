@@ -42,7 +42,7 @@ struct GlanceActivityWidget: Widget {
 
 /// `ActivityViewContext.isStale` needs iOS 16.2; before that an activity never reads as stale.
 private func glanceIsStale(_ context: ActivityViewContext<GlanceActivityAttributes>) -> Bool {
-    if #available(iOS 16.2, *) { return context.isStale }
+    if #available(iOS 16.2, *) { return context.state.isOutdated(stale: context.isStale) }
     return false
 }
 

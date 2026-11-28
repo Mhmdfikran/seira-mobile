@@ -167,6 +167,12 @@ public struct GlanceContent: Codable, Hashable, Sendable {
         others = (try? c.decodeIfPresent([GlanceOther].self, forKey: .others)) ?? []
     }
 
+    /// A stale activity hides what can be out of date: the clock, the buttons and the text. The
+    /// content of a finished bot does not change, so a stale done activity keeps its summary.
+    public func isOutdated(stale: Bool) -> Bool {
+        stale && state != .done
+    }
+
     /// The steps of a working bot, when it has them.
     public var steps: GlanceSteps? {
         guard let stepsDone, let stepsTotal else { return nil }

@@ -137,6 +137,19 @@ final class GlanceContentTests: XCTestCase {
         XCTAssertNil(content.startedAt)
     }
 
+    func testAStaleFinishedContentKeepsItsSummaryAndOtherStaleContentIsOutdated() {
+        let done = GlanceBot(
+            botId: "a", threadId: "t", name: "Bot a", color: nil, state: .done, line: "", ask: nil, summary: "Deployed"
+        )
+        let finished = GlanceContent(entry: GlanceEntry(bot: done, startedAt: 1, until: 9))
+        XCTAssertFalse(finished.isOutdated(stale: true))
+        XCTAssertFalse(finished.isOutdated(stale: false))
+        let working = GlanceBot(botId: "a", threadId: "t", name: "Bot a", color: nil, state: .working, line: "Reading", ask: nil)
+        let busy = GlanceContent(entry: GlanceEntry(bot: working, startedAt: 1))
+        XCTAssertTrue(busy.isOutdated(stale: true))
+        XCTAssertFalse(busy.isOutdated(stale: false))
+    }
+
     func testAFailedContentCarriesItsCauseAndHidesTryAgainAfterASendFailed() {
         let bot = GlanceBot(
             botId: "a", threadId: "t", name: "Bot a", color: nil, state: .failed, line: "", ask: nil,

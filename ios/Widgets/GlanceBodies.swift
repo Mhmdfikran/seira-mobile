@@ -4,8 +4,8 @@
 import CompanionCore
 import SwiftUI
 
-/// One body for the state of the focus bot. A stale activity shows no buttons and no clock: its
-/// content may be out of date.
+/// One body for the state of the focus bot. An outdated activity shows no buttons and no clock: its
+/// content may be wrong. A stale done activity is not outdated.
 struct GlanceBody: View {
     let content: GlanceContent
     let stale: Bool
@@ -59,21 +59,15 @@ private struct GlanceWorkingBody: View {
     let content: GlanceContent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             if content.showsLine {
                 Text(content.line)
-                    .font(.system(size: 14))
+                    .font(.system(size: 13))
                     .foregroundStyle(.white)
-                    .lineLimit(2)
+                    .lineLimit(content.steps == nil ? 2 : 1)
             }
-            if let activity = content.activity {
-                Text(activity.words)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-            }
-            if let steps = content.steps {
-                GlanceStepsRow(steps: steps, tint: content.accent)
+            if content.activity != nil || content.steps != nil {
+                GlanceWorkingProgress(content: content)
             }
             if content.couldNotSend { GlanceCouldNotSend() }
             GlanceWorkingButtons(content: content)
@@ -82,23 +76,39 @@ private struct GlanceWorkingBody: View {
     }
 }
 
-/// One capsule for each step when there are at most 8, and "Step n of m".
-private struct GlanceStepsRow: View {
+/// ActivityKit cuts the expanded island at 160 pt. One row and thin segments keep Stop and Open chat in it.
+private struct GlanceWorkingProgress: View {
+    let content: GlanceContent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                if let activity = content.activity {
+                    Text(activity.words).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if let steps = content.steps {
+                    Text("Step \(steps.current) of \(steps.total)").lineLimit(1).fixedSize()
+                }
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(.white.opacity(0.6))
+            if let steps = content.steps, steps.total <= 8 {
+                GlanceStepSegments(steps: steps, tint: content.accent)
+            }
+        }
+    }
+}
+
+private struct GlanceStepSegments: View {
     let steps: GlanceSteps
     let tint: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if steps.total <= 8 {
-                HStack(spacing: 3) {
-                    ForEach(0..<steps.total, id: \.self) { index in
-                        Capsule().fill(fill(index)).frame(height: 5)
-                    }
-                }
+        HStack(spacing: 3) {
+            ForEach(0..<steps.total, id: \.self) { index in
+                Capsule().fill(fill(index)).frame(height: 3)
             }
-            Text("Step \(steps.current) of \(steps.total)")
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.6))
         }
     }
 

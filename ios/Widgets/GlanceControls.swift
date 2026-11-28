@@ -7,8 +7,12 @@ import CompanionCore
 import SwiftUI
 
 struct GlancePill: View {
+    static let height: CGFloat = 30
+    static let compactHeight: CGFloat = 24
+
     let title: LocalizedStringKey
     let fill: Color
+    var height: CGFloat = GlancePill.height
 
     var body: some View {
         Text(title)
@@ -17,7 +21,7 @@ struct GlancePill: View {
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity)
-            .frame(height: 30)
+            .frame(height: height)
             .background(Capsule().fill(fill))
     }
 }
@@ -43,6 +47,7 @@ struct GlanceNaturalPill: View {
 struct GlanceOpenChat: View {
     let content: GlanceContent
     var natural = false
+    var height: CGFloat = GlancePill.height
 
     var body: some View {
         if let url = GlanceLink.chat(threadId: content.threadId) {
@@ -50,7 +55,7 @@ struct GlanceOpenChat: View {
                 if natural {
                     GlanceNaturalPill(title: Text("Open chat"), fill: Color.white.opacity(0.16))
                 } else {
-                    GlancePill(title: "Open chat", fill: Color.white.opacity(0.16))
+                    GlancePill(title: "Open chat", fill: Color.white.opacity(0.16), height: height)
                 }
             }
         }
@@ -108,17 +113,17 @@ private struct GlanceInteractiveApproval: View {
     }
 }
 
-/// Stop and Open chat while a bot works.
+/// Stop and Open chat while a bot works, in compact pills.
 struct GlanceWorkingButtons: View {
     let content: GlanceContent
 
     var body: some View {
         if content.couldNotSend {
-            GlanceOpenChat(content: content)
+            GlanceOpenChat(content: content, height: GlancePill.compactHeight)
         } else if #available(iOS 17.0, *) {
             GlanceInteractiveStop(content: content)
         } else {
-            GlanceOpenChat(content: content)
+            GlanceOpenChat(content: content, height: GlancePill.compactHeight)
         }
     }
 }
@@ -130,10 +135,10 @@ private struct GlanceInteractiveStop: View {
     var body: some View {
         HStack(spacing: 8) {
             Button(intent: GlanceStopIntent(botId: content.botId, threadId: content.threadId)) {
-                GlancePill(title: "Stop", fill: Color.white.opacity(0.16))
+                GlancePill(title: "Stop", fill: Color.white.opacity(0.16), height: GlancePill.compactHeight)
             }
             .buttonStyle(.plain)
-            GlanceOpenChat(content: content)
+            GlanceOpenChat(content: content, height: GlancePill.compactHeight)
         }
     }
 }

@@ -23,6 +23,16 @@ class LiveCallServiceTest {
         override val state = MutableStateFlow(initial)
         var hangUps = 0
         var failed = 0
+        val mutes = mutableListOf<Boolean>()
+        val speakers = mutableListOf<Boolean>()
+
+        override fun setMuted(muted: Boolean) {
+            mutes += muted
+        }
+
+        override fun setSpeaker(speaker: Boolean) {
+            speakers += speaker
+        }
 
         override fun hangUp() {
             hangUps++
@@ -81,5 +91,56 @@ class LiveCallServiceTest {
     fun stopsAtOnceWhenThereIsNoCall() {
         val controller = start(FakeHost(LiveCallSnapshot()))
         assertTrue(shadowOf(controller.get()).isStoppedBySelf)
+    }
+
+    @Test
+    fun theNotificationShowsTheLastWordsOfTheVoiceAndNoneOnTheLockScreen() {
+        val caption = "x".repeat(200) + "Here is the end"
+        val controller = start(FakeHost(live.copy(caption = caption)))
+        val notification = assertNotNull(shadowOf(controller.get()).lastForegroundNotification)
+
+        val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString().replace("\u200E", "")
+        assertEquals(120, text.length)
+        assertTrue(text.endsWith("Here is the end"))
+        val publicText = notification.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        assertTrue(!publicText.contains("Here is the end"))
+    }
+
+    @Test
+    fun withoutWordsTheNotificationSaysTheCallIsLive() {
+        val controller = start(FakeHost(live))
+        val notification = assertNotNull(shadowOf(controller.get()).lastForegroundNotification)
+
+        assertEquals("Live call", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+    }
+
+    @Test
+    fun theNotificationOffersHangUpMuteAndSpeaker() {
+        val controller = start(FakeHost(live))
+        val notification = assertNotNull(shadowOf(controller.get()).lastForegroundNotification)
+
+        assertEquals(listOf("Hang up", "Mute", "Speaker"), notification.actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun theMuteActionToggleAndTheLabelFollowsTheCall() {
+        val host = FakeHost(live)
+        val controller = start(host)
+        controller.get().onStartCommand(Intent(LiveCallService.ACTION_MUTE), 0, 2)
+        assertEquals(listOf(true), host.mutes)
+
+        host.state.value = live.copy(muted = true)
+        val notification = assertNotNull(shadowOf(controller.get()).lastForegroundNotification)
+        assertEquals("Unmute", notification.actions[1].title.toString())
+        controller.get().onStartCommand(Intent(LiveCallService.ACTION_MUTE), 0, 3)
+        assertEquals(listOf(true, false), host.mutes)
+    }
+
+    @Test
+    fun theSpeakerActionSwitchesTheRoute() {
+        val host = FakeHost(live.copy(speaker = true))
+        val controller = start(host)
+        controller.get().onStartCommand(Intent(LiveCallService.ACTION_SPEAKER), 0, 2)
+        assertEquals(listOf(false), host.speakers)
     }
 }

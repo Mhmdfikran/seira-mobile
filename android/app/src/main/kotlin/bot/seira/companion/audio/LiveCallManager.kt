@@ -210,13 +210,13 @@ class LiveCallManager internal constructor(
         }
     }
 
-    fun setMuted(muted: Boolean) {
+    override fun setMuted(muted: Boolean) {
         transport?.setMuted(muted)
         _state.update { it.copy(muted = muted) }
     }
 
     /** Speaker or earpiece: this phone's own choice, remembered for the next call and the next launch. */
-    fun setSpeaker(speaker: Boolean) {
+    override fun setSpeaker(speaker: Boolean) {
         preferences.speaker = speaker
         if (_state.value.holdsMedia) audio.setSpeaker(speaker)
         _state.update { it.copy(speaker = speaker) }

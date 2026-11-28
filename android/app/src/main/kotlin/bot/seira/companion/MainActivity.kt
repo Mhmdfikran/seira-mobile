@@ -364,6 +364,9 @@ class MainActivity : ComponentActivity() {
         // remembers what has already been opened, so a rotation before the
         // composition consumed it still navigates, and one after it does not.
         notificationNavigation.offer(intent.notificationTarget(), fresh = fresh)
+        if (talk && intent.getBooleanExtra(NotificationIntents.EXTRA_FOCUS_COMPOSER, false)) {
+            bot.seira.companion.ui.ComposerFocusRequest.request()
+        }
         intent.getStringExtra(NotificationIntents.EXTRA_SHORTCUT_ID)?.let(app.shortcuts::reportUsed)
         if (BuildConfig.LIVE_CALLS && talk && intent.action == TalkIntents.ACTION_TALK) {
             TalkRequestHandler(app.session, callUi, notificationNavigation, lifecycleScope).handle()

@@ -283,7 +283,15 @@
             android:name=".notifications.NotificationActionReceiver"
             android:exported="false" />
 
-        <!-- Deny and Allow once buttons of the Glance notification. Not exported. -->
+        <!-- The routine countdown: the alarm that posts it and its Run now button. Not exported. -->
+        <receiver
+            android:name=".routine.RoutineAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".routine.RoutineActionReceiver"
+            android:exported="false" />
+
+        <!-- The buttons of the Glance notification. Not exported. -->
         <receiver
             android:name=".glance.GlanceActionReceiver"
             android:exported="false" />

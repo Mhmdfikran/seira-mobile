@@ -16,6 +16,9 @@ import bot.seira.companion.lifecycle.ServiceProcessAnchor
 import bot.seira.companion.lifecycle.SessionLingerController
 import bot.seira.companion.lifecycle.installSessionLinger
 import bot.seira.companion.glance.GlanceActionHandler
+import bot.seira.companion.glance.GlanceMascot
+import bot.seira.companion.routine.RoutineAlarms
+import bot.seira.companion.routine.RoutineCountdownObserver
 import bot.seira.companion.glance.GlanceNotifier
 import bot.seira.companion.notifications.LocalNotificationPoster
 import bot.seira.companion.notifications.NotificationActionHandler
@@ -61,6 +64,9 @@ class SeiraApp : Application() {
     lateinit var notificationActions: NotificationActionHandler
         private set
     lateinit var glanceActions: GlanceActionHandler
+    lateinit var routineAlarms: RoutineAlarms
+        private set
+    lateinit var routineCountdown: RoutineCountdownObserver
         private set
     lateinit var shortcuts: BotShortcuts
         private set
@@ -129,9 +135,19 @@ class SeiraApp : Application() {
         shortcuts = BotShortcuts(this)
         notifications.bind(session, avatars, shortcuts, appScope)
         notificationActions = NotificationActionHandler(session, notifications)
-        val glance = GlanceNotifier(this, session.state, session.status, avatarFor = { bot -> avatars.bitmapFor(bot) })
+        val glance = GlanceNotifier(
+            this, session.state, session.status,
+            avatarFor = { bot -> avatars.bitmapFor(bot) },
+            mascotFor = { bot, state -> GlanceMascot.render(this, bot, state) },
+        )
         glanceActions = GlanceActionHandler(this, session, glance, glance::budget)
         glance.start(appScope)
+        routineAlarms = RoutineAlarms(this)
+        routineCountdown = RoutineCountdownObserver(
+            this, session, routineAlarms,
+            avatarFor = { bot -> avatars.bitmapFor(bot) },
+        )
+        routineCountdown.start(appScope)
         pushDelivery = PushDelivery(session, notifications)
         RemotePush(this, session, appScope).start()
         appScope.launch {

@@ -118,8 +118,13 @@ object NotificationActions {
         threadId: String,
         kind: String?,
         pairing: String? = null,
+        focusComposer: Boolean = false,
     ): NotificationCompat.Action =
-        NotificationCompat.Action.Builder(0, label, NotificationIntents.openPending(context, botId, threadId, kind, pairing))
+        NotificationCompat.Action.Builder(
+            0,
+            label,
+            NotificationIntents.openPending(context, botId, threadId, kind, pairing, focusComposer),
+        )
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_NONE)
             .setShowsUserInterface(true)
             .build()

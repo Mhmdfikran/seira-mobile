@@ -1,5 +1,7 @@
-Dynamic Island dan layar kunci menampilkan lebih banyak kerja bot: jam berjalan, apa yang dikerjakan, dan "Step 3 of 5" saat bot mengikuti daftar. Hentikan bot, jawab pertanyaannya, atau coba lagi langsung dari sana. Bot yang selesai menampilkan ringkasan dan jumlah berkas yang berubah.
+Tampilan baru Seira. Chats mengelompokkan bot per departemen, sama seperti di komputer. Lipat departemen, tambahkan bot, atau buat bot baru langsung di dalamnya.
 
-Widget baru: Crew, Today, Quick task, dan Routines. Widget Bot menampilkan langkah kerja. Tambahkan New task ke Control Center.
+Nyalakan Advanced mode di Settings untuk alat tambahan: ganti nama chat, salin atau simpan sebagai Markdown, lihat isi konteks lalu ringkas, dan izinkan satu langkah untuk sisa sesi.
+
+Automations bertanya "What should happen?" lalu menyiapkan routine untukmu. Kalender punya tampilan Week.
 
 Beberapa fitur butuh Seira terbaru di komputer.

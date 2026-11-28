@@ -131,7 +131,7 @@ class GlanceNotifier(
         val avatar: Int?,
     ) {
         /** The same notification but for the words that change as a bot works. */
-        fun quiet() = copy(bot = bot.quiet(), others = others.map(GlanceBot::quiet))
+        fun quiet() = copy(bot = bot.withoutLiveWords(), others = others.map { it.withoutLiveWords() })
     }
 
     companion object {
@@ -139,7 +139,7 @@ class GlanceNotifier(
         private const val CREW_MAX = 2
         private const val MASCOTS_MAX = 24
 
-        private fun GlanceBot.quiet() = copy(line = "", activity = null, steps = null)
+        private fun GlanceBot.withoutLiveWords() = copy(line = "", activity = null, steps = null)
 
         /** Names a button that has no request id, such as Stop, so a failure can be shown once. */
         fun failureToken(botId: String, threadId: String, state: GlanceState): String = "$botId\n$threadId\n${state.name}"

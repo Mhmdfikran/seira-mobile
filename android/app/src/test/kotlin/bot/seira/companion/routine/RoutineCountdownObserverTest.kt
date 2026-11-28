@@ -146,7 +146,7 @@ class RoutineCountdownObserverTest {
     fun `a Run now that fails keeps the countdown, says Could not start and keeps Open`() = runTest {
         nextRunAt = 240_000.0
         runFails = true
-        val rig = rig()
+        val rig = rig(clock = { 0L })
         settle { posted() != null }
 
         assertFalse(rig.observer.runNow("routine-1"))
@@ -199,10 +199,10 @@ class RoutineCountdownObserverTest {
 
     private class Rig(val observer: RoutineCountdownObserver, val alarms: FakeAlarms)
 
-    private suspend fun TestScope.rig(): Rig {
+    private suspend fun TestScope.rig(clock: (() -> Long)? = null): Rig {
         val session = liveSession(server, Fleet(listOf(NotificationFixture.bot()), emptyList()))
         val alarms = FakeAlarms(context)
-        val observer = RoutineCountdownObserver(context, session, alarms, now = { testScheduler.currentTime })
+        val observer = RoutineCountdownObserver(context, session, alarms, now = clock ?: { testScheduler.currentTime })
         observer.start(backgroundScope)
         return Rig(observer, alarms)
     }

@@ -29,6 +29,15 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         /// a snapshot written before the field existed decodes as exactly
         /// that rather than failing to read.
         public let since: Date?
+        /// When the working turn began, when the writer knew.
+        public var startedAt: Date? = nil
+        /// What a working bot does, as a word. Never a command or a file.
+        public var activity: GlanceActivity? = nil
+        public var stepsDone: Int? = nil
+        public var stepsTotal: Int? = nil
+
+        /// A working bot's task list, when it has 2 or more tasks.
+        public var steps: GlanceSteps? { GlanceSteps(plan: stepsDone, of: stepsTotal) }
 
         /// The options a compact surface may offer as one-tap answers —
         /// the same rule the Updates sheet's pills follow.
@@ -53,10 +62,16 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
                 && face == other.face
                 && Self.look(of: chat) == Self.look(of: other.chat)
                 && since == other.since
+                && startedAt == other.startedAt
                 && chat.threadId == other.chat.threadId
                 && chat.name == other.chat.name
                 && chat.color == other.chat.color
                 && chat.threadTitle == other.chat.threadTitle
+        }
+
+        /// The activity and the steps change with every tool call, so they wait like the line.
+        func progressDiffers(from other: Row) -> Bool {
+            activity != other.activity || stepsDone != other.stepsDone || stepsTotal != other.stepsTotal
         }
     }
 
@@ -71,6 +86,17 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// extension cannot read the app's settings, so its own refresh reuses
     /// this; nil in a snapshot written before the field existed.
     public var detail: ActivityDetail? = nil
+    /// The next enabled routines, soonest first; nil in a snapshot written before routines existed.
+    public var routines: [WidgetRoutine]? = nil
+    /// The bot a New task opens; nil when none is known.
+    public var chief: WidgetChief? = nil
+    /// The last texts the person sent from this phone, newest first.
+    public var prompts: [WidgetPrompt]? = nil
+    /// The result of the last widget action, shown for a few seconds.
+    public var lastAction: WidgetActionResult? = nil
+    /// How many enabled routines run later on the day of `writtenAt`, counted
+    /// from all routines, not only the kept ones; nil when the writer did not know them.
+    public var routinesLeftToday: Int? = nil
 }
 
 extension WidgetSnapshot {
@@ -100,12 +126,17 @@ extension WidgetSnapshot {
         workingLineInterval: TimeInterval = WidgetSnapshot.workingLineInterval
     ) -> Bool {
         guard let previous, connectionID == previous.connectionID,
-              rows.count == previous.rows.count
+              rows.count == previous.rows.count,
+              routines == previous.routines,
+              chief == previous.chief,
+              prompts == previous.prompts,
+              lastAction == previous.lastAction,
+              routinesLeftToday == previous.routinesLeftToday
         else { return true }
         var narrationOnly = false
         for (current, held) in zip(rows, previous.rows) {
             guard current.matchesExceptLine(held) else { return true }
-            if current.line != held.line {
+            if current.line != held.line || current.progressDiffers(from: held) {
                 // Any other row's line is what it says to a person: the
                 // ask's subtitle, the finished reply.
                 guard current.kind == .working else { return true }
@@ -173,8 +204,22 @@ extension WidgetSnapshot {
             writtenAt: writtenAt,
             connectionID: connectionID,
             rows: rows.filter { $0.chat.threadId != threadId },
-            detail: detail
+            detail: detail,
+            routines: routines,
+            chief: chief,
+            prompts: prompts,
+            lastAction: lastAction,
+            routinesLeftToday: routinesLeftToday
         )
+    }
+}
+
+extension WidgetSnapshot {
+    /// The turn's own start when the computer sent it, else when this chat's work began.
+    static func startedAt(of glance: GlanceBot?, kind: ChatUpdate.Kind, since: Date?) -> Date? {
+        guard kind == .working else { return nil }
+        if let milliseconds = glance?.turnStartedAt { return Date(timeIntervalSince1970: Double(milliseconds) / 1_000) }
+        return since
     }
 }
 
@@ -187,10 +232,18 @@ extension CompanionState {
         connectionID: String,
         detail: ActivityDetail,
         now: Date = Date(),
+        routines: [WidgetRoutine]? = nil,
+        prompts: [WidgetPrompt]? = nil,
+        routinesLeftToday: Int? = nil,
         face: (Chat) -> String,
         since: (ChatUpdate) -> Date? = { _ in nil }
     ) -> WidgetSnapshot {
-        WidgetSnapshot(
+        var working: [String: GlanceBot] = [:]
+        for glance in Glance.bots(self) where glance.state == .working && working[glance.botId] == nil {
+            working[glance.botId] = glance
+        }
+        let chiefBot = unsectionedChief ?? sidebarSections.flatMap(\.chiefs).first
+        return WidgetSnapshot(
             writtenAt: now,
             connectionID: connectionID,
             rows: updates(detail: detail).map { update in
@@ -211,16 +264,27 @@ extension CompanionState {
                     room.tasks = room.tasks?.filter { $0.threadId == room.threadId }
                     chat = .room(room)
                 }
+                let stamp = since(update)
+                var glance: GlanceBot?
+                if update.kind == .working, case let .bot(source) = update.chat { glance = working[source.id] }
                 return WidgetSnapshot.Row(
                     chat: chat,
                     kind: update.kind,
                     line: update.line,
                     card: update.card,
                     face: face(update.chat),
-                    since: since(update)
+                    since: stamp,
+                    startedAt: WidgetSnapshot.startedAt(of: glance, kind: update.kind, since: stamp),
+                    activity: glance?.activity,
+                    stepsDone: glance?.steps?.done,
+                    stepsTotal: glance?.steps?.total
                 )
             },
-            detail: detail
+            detail: detail,
+            routines: routines,
+            chief: chiefBot.map(WidgetChief.init(bot:)),
+            prompts: prompts,
+            routinesLeftToday: routinesLeftToday
         )
     }
 }
@@ -341,11 +405,21 @@ public final class WidgetSnapshotWriter: @unchecked Sendable {
         completion: @escaping @Sendable (Bool) -> Void
     ) {
         queue.async { [self] in
-            if let snapshot {
+            if var snapshot {
+                // The widget extension also writes this file. Keep the action result that it wrote.
+                if snapshot.lastAction == nil, lastWritten?.connectionID == snapshot.connectionID {
+                    snapshot.lastAction = lastWritten?.lastAction
+                }
                 let interval = exact ? 0 : WidgetSnapshot.workingLineInterval
                 guard snapshot.shouldReplace(lastWritten, workingLineInterval: interval) else {
                     completion(false)
                     return
+                }
+                if let onDisk = store.read(),
+                   onDisk.connectionID == snapshot.connectionID,
+                   let action = onDisk.lastAction,
+                   action.at > (snapshot.lastAction?.at ?? .distantPast) {
+                    snapshot.lastAction = action
                 }
                 do {
                     try store.write(snapshot)

@@ -95,17 +95,43 @@ enum WidgetSnapshotRefresh {
         else { return }
         var state = CompanionState()
         state.hydrate(pulled.fleet, waitingThreads: pulled.waitingThreads)
+        let pulledRoutines = try? await WidgetRouteRequest.perform(
+            connection: connection,
+            token: token,
+            operation: { client in try await client.routines().routines }
+        )
         // Seed the elapsed clock from the snapshot being replaced, so a
         // refresh never resets a working bot's timer to now.
         let previous = store.read()
         var sinceClock = WidgetSinceClock(seed: previous)
         // The extension cannot see the app's Activity setting; the snapshot
         // the app last wrote carries it, so a refresh folds the same way.
-        let snapshot = state.widgetSnapshot(connectionID: connection.id, detail: previous?.detail ?? .phoneDefault) { chat in
+        // Routines and prompts the pull cannot refresh stay as the app wrote them.
+        let now = Date()
+        let routines: [WidgetRoutine]?
+        let routinesLeftToday: Int?
+        if let pulledRoutines {
+            let all = WidgetRoutine.next(from: pulledRoutines, bots: state.bots, now: now, limit: .max)
+            routines = WidgetRoutine.kept(all, now: now)
+            routinesLeftToday = WidgetRoutine.leftToday(in: all, now: now)
+        } else {
+            let held = previous?.connectionID == connection.id ? previous : nil
+            routines = (held?.routines).map { WidgetRoutine.kept($0, now: now) }
+            routinesLeftToday = held?.countedRoutinesLeftToday(at: now)
+        }
+        var snapshot = state.widgetSnapshot(
+            connectionID: connection.id,
+            detail: previous?.detail ?? .phoneDefault,
+            now: now,
+            routines: routines,
+            prompts: previous?.prompts,
+            routinesLeftToday: routinesLeftToday
+        ) { chat in
             CharacterMood.forChat(chat, in: state).rawValue
         } since: { update in
             sinceClock.stamp(for: update.chat, kind: update.kind)
         }
+        snapshot.lastAction = previous?.lastAction
         try? store.write(snapshot)
         WidgetCenter.shared.reloadAllTimelines()
     }

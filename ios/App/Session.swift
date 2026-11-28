@@ -95,6 +95,8 @@ final class Session: ObservableObject {
     /// A chat a deep link asked for, consumed by the roster's
     /// NavigationStack the same way a notification response is.
     @Published private(set) var pendingChat: Chat?
+    /// A chat whose message field should take focus: the Live Activity's Next task.
+    @Published private(set) var composeThreadId: String?
 
     private var client: CompanionClient?
     /// Sent just before the phone stops talking to the active computer (a
@@ -737,7 +739,20 @@ final class Session: ObservableObject {
             pairingRequested = true
         case let .chat(threadId):
             openChat(threadId: threadId)
+        case let .compose(threadId):
+            openCompose(threadId: threadId)
         }
+    }
+
+    /// The chat, with the cursor in its message field. It sends nothing.
+    func openCompose(threadId: String) {
+        guard state.chat(forThread: threadId) != nil else { return }
+        openChat(threadId: threadId)
+        composeThreadId = threadId
+    }
+
+    func consumeCompose() {
+        composeThreadId = nil
     }
 
     func consumePairingLinkError() {
@@ -1544,6 +1559,9 @@ final class Session: ObservableObject {
     // the source of truth, and a phone that draws its own version of events
     // is a phone that disagrees with the laptop.
 
+    /// Called after a message the person wrote reaches the computer, with the bot that got it.
+    var onPersonSent: ((String, Bot) -> Void)?
+
     func send(_ text: String, to chat: Chat) async {
         let runtime = runtimeGeneration
         let connectionID = client?.connection.id
@@ -1558,6 +1576,7 @@ final class Session: ObservableObject {
         // to. A machine switched mid-flight has already reset state for the
         // computer now on screen, and that row must not land in it.
         guard runtimeGeneration == runtime, client?.connection.id == connectionID else { return }
+        if receipt != nil, case let .bot(bot) = chat { onPersonSent?(text, bot) }
         rememberQueuedSend(from: receipt, text: text)
     }
 
@@ -1655,6 +1674,7 @@ final class Session: ObservableObject {
             // and must not be drawn on one selected mid-upload.
             if runtimeGeneration == runtime, self.client?.connection.id == connectionID {
                 rememberQueuedSend(from: receipt, text: trimmed.isEmpty ? message : trimmed)
+                if attachments.isEmpty, case let .bot(bot) = chat { onPersonSent?(trimmed, bot) }
                 attachmentSendIDs.removeValue(forKey: draftKey)
                 actionError = nil
             }
@@ -2243,6 +2263,15 @@ final class Session: ObservableObject {
 
     func interrupt(bot: Bot) async {
         await perform { try await $0.interrupt(botId: bot.id, threadId: bot.threadId) }
+    }
+
+    /// Sends the person's newest message of this thread again, in place of the failed turn. The
+    /// Live Activity's Try again runs it; the chat's own button does the same through `edit`.
+    func retryLast(botId: String, threadId: String) async {
+        guard let bot = state.bot(forThread: threadId), bot.id == botId, bot.busy != true,
+              state.pendingEdits[threadId] == nil,
+              let message = lastUserMessage(in: state.visibleTranscript(forThread: threadId)) else { return }
+        await edit(message, for: bot, text: message.text ?? "")
     }
 
     /// Stop the turn running in this conversation — a bot's thread or a room.
@@ -3076,6 +3105,12 @@ final class Session: ObservableObject {
     }
 
     // MARK: - Routines
+
+    /// The routines for the widgets. A failure is silent: the widgets keep what they hold.
+    func widgetRoutines() async -> [Routine]? {
+        guard let client else { return nil }
+        return try? await withClient(client) { try await $0.routines().routines }
+    }
 
     func loadRoutines() async -> (routines: [Routine], runs: [RoutineRun]) {
         await call { try await $0.routines() } ?? ([], [])

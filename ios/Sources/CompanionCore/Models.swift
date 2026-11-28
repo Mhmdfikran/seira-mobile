@@ -387,6 +387,8 @@ public struct Message: Codable, Hashable, Identifiable, Sendable {
     public var app: ChatApp?
     /// The chips of a finished bot turn (`SuggestedReplies`). Absent: the phone keeps its saved chips.
     public var suggestedReplies: SuggestedReplyList?
+    /// `kind == .digest`: the numbers of the settled turn. Older computers send only the text.
+    public var digest: TurnDigest?
 
     public var date: Date { Date(timeIntervalSince1970: at / 1000) }
 
@@ -484,6 +486,9 @@ public struct BotTask: Codable, Hashable, Sendable {
     public var updatedAt: Double? = nil
     /// What this thread has spent. Absent on older computers.
     public var usage: TaskUsage? = nil
+    /// When this thread's running turn began, in epoch milliseconds. Absent on older computers
+    /// and while the thread is idle.
+    public var turnStartedAt: Double? = nil
 
     /// The time the thread list sorts and stamps by.
     public var listStamp: Double { updatedAt ?? createdAt }

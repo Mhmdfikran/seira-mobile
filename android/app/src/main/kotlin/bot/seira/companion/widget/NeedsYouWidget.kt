@@ -52,8 +52,8 @@ internal fun NeedsYouContent(model: WidgetModel) {
     val row = model.needing.firstOrNull { it.ask != null }
     WidgetFrame {
         when {
-            !model.paired -> Notice(context.getString(R.string.widget_open_to_pair))
-            row == null -> Notice(context.getString(R.string.widget_all_quiet))
+            !model.paired -> WidgetNotice(context.getString(R.string.widget_open_to_pair))
+            row == null -> WidgetNotice(context.getString(R.string.widget_all_quiet))
             else -> AskCard(context, model, row)
         }
     }

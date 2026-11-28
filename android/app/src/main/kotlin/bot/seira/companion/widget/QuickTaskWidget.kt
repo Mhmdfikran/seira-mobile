@@ -57,7 +57,7 @@ internal fun QuickTaskContent(model: WidgetModel) {
     val field = if (size.height < 80.dp) 28.dp else 36.dp
     WidgetFrame(padding = 6.dp) {
         if (!model.paired) {
-            Notice(context.getString(R.string.widget_open_to_pair))
+            WidgetNotice(context.getString(R.string.widget_open_to_pair))
             return@WidgetFrame
         }
         val slots = ((size.height.value - FIELD_BLOCK_DP) / CHIP_DP).toInt().coerceIn(0, CHIPS_MAX)

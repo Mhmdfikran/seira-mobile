@@ -83,7 +83,7 @@ internal fun WidgetFrame(padding: Dp = 12.dp, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Notice(text: String) {
+internal fun WidgetNotice(text: String) {
     Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(text, style = captionStyle(), maxLines = 3)
     }

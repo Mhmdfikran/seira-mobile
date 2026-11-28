@@ -70,7 +70,7 @@ internal fun BotContent(model: WidgetModel, pick: BotWidgetChoice.Pick?, appWidg
     val context = LocalContext.current
     WidgetFrame {
         when {
-            !model.paired -> Notice(context.getString(R.string.widget_open_to_pair))
+            !model.paired -> WidgetNotice(context.getString(R.string.widget_open_to_pair))
             pick == null -> ConfigurePrompt(context, appWidgetId)
             else -> {
                 val row = model.rows.firstOrNull { it.botId == pick.botId && it.roomId == null }
@@ -86,7 +86,7 @@ private fun ConfigurePrompt(context: Context, appWidgetId: Int) {
         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     androidx.glance.layout.Box(modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(configure))) {
-        Notice(context.getString(R.string.widget_bot_config_title))
+        WidgetNotice(context.getString(R.string.widget_bot_config_title))
     }
 }
 

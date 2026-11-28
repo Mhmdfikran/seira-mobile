@@ -56,8 +56,8 @@ internal fun RoutinesContent(model: WidgetModel) {
     WidgetFrame {
         val next = model.routines.firstOrNull()
         when {
-            !model.paired -> Notice(context.getString(R.string.widget_open_to_pair))
-            next == null -> Notice(context.getString(R.string.widget_routines_none))
+            !model.paired -> WidgetNotice(context.getString(R.string.widget_open_to_pair))
+            next == null -> WidgetNotice(context.getString(R.string.widget_routines_none))
             size.width >= WIDE_FROM -> Row(modifier = GlanceModifier.fillMaxSize()) {
                 Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) { Next(context, model, next) }
                 Spacer(GlanceModifier.width(12.dp))

@@ -47,7 +47,7 @@ internal fun TalkContent(model: WidgetModel) {
     WidgetFrame {
         if (!model.paired) {
             Box(modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(openAppIntent(context)))) {
-                Notice(context.getString(R.string.widget_open_to_pair))
+                WidgetNotice(context.getString(R.string.widget_open_to_pair))
             }
             return@WidgetFrame
         }

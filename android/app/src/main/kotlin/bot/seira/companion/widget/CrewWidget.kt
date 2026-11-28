@@ -45,8 +45,8 @@ internal fun CrewContent(model: WidgetModel) {
     WidgetFrame {
         val rows = crewRows(model.rows, ((size.height.value - FRAME_DP) / ROW_DP).toInt().coerceIn(1, CREW_MAX))
         when {
-            !model.paired -> Notice(context.getString(R.string.widget_open_to_pair))
-            rows.isEmpty() -> Notice(context.getString(R.string.widget_all_quiet))
+            !model.paired -> WidgetNotice(context.getString(R.string.widget_open_to_pair))
+            rows.isEmpty() -> WidgetNotice(context.getString(R.string.widget_all_quiet))
             else -> Column(modifier = GlanceModifier.fillMaxSize()) {
                 for (row in rows) CrewRow(context, model, row)
             }

@@ -56,7 +56,7 @@ internal fun TodayContent(model: WidgetModel) {
     val size = LocalSize.current
     WidgetFrame {
         if (!model.paired) {
-            Notice(context.getString(R.string.widget_open_to_pair))
+            WidgetNotice(context.getString(R.string.widget_open_to_pair))
             return@WidgetFrame
         }
         val timeline = ((size.height.value - CHROME_DP) / LINE_DP).toInt().coerceIn(0, TIMELINE_MAX)

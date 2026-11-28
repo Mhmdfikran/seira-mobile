@@ -1,7 +1,9 @@
-A new look for Seira. Chats groups your bots by department, as on your computer. Fold a department, add bots to it, or make a new bot right inside it.
+A new look for Seira. Chats groups your bots by department, as on your computer.
 
-Turn on Advanced mode in Settings for more tools: rename a chat, copy it or save it as Markdown, see how full the context is and compact it, and allow a step for the rest of a session.
+Follow a working bot on the Lock Screen and in the Dynamic Island. Answer it, stop it or try again without opening the app. New widgets: Crew, Today, Quick task and Routines, plus a New task control.
 
-Automations asks "What should happen?" and sets up the routine for you. The calendar has a Week view.
+New controls: a sun and moon theme picker, switches that bounce, and an Approval mode ladder from Ask to Full.
+
+Turn on Advanced mode in Settings for more chat tools. Automations sets up a routine for you, and the calendar has a Week view.
 
 Some features need the newest Seira on your computer.

@@ -1,7 +1,9 @@
-Tampilan baru Seira. Chats mengelompokkan bot per departemen, sama seperti di komputer. Lipat departemen, tambahkan bot, atau buat bot baru langsung di dalamnya.
+Tampilan baru Seira. Chats mengelompokkan bot per departemen, sama seperti di komputer.
 
-Nyalakan Advanced mode di Settings untuk alat tambahan: ganti nama chat, salin atau simpan sebagai Markdown, lihat isi konteks lalu ringkas, dan izinkan satu langkah untuk sisa sesi.
+Pantau bot yang bekerja di Lock Screen dan Dynamic Island. Jawab, hentikan, atau coba lagi tanpa membuka app. Widget baru: Crew, Today, Quick task, dan Routines, plus control New task.
 
-Automations bertanya "What should happen?" lalu menyiapkan routine untukmu. Kalender punya tampilan Week.
+Kontrol baru: pemilih tema matahari dan bulan, saklar yang memantul, dan tangga Approval mode dari Ask sampai Full.
+
+Nyalakan Advanced mode di Settings untuk alat chat tambahan. Automations menyiapkan routine untukmu, dan kalender punya tampilan Week.
 
 Beberapa fitur butuh Seira terbaru di komputer.

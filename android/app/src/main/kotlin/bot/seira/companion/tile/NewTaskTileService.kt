@@ -1,6 +1,7 @@
 package bot.seira.companion.tile
 
 import android.content.Intent
+import android.service.quicksettings.Tile
 import bot.seira.companion.R
 import bot.seira.companion.SeiraApp
 import bot.seira.companion.notifications.NotificationIntents
@@ -13,6 +14,8 @@ open class NewTaskTileService : TalkTileService() {
     override val labelRes: Int get() = R.string.tile_new_task_label
 
     override fun clickIntent(): Intent = NewTaskIntents.intent(this)
+
+    override fun stateFor(paired: Boolean): Int = Tile.STATE_INACTIVE
 }
 
 /** The request that opens the composer of the chief of staff. */

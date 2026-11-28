@@ -116,11 +116,17 @@ object GlanceNotification {
         else -> bot.name
     }
 
-    private fun workingLines(context: Context, bot: GlanceBot): List<String> = listOfNotNull(
-        bot.line.takeIf { it.isNotBlank() },
-        bot.activity?.let { activityWord(context, it) },
-        bot.steps?.let { context.getString(R.string.glance_step_of, it.number, it.total) },
-    ).ifEmpty { listOf(context.getString(R.string.glance_working)) }
+    private fun workingLines(context: Context, bot: GlanceBot, joinDetail: Boolean = false): List<String> {
+        val line = bot.line.takeIf { it.isNotBlank() }
+        val activity = bot.activity?.let { activityWord(context, it) }
+        val step = bot.steps?.let { context.getString(R.string.glance_step_of, it.number, it.total) }
+        val lines = if (joinDetail) {
+            listOfNotNull(line, listOfNotNull(activity, step).takeIf { it.isNotEmpty() }?.joinToString(" \u00B7 "))
+        } else {
+            listOfNotNull(line, activity, step)
+        }
+        return lines.ifEmpty { listOf(context.getString(R.string.glance_working)) }
+    }
 
     private fun failureText(context: Context, bot: GlanceBot): String = when (val failure = bot.failure) {
         is GlanceFailure.Limit -> failure.resetsAt
@@ -170,10 +176,11 @@ object GlanceNotification {
         val working = bot.state == GlanceState.WORKING && !couldNotSend
         val ongoing = bot.state != GlanceState.DONE
 
+        val crew = if (showAsk) emptyList() else others.take(CREW_MAX).map { crewLine(context, it.bot) }
         val lines: List<String> = when {
             couldNotSend -> listOf(context.getString(R.string.glance_could_not_send))
             showAsk -> listOf(if (canAllow(context, ask!!, budget)) ask.title + "\n" + ask.detail else ask.title)
-            bot.state == GlanceState.WORKING -> workingLines(context, bot)
+            bot.state == GlanceState.WORKING -> workingLines(context, bot, joinDetail = crew.isNotEmpty())
             bot.state == GlanceState.QUESTION -> listOf(ask?.title?.takeIf { it.isNotBlank() } ?: word)
             bot.state == GlanceState.DONE -> listOf(bot.summary.ifBlank { context.getString(R.string.glance_finished_text) })
             bot.state == GlanceState.FAILED -> listOf(failureText(context, bot))
@@ -184,7 +191,6 @@ object GlanceNotification {
             working -> lines.joinToString(" \u00B7 ")
             else -> lines.first().substringBefore('\n')
         }
-        val crew = if (showAsk) emptyList() else others.take(CREW_MAX).map { crewLine(context, it.bot) }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_seira_mark)
@@ -213,7 +219,7 @@ object GlanceNotification {
         } else {
             val body = (lines + crew).joinToString("\n")
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(NotificationText.anchored(body)))
-            if (working) {
+            if (working && crew.isEmpty()) {
                 if (steps != null) builder.setProgress(steps.total, steps.done, false) else builder.setProgress(0, 0, true)
             }
         }

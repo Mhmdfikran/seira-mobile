@@ -97,6 +97,8 @@ class TalkTileTest {
     fun `the tile is unavailable without a pairing`() {
         assertEquals(Tile.STATE_UNAVAILABLE, TalkTileService.tileStateFor(paired = false))
         assertEquals(Tile.STATE_INACTIVE, TalkTileService.tileStateFor(paired = true))
+        val tile = Robolectric.setupService(TalkTileService::class.java)
+        assertEquals(Tile.STATE_UNAVAILABLE, tile.stateFor(paired = false))
     }
 
     @Test

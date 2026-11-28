@@ -67,9 +67,11 @@ open class TalkTileService : TileService() {
         }
     }
 
+    internal open fun stateFor(paired: Boolean): Int = tileStateFor(paired)
+
     private fun render(paired: Boolean, chiefName: String?) {
         val tile = qsTile ?: return
-        tile.state = tileStateFor(paired)
+        tile.state = stateFor(paired)
         tile.label = getString(labelRes)
         if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (paired) chiefName else null
         tile.updateTile()

@@ -39,6 +39,14 @@ class NewTaskTileTest {
     }
 
     @Test
+    fun `the tile can be tapped with or without a pairing`() {
+        val tile = Robolectric.setupService(RecordingTile::class.java)
+
+        assertEquals(android.service.quicksettings.Tile.STATE_INACTIVE, tile.stateFor(paired = true))
+        assertEquals(android.service.quicksettings.Tile.STATE_INACTIVE, tile.stateFor(paired = false))
+    }
+
+    @Test
     fun `the live chief wins over the frozen one`() {
         val intent = NewTaskIntents.intentFor(context, live = "live" to "live-thread", frozen = "old" to "old-thread")
 

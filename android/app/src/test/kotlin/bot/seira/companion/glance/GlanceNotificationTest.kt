@@ -393,6 +393,22 @@ class GlanceNotificationTest {
     }
 
     @Test
+    fun `a bot with a plan and a crew joins activity and step and shows no bar`() {
+        val others = listOf(
+            entry(GlanceState.WORKING, line = "Reading", name = "Bo", id = "b2"),
+            entry(GlanceState.DONE, name = "Cy", id = "b3"),
+        )
+        val notification = GlanceNotification.build(
+            context,
+            entry(GlanceState.WORKING, line = "Checking", activity = GlanceActivity.COMMAND, steps = GlanceSteps(1, 5)),
+            null, budget, false, others = others,
+        )
+
+        assertEquals("Checking\nRunning a command \u00B7 Step 2 of 5\nBo: Reading\nCy: Finished", bigText(notification))
+        assertEquals(0, notification.extras.getInt(Notification.EXTRA_PROGRESS_MAX))
+    }
+
+    @Test
     fun `an approval shows no crew so its whole text keeps the room`() {
         val notification = GlanceNotification.build(
             context, entry(GlanceState.NEEDS, ask = ask(GlanceAskKind.APPROVAL, "npm test")), null, budget, false,

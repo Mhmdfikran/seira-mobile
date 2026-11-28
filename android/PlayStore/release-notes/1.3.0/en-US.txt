@@ -1,0 +1,3 @@
+Follow your bots from the notification. While a bot works, you see a running clock, what it does, and "Step 3 of 5" when it follows a list. Stop it, answer its question, or try again without opening the app. A finished bot shows a short summary and how many files changed.
+New home screen widgets: Needs you, Crew, Bot, Talk, Today, Quick task and Routines. Also new: a New task tile, Mute in Live call, and a notice before a routine starts.
+Some features need the newest Seira on your computer.

@@ -74,6 +74,7 @@ struct CompanionApp: App {
                         case .active:
                             SeiraSharedInbox.removeDirectories(olderThan: 60 * 60)
                             session.connect()
+                            widgetSync.refreshRoutines()
                             Task { await session.refreshNotificationAuthorization() }
                         case .background:
                             session.linger()
@@ -276,6 +277,8 @@ struct RootView: View {
                     session.openChat(threadId: created.threadId)
                 }
             }
+        case .newTask:
+            session.openCompose(threadId: chief.threadId)
         case .talk(let confirmed):
             if liveCall.machine.isActive {
                 liveCall.presentScreen()

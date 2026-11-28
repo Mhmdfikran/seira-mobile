@@ -30,6 +30,11 @@ object TalkIntents {
                 Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
 
+    const val EXTRA_END_IF_ACTIVE = "seira.talk.endIfActive"
+
+    /** The Talk widget's tap: starts a call, or ends the one that runs. */
+    fun widgetIntent(context: Context): Intent = intent(context).putExtra(EXTRA_END_IF_ACTIVE, true)
+
     /** The chief of staff once the roster is known; null when nothing is paired or no chief exists. */
     suspend fun awaitChief(session: Session, waitMs: Long = CHIEF_WAIT_MS): Bot? {
         session.awaitRestored()

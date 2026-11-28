@@ -121,6 +121,130 @@ class GlanceActionsTest {
         assertEquals(listOf("Open chat"), titles)
     }
 
+    @Test
+    fun `an option answers the current question in words`() = runTest {
+        server.enqueue(NotificationFixture.ok())
+        val handler = handler(questionFleet())
+
+        assertTrue(handler.handle(request(GlanceActions.Choice.ANSWER, option = "main")))
+
+        val body = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8()
+        assertEquals("answer", behaviorOf(body))
+        assertEquals("main", kotlinx.serialization.json.Json.parseToJsonElement(body).jsonObject["message"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `an option the question no longer offers sends nothing`() = runTest {
+        val handler = handler(questionFleet())
+
+        assertFalse(handler.handle(request(GlanceActions.Choice.ANSWER, option = "release")))
+        assertEquals(0, dispatcher.answers.size)
+    }
+
+    @Test
+    fun `an option for a question that is not current sends nothing`() = runTest {
+        val handler = handler(questionFleet(requestId = "other"))
+
+        assertFalse(handler.handle(request(GlanceActions.Choice.ANSWER, option = "main")))
+        assertEquals(0, dispatcher.answers.size)
+    }
+
+    @Test
+    fun `the Reply box answers the current question with the typed words`() = runTest {
+        server.enqueue(NotificationFixture.ok())
+        val handler = handler(questionFleet())
+
+        assertTrue(handler.handle(request(GlanceActions.Choice.REPLY), replyText = "  use the release branch  "))
+
+        val body = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8()
+        assertEquals("use the release branch", kotlinx.serialization.json.Json.parseToJsonElement(body).jsonObject["message"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `an empty reply sends nothing`() = runTest {
+        val handler = handler(questionFleet())
+
+        assertFalse(handler.handle(request(GlanceActions.Choice.REPLY), replyText = "   "))
+        assertFalse(handler.handle(request(GlanceActions.Choice.REPLY), replyText = null))
+        assertEquals(0, dispatcher.answers.size)
+    }
+
+    @Test
+    fun `a permission request is never answered in words`() = runTest {
+        val handler = handler(fleet(NotificationFixture.permissionCard()))
+
+        assertFalse(handler.handle(request(GlanceActions.Choice.ANSWER, option = "Allow")))
+        assertFalse(handler.handle(request(GlanceActions.Choice.REPLY), replyText = "yes"))
+        assertEquals(0, dispatcher.answers.size)
+    }
+
+    @Test
+    fun `a failed answer is marked so the notification says Could not send`() = runTest {
+        server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(500).setBody("{}"))
+        val session = liveSession(server, questionFleet())
+        val notifier = notifier(session)
+        runCurrent()
+
+        GlanceActionHandler(context, session, notifier, { budget })
+            .handle(request(GlanceActions.Choice.ANSWER, option = "main"))
+        runCurrent()
+
+        assertEquals("Could not send. Open the chat to answer.", postedText())
+    }
+
+    @Test
+    fun `Stop interrupts the turn of a working bot`() = runTest {
+        server.enqueue(NotificationFixture.ok())
+        val handler = handler(workingFleet())
+
+        assertTrue(handler.handle(GlanceActions.Request(GlanceActions.Choice.STOP, BOT_ID, THREAD_ID)))
+
+        val sent = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!
+        assertEquals("POST /api/bots/$BOT_ID/interrupt", "${sent.method} ${sent.path}")
+    }
+
+    @Test
+    fun `Stop for a bot that is no longer working sends nothing`() = runTest {
+        val handler = handler(Fleet(listOf(NotificationFixture.bot()), emptyList()))
+
+        assertFalse(handler.handle(GlanceActions.Request(GlanceActions.Choice.STOP, BOT_ID, THREAD_ID)))
+        assertEquals(0, dispatcher.answers.size)
+    }
+
+    @Test
+    fun `a failed Stop says Could not send`() = runTest {
+        server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(500).setBody("{}"))
+        val session = liveSession(server, workingFleet())
+        val notifier = notifier(session)
+        runCurrent()
+        assertEquals("Working", postedText())
+
+        GlanceActionHandler(context, session, notifier, { budget })
+            .handle(GlanceActions.Request(GlanceActions.Choice.STOP, BOT_ID, THREAD_ID))
+        runCurrent()
+
+        assertEquals("Could not send. Open the chat to answer.", postedText())
+    }
+
+    @Test
+    fun `Try again sends the last message of the person again`() = runTest {
+        server.enqueue(NotificationFixture.ok())
+        val handler = handler(failedFleet("error: The engine stopped"))
+
+        assertTrue(handler.handle(GlanceActions.Request(GlanceActions.Choice.RETRY, BOT_ID, THREAD_ID)))
+
+        val sent = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!
+        assertTrue(sent.body.readUtf8().contains("Fix it"))
+    }
+
+    @Test
+    fun `Try again for a failure that cannot be sent again sends nothing`() = runTest {
+        val handler = handler(failedFleet("error: Codex isn't signed in", setup = true))
+
+        assertFalse(handler.handle(GlanceActions.Request(GlanceActions.Choice.RETRY, BOT_ID, THREAD_ID)))
+        assertEquals(0, dispatcher.answers.size)
+    }
+
     private fun postedText(): String =
         shadowOf(context.getSystemService(NotificationManager::class.java))
             .getNotification(GlanceNotification.TAG, GlanceNotification.NOTIFICATION_ID)
@@ -140,7 +264,38 @@ class GlanceActionsTest {
         emptyList(),
     )
 
-    private fun request(choice: GlanceActions.Choice) = GlanceActions.Request(choice, BOT_ID, THREAD_ID, REQUEST_ID)
+    private fun request(choice: GlanceActions.Choice, option: String? = null) =
+        GlanceActions.Request(choice, BOT_ID, THREAD_ID, REQUEST_ID, option)
+
+    private fun questionFleet(requestId: String = REQUEST_ID) = fleet(
+        NotificationFixture.permissionCard(requestId = requestId)
+            .copy(tool = null, requestType = "question", options = listOf("main", "dev")),
+    )
+
+    private fun workingFleet() = Fleet(
+        listOf(NotificationFixture.bot().copy(busy = true)),
+        emptyList(),
+    )
+
+    private fun failedFleet(error: String, setup: Boolean? = null) = Fleet(
+        listOf(
+            NotificationFixture.bot(
+                messages = listOf(
+                    bot.seira.companion.core.Message(
+                        id = "u1", role = bot.seira.companion.core.Message.Role.USER,
+                        kind = bot.seira.companion.core.Message.Kind.TEXT, at = 1.0, text = "Fix it",
+                    ),
+                    bot.seira.companion.core.Message(
+                        id = "e1", role = bot.seira.companion.core.Message.Role.BOT,
+                        kind = bot.seira.companion.core.Message.Kind.ACTIVITY, at = 2.0,
+                        tool = bot.seira.companion.core.ToolActivity(name = error, setup = setup),
+                    ),
+                ),
+            ).copy(unread = true),
+        ),
+        emptyList(),
+    )
+
 
     private fun behaviorOf(body: String): String =
         kotlinx.serialization.json.Json.parseToJsonElement(body).jsonObject["behavior"]!!.jsonPrimitive.content

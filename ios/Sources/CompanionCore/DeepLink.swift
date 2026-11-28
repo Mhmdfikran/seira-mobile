@@ -13,6 +13,8 @@ public enum CompanionDeepLink: Equatable, Sendable {
     /// person meant to pair, so the app opens pairing and says so there.
     case invalidPairing
     case chat(threadId: String)
+    /// seira://chat/<id>?compose=1: the chat, with the cursor in its message field. It sends nothing.
+    case compose(threadId: String)
 
     /// Parses one openmausbot:// or seira:// URL, or a server pair link. Anything the
     /// app does not recognize returns nil and is ignored rather than
@@ -41,6 +43,7 @@ public enum CompanionDeepLink: Equatable, Sendable {
               !threadId.isEmpty,
               !threadId.contains("/")
         else { return nil }
-        return .chat(threadId: threadId)
+        let compose = components.queryItems?.contains { $0.name == "compose" && $0.value == "1" } == true
+        return compose ? .compose(threadId: threadId) : .chat(threadId: threadId)
     }
 }

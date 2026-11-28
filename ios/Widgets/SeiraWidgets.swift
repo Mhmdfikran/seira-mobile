@@ -20,11 +20,21 @@ struct SeiraWidgets: WidgetBundle {
         UpdatesDigestWidget()
         WorkingMonitorWidget()
         TalkWidget()
+        TodayWidget()
         if #available(iOS 17.0, *) {
             BotWidget()
         }
+        if #available(iOS 17.0, *) {
+            QuickTaskWidget()
+        }
+        if #available(iOS 17.0, *) {
+            RoutinesWidget()
+        }
         if #available(iOS 18.0, *) {
             TalkControl()
+        }
+        if #available(iOS 18.0, *) {
+            NewTaskControl()
         }
     }
 }

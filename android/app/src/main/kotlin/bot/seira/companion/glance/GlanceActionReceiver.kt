@@ -6,7 +6,7 @@ import android.content.Intent
 import bot.seira.companion.SeiraApp
 import kotlinx.coroutines.launch
 
-/** Runs the Deny and Allow once buttons of Glance. Not exported: only this app's PendingIntents reach it. */
+/** Runs the buttons of Glance. Not exported: only this app's PendingIntents reach it. */
 class GlanceActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as? SeiraApp ?: return
@@ -14,7 +14,7 @@ class GlanceActionReceiver : BroadcastReceiver() {
         val pending: PendingResult? = goAsync()
         app.appScope.launch {
             try {
-                app.glanceActions.handle(request)
+                app.glanceActions.handle(request, GlanceActions.replyText(intent))
             } finally {
                 pending?.finish()
             }

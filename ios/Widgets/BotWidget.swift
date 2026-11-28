@@ -343,7 +343,7 @@ struct BotWidgetView: View {
     /// finished line waiting to be read.
     @ViewBuilder
     private func rowBody(_ row: WidgetSnapshot.Row) -> some View {
-        Text(row.line)
+        WidgetRowLine(row: row)
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .lineLimit(row.kind == .toReview ? 3 : 2)
@@ -351,15 +351,21 @@ struct BotWidgetView: View {
         case .needsYou:
             AnswerPills(row: row, compact: false, answerable: pillsAnswerable)
         case .working:
-            if let since = row.since {
-                // The one clock iOS keeps ticking without a timeline
-                // reload — the island runs the same interval.
-                Text(timerInterval: since...since.addingTimeInterval(86_400), countsDown: false)
-                    .font(.system(size: 12, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.tertiary)
-            }
+            workingFooter(row)
         case .toReview:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func workingFooter(_ row: WidgetSnapshot.Row) -> some View {
+        if let steps = row.steps {
+            Text("Step \(steps.current) of \(steps.total)")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+        }
+        if let since = row.startedAt ?? row.since {
+            WidgetClock(since: since)
         }
     }
 

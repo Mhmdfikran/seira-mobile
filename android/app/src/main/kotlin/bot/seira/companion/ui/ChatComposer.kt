@@ -50,6 +50,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -245,6 +249,11 @@ internal fun ChatComposer(
     val colors = Seira.colors
     val canSend = AttachmentImportRules.canSend(draft, attachments.size, preparing, sending)
     var fieldFocused by remember { mutableStateOf(false) }
+    val fieldFocus = remember { FocusRequester() }
+    val focusRequest by ComposerFocusRequest.requests.collectAsState()
+    LaunchedEffect(focusRequest) {
+        if (ComposerFocusRequest.take(focusRequest)) runCatching { fieldFocus.requestFocus() }
+    }
     // The field keeps its own caret. A draft changed from outside it — a
     // picked @tag, dictation, a queued message handed back — puts the caret
     // at the end, where those words were written; the string overload would
@@ -431,6 +440,7 @@ internal fun ChatComposer(
                     // key event too, so the rule also asks where it came from.
                     modifier = Modifier
                         .fillMaxWidth()
+                        .focusRequester(fieldFocus)
                         .onFocusChanged { fieldFocused = it.isFocused }
                         .onPreviewKeyEvent { event ->
                             val sends = ComposerReturn.sends(

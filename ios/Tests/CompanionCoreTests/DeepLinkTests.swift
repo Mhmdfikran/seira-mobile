@@ -68,6 +68,22 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(CompanionDeepLink.parse(url), .chat(threadId: "task one"))
     }
 
+    func testAComposeLinkOpensTheChatWithItsMessageField() throws {
+        let url = try XCTUnwrap(URL(string: "seira://chat/t-9f2c?compose=1"))
+        XCTAssertEqual(CompanionDeepLink.parse(url), .compose(threadId: "t-9f2c"))
+        let encoded = try XCTUnwrap(URL(string: "seira://chat/task%20one?compose=1"))
+        XCTAssertEqual(CompanionDeepLink.parse(encoded), .compose(threadId: "task one"))
+    }
+
+    func testAChatLinkWithAnyOtherQueryIsAPlainChatLink() throws {
+        for query in ["compose=0", "compose=yes", "compose", "other=1"] {
+            let url = try XCTUnwrap(URL(string: "seira://chat/t-9f2c?\(query)"))
+            XCTAssertEqual(CompanionDeepLink.parse(url), .chat(threadId: "t-9f2c"), query)
+        }
+        XCTAssertNil(CompanionDeepLink.parse(try XCTUnwrap(URL(string: "seira://chat/a/b?compose=1"))))
+        XCTAssertNil(CompanionDeepLink.parse(try XCTUnwrap(URL(string: "seira://chat?compose=1"))))
+    }
+
     func testJunkAndIncompleteLinksAreIgnored() throws {
         let junk = [
             URL(string: "seira://chat"), // no id

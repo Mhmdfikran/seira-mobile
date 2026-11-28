@@ -49,6 +49,12 @@ data class RuntimeEvent(
     val threadId: String,
     val delta: String? = null,
     val streamKind: String? = null,
+    val turnId: String? = null,
+    /** `turn.progress`: what the running tool call does, in one word. */
+    val activity: String? = null,
+    /** `turn.plan`: the finished steps and all steps of the running turn. */
+    val done: Double? = null,
+    val total: Double? = null,
 )
 
 @Serializable(with = FrameSerializer::class)

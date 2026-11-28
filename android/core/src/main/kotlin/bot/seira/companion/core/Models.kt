@@ -369,6 +369,8 @@ data class Message(
      * [SuggestedReplies.clean] reads it. Absent: the phone keeps its saved chips.
      */
     val suggestedReplies: JsonElement? = null,
+    /** `kind == DIGEST`: the turn's evidence. Every field is optional. */
+    val digest: WireDigest? = null,
 ) {
     @Serializable(with = MessageKindSerializer::class)
     enum class Kind {
@@ -378,6 +380,24 @@ data class Message(
 
     @Serializable(with = MessageRoleSerializer::class)
     enum class Role { BOT, USER }
+}
+
+/** The part of a turn digest that Glance reads. */
+@Serializable
+data class WireDigest(
+    val turnId: String? = null,
+    val durationMs: Double? = null,
+    val files: WireDigestFiles? = null,
+    val reply: String? = null,
+)
+
+@Serializable
+data class WireDigestFiles(
+    val changed: List<String> = emptyList(),
+    val added: List<String> = emptyList(),
+    val deleted: List<String> = emptyList(),
+) {
+    val count: Int get() = changed.size + added.size + deleted.size
 }
 
 /** A credential request for one paused task. The computer sends display copy and ids, never the credential. */
@@ -525,6 +545,8 @@ data class BotTask(
      */
     val snoozedUntil: Double? = null,
     val usage: TaskUsage? = null,
+    /** Epoch ms when the running turn began. Absent when no turn runs and on older computers. */
+    val turnStartedAt: Double? = null,
 )
 
 /** The time the thread list sorts and stamps by. */

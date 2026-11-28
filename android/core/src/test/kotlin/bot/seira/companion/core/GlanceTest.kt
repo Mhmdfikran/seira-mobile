@@ -35,7 +35,7 @@ class GlanceTest {
     }
 
     @Test
-    fun aBotThatStopsWorkingShowsAsFinishedForFourSecondsThenLeaves() {
+    fun aBotThatStopsWorkingShowsAsFinishedForEightSecondsThenLeaves() {
         var memory = Glance.step(GlanceMemory(), listOf(entry("a", GlanceState.WORKING, line = "Reading")), now = 1_000).first
         val (afterStop, stopped) = Glance.step(memory, emptyList(), now = 2_000)
         val done = stopped.entries.single()
@@ -312,6 +312,218 @@ class GlanceTest {
         assertNull(Glance.currentAsk(answered, "a", "r1"))
     }
 
+    // Glance v2 (AC-01 to AC-07)
+
+    @Test
+    fun aBotThatStopsWorkingShowsAsFinishedForEightSecondsThenLeaves() {
+        val memory = Glance.step(GlanceMemory(), listOf(working()), now = 1_000).first
+        val (afterStop, stopped) = Glance.step(memory, emptyList(), now = 10_000)
+        assertEquals(GlanceState.DONE, stopped.entries.single().bot.state)
+        assertEquals(18_000L, stopped.nextAt)
+        val (stillDone, view) = Glance.step(afterStop, emptyList(), now = 17_999)
+        assertEquals(listOf(GlanceState.DONE), view.entries.map { it.bot.state })
+        assertTrue(Glance.step(stillDone, emptyList(), now = 18_000).second.entries.isEmpty())
+    }
+
+    @Test
+    fun aTurnProgressGivesTheWorkingBotItsActivityUntilTheTurnEnds() {
+        var state = CompanionState(bots = listOf(bot("b1", busy = true, threadId = "t1")))
+        state = state.apply(runtime("turn.progress", activity = "edit"))
+        assertEquals(GlanceActivity.EDIT, Glance.bots(state).single().activity)
+        state = state.apply(runtime("turn.completed"))
+        assertNull(state.progress["t1"])
+        assertNull(Glance.bots(state).single().activity)
+    }
+
+    @Test
+    fun anUnknownActivityShowsAsUsingATool() {
+        val state = CompanionState(bots = listOf(bot("b1", busy = true, threadId = "t1")))
+            .apply(runtime("turn.progress", activity = "browse_dom"))
+        assertEquals(GlanceActivity.TOOL, Glance.bots(state).single().activity)
+    }
+
+    @Test
+    fun aTurnPlanGivesTheWorkingBotItsSteps() {
+        val state = planned(done = 2.0, total = 5.0)
+        assertEquals(GlanceSteps(2, 5), Glance.bots(state).single().steps)
+        assertEquals(3, Glance.bots(state).single().steps?.number)
+        assertTrue(Glance.bots(state).single().steps!!.hasSegments)
+        assertEquals(9, Glance.bots(planned(done = 9.0, total = 9.0)).single().steps?.number)
+        assertFalse(Glance.bots(planned(done = 0.0, total = 9.0)).single().steps!!.hasSegments)
+    }
+
+    @Test
+    fun aPlanKeepsTheActivityAndAnActivityKeepsThePlan() {
+        val state = planned(done = 1.0, total = 3.0).apply(runtime("turn.progress", activity = "write"))
+        val bot = Glance.bots(state).single()
+        assertEquals(GlanceSteps(1, 3), bot.steps)
+        assertEquals(GlanceActivity.WRITE, bot.activity)
+    }
+
+    @Test
+    fun aPlanWithFewerThanTwoStepsGivesNoSteps() {
+        assertNull(Glance.bots(planned(done = 0.0, total = 1.0)).single().steps)
+    }
+
+    @Test
+    fun aPlanWithMoreDoneThanTotalGivesNoSteps() {
+        assertNull(Glance.bots(planned(done = 4.0, total = 3.0)).single().steps)
+    }
+
+    @Test
+    fun aPlanWithAMissingCountGivesNoSteps() {
+        val frame = CompanionJson.decodeFromString(
+            FrameSerializer,
+            """{"kind":"runtime","event":{"type":"turn.plan","threadId":"t1","total":4}}""",
+        )
+        val state = CompanionState(bots = listOf(bot("b1", busy = true, threadId = "t1"))).apply(frame)
+        assertNull(Glance.bots(state).single().steps)
+    }
+
+    @Test
+    fun aQuestionGivesAtMostTwoOptions() {
+        val ask = Glance.bots(asked(listOf("Yes", "No", "Later"))).single().ask!!
+        assertEquals(listOf("Yes", "No"), ask.options)
+    }
+
+    @Test
+    fun aQuestionWithAnOptionOverTwentyEightCharactersGivesNoOptions() {
+        assertEquals(listOf("a".repeat(28)), Glance.bots(asked(listOf("a".repeat(28)))).single().ask!!.options)
+        assertEquals(emptyList(), Glance.bots(asked(listOf("Yes", "a".repeat(29)))).single().ask!!.options)
+    }
+
+    @Test
+    fun aFinishedBotCarriesTheSummaryDurationAndFilesOfItsDigest() {
+        val memory = Glance.step(GlanceMemory(), listOf(working()), now = 1_000).first
+        val digest = GlanceDigest("d1", "x".repeat(200), durationMs = 42_000, filesChanged = 3)
+        val done = Glance.step(memory, emptyList(), now = 10_000, digests = mapOf("t1" to digest)).second.entries.single().bot
+        assertEquals(GlanceState.DONE, done.state)
+        assertEquals(160, done.summary.codePointCount(0, done.summary.length))
+        assertEquals(42_000L, done.durationMs)
+        assertEquals(3, done.filesChanged)
+    }
+
+    @Test
+    fun aFinishedBotWithoutADigestUsesTheTimeItWorked() {
+        val memory = Glance.step(GlanceMemory(), listOf(working()), now = 1_000).first
+        val done = Glance.step(memory, emptyList(), now = 10_000).second.entries.single().bot
+        assertEquals("", done.summary)
+        assertEquals(9_000L, done.durationMs)
+        assertNull(done.filesChanged)
+    }
+
+    @Test
+    fun aDigestThatArrivesAfterTheBotStoppedFillsTheFinishedBot() {
+        val memory = Glance.step(GlanceMemory(), listOf(working()), now = 1_000).first
+        val (afterStop, _) = Glance.step(memory, emptyList(), now = 10_000)
+        val digest = GlanceDigest("d1", "Fixed the form.", durationMs = 7_000, filesChanged = null)
+        val done = Glance.step(afterStop, emptyList(), now = 11_000, digests = mapOf("t1" to digest)).second.entries.single().bot
+        assertEquals("Fixed the form.", done.summary)
+        assertEquals(7_000L, done.durationMs)
+    }
+
+    @Test
+    fun aDigestOfAnEarlierTurnIsNotTheSummaryOfThisOne() {
+        val earlier = GlanceDigest("d0", "Old work.", durationMs = 1_000, filesChanged = 9)
+        val memory = Glance.step(GlanceMemory(), listOf(working()), now = 1_000, digests = mapOf("t1" to earlier)).first
+        val done = Glance.step(memory, emptyList(), now = 10_000, digests = mapOf("t1" to earlier)).second.entries.single().bot
+        assertEquals("", done.summary)
+        assertEquals(9_000L, done.durationMs)
+        assertNull(done.filesChanged)
+    }
+
+    @Test
+    fun theDigestOfAThreadComesFromItsNewestDigestMessage() {
+        val older = digestMessage("m1", reply = "First.", durationMs = 1_000.0)
+        val newer = digestMessage("m2", reply = "Second.", durationMs = 2_500.0, files = WireDigestFiles(changed = listOf("a", "b"), added = listOf("c")))
+        val digest = Glance.digests(CompanionState(messages = mapOf("t1" to listOf(older, newer)))).getValue("t1")
+        assertEquals(GlanceDigest("m2", "Second.", 2_500, 3), digest)
+        val none = Glance.digests(CompanionState(messages = mapOf("t1" to listOf(digestMessage("m3", reply = "", files = WireDigestFiles())))))
+        assertNull(none.getValue("t1").filesChanged)
+    }
+
+    @Test
+    fun aFailedBotCarriesItsCauseAndWhetherItCanRetry() {
+        fun failure(tool: ToolActivity, withUserMessage: Boolean = true): Pair<GlanceFailure?, Boolean> {
+            val bot = bot("b1", unread = true, threadId = "t1")
+            val transcript = listOfNotNull(
+                text("u1", Message.Role.USER, "Fix it").takeIf { withUserMessage },
+                Message(id = "e1", role = Message.Role.BOT, kind = Message.Kind.ACTIVITY, at = 2.0, tool = tool),
+            )
+            val glance = Glance.bots(CompanionState(bots = listOf(bot), messages = mapOf("t1" to transcript))).single()
+            assertEquals(GlanceState.FAILED, glance.state)
+            return glance.failure to glance.canRetry
+        }
+        assertEquals(
+            GlanceFailure.Limit(5_000L) to false,
+            failure(ToolActivity(name = "error: You hit a rate limit", limitResetsAt = 5_000.0)),
+        )
+        assertEquals(GlanceFailure.Limit(null) to false, failure(ToolActivity(name = "error: You hit a rate limit")))
+        assertEquals(GlanceFailure.Setup to false, failure(ToolActivity(name = "error: Codex isn't signed in", setup = true)))
+        assertEquals(GlanceFailure.Other to true, failure(ToolActivity(name = "error: The engine stopped")))
+        assertEquals(GlanceFailure.Other to false, failure(ToolActivity(name = "error: The engine stopped"), withUserMessage = false))
+    }
+
+    @Test
+    fun theStartOfTheTurnFromTheComputerComesBeforeTheTimeTheModelFirstSawTheBot() {
+        val task = BotTask(threadId = "t1", title = "Main", createdAt = 1.0, activity = "working", turnStartedAt = 500.0)
+        val bot = bot("b1", threadId = "t1").copy(tasks = listOf(task))
+        val glance = Glance.bots(CompanionState(bots = listOf(bot))).single()
+        assertEquals(500L, glance.turnStartedAt)
+        val view = Glance.step(GlanceMemory(), listOf(glance), now = 9_000).second
+        assertEquals(500L, view.focus?.startedAt)
+    }
+
+    @Test
+    fun noGlanceTextCarriesACommandOrAFileNameOutsideTheApprovalDetail() {
+        val progress = CompanionJson.decodeFromString(
+            FrameSerializer,
+            """{"kind":"runtime","event":{"type":"turn.progress","threadId":"t1","activity":"command","tool":"Bash","file":"secret.txt","target":"secret.txt","detail":"rm -rf build"}}""",
+        )
+        val plan = runtime("turn.plan", done = 1.0, total = 3.0)
+        val bot = bot("b1", busy = true, threadId = "t1")
+        val working = Glance.bots(CompanionState(bots = listOf(bot)).apply(progress).apply(plan)).single()
+        val text = listOf(working.name, working.line, working.activity.toString(), working.steps.toString())
+        assertTrue(text.none { "rm -rf" in it || "secret.txt" in it })
+
+        val approval = CompanionState(
+            bots = listOf(bot),
+            messages = mapOf("t1" to listOf(options("m1", permission("r1", "rm -rf build secret.txt"), at = 1.0))),
+        ).apply(progress)
+        val asked = Glance.bots(approval).single()
+        assertEquals("rm -rf build secret.txt", asked.ask?.detail)
+        assertNull(asked.activity)
+        assertTrue("rm -rf" !in asked.line && "secret.txt" !in asked.line && "rm -rf" !in asked.name)
+    }
+
+    private fun working(): GlanceBot = GlanceBot("b1", "t1", "Bot b1", null, GlanceState.WORKING, "", null)
+
+    private fun runtime(type: String, activity: String? = null, done: Double? = null, total: Double? = null): Frame =
+        Frame.Runtime(RuntimeEvent(type, "t1", activity = activity, done = done, total = total))
+
+    private fun planned(done: Double, total: Double): CompanionState =
+        CompanionState(bots = listOf(bot("b1", busy = true, threadId = "t1"))).apply(runtime("turn.plan", done = done, total = total))
+
+    private fun asked(choices: List<String>): CompanionState {
+        val card = OptionCard(
+            title = "Which one?",
+            subtitle = "Pick",
+            options = choices,
+            requestId = "q1",
+            requestType = "question",
+        )
+        return CompanionState(
+            bots = listOf(bot("b1", threadId = "t1")),
+            messages = mapOf("t1" to listOf(options("m1", card, at = 1.0))),
+        )
+    }
+
+    private fun digestMessage(id: String, reply: String, durationMs: Double? = null, files: WireDigestFiles? = null): Message =
+        Message(
+            id = id, role = Message.Role.BOT, kind = Message.Kind.DIGEST, at = 3.0,
+            digest = WireDigest(reply = reply, durationMs = durationMs, files = files),
+        )
+
     // Helpers
 
     private fun entry(id: String, state: GlanceState, line: String = ""): GlanceBot =
@@ -320,8 +532,14 @@ class GlanceTest {
     private fun ask(detail: String, kind: GlanceAskKind = GlanceAskKind.APPROVAL, title: String = ""): GlanceAsk =
         GlanceAsk(kind, "r1", "t", title, detail, 1.0)
 
-    private fun bot(id: String, busy: Boolean? = null, activity: String? = null, unread: Boolean = false): Bot = Bot(
-        id = id, threadId = "$id-thread", name = "Bot $id", title = "Helper",
+    private fun bot(
+        id: String,
+        busy: Boolean? = null,
+        activity: String? = null,
+        unread: Boolean = false,
+        threadId: String = "$id-thread",
+    ): Bot = Bot(
+        id = id, threadId = threadId, name = "Bot $id", title = "Helper",
         description = "", notifications = true, color = "blue", unread = unread,
         modelSelection = ModelSelection("i", "m"), createdAt = 1.0,
         busy = busy, activity = activity,

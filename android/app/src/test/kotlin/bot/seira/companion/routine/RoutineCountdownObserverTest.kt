@@ -41,6 +41,7 @@ class RoutineCountdownObserverTest {
     private val requests = CopyOnWriteArrayList<String>()
     private var nextRunAt: Double? = 3_600_000.0
     private var enabled = true
+    private var runFails = false
 
     private class FakeAlarms(context: Application) : RoutineAlarms(context) {
         val scheduled = mutableListOf<RoutineCountdown.Upcoming>()
@@ -67,7 +68,8 @@ class RoutineCountdownObserverTest {
                     requests += "${request.method} ${request.path}"
                     return when {
                         request.method == "GET" && request.path == "/api/routines" -> NotificationFixture.ok(routinesJson())
-                        request.method == "POST" && request.path == "/api/routines/routine-1/run" -> NotificationFixture.ok(runJson())
+                        request.method == "POST" && request.path == "/api/routines/routine-1/run" ->
+                            if (runFails) MockResponse().setResponseCode(500).setBody("{}") else NotificationFixture.ok(runJson())
                         else -> MockResponse().setResponseCode(404)
                     }
                 }
@@ -138,6 +140,21 @@ class RoutineCountdownObserverTest {
 
         assertTrue(requests.contains("POST /api/routines/routine-1/run"))
         assertTrue(requests.count { it == "GET /api/routines" } > reads)
+    }
+
+    @Test
+    fun `a Run now that fails keeps the countdown, says Could not start and keeps Open`() = runTest {
+        nextRunAt = 240_000.0
+        runFails = true
+        val rig = rig()
+        settle { posted() != null }
+
+        assertFalse(rig.observer.runNow("routine-1"))
+
+        val notification = assertNotNull(posted())
+        val shown = notification.extras.keySet().mapNotNull { notification.extras.getCharSequence(it)?.toString() }
+        assertTrue(shown.any { it.replace("\u200e", "") == "Could not start" })
+        assertTrue(notification.actions.map { it.title.toString() }.contains("Open"))
     }
 
     @Test

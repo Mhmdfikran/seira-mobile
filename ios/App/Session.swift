@@ -740,10 +740,15 @@ final class Session: ObservableObject {
         case let .chat(threadId):
             openChat(threadId: threadId)
         case let .compose(threadId):
-            guard state.chat(forThread: threadId) != nil else { return }
-            openChat(threadId: threadId)
-            composeThreadId = threadId
+            openCompose(threadId: threadId)
         }
+    }
+
+    /// The chat, with the cursor in its message field. It sends nothing.
+    func openCompose(threadId: String) {
+        guard state.chat(forThread: threadId) != nil else { return }
+        openChat(threadId: threadId)
+        composeThreadId = threadId
     }
 
     func consumeCompose() {
@@ -1554,6 +1559,9 @@ final class Session: ObservableObject {
     // the source of truth, and a phone that draws its own version of events
     // is a phone that disagrees with the laptop.
 
+    /// Called after a message the person wrote reaches the computer, with the bot that got it.
+    var onPersonSent: ((String, Bot) -> Void)?
+
     func send(_ text: String, to chat: Chat) async {
         let runtime = runtimeGeneration
         let connectionID = client?.connection.id
@@ -1568,6 +1576,7 @@ final class Session: ObservableObject {
         // to. A machine switched mid-flight has already reset state for the
         // computer now on screen, and that row must not land in it.
         guard runtimeGeneration == runtime, client?.connection.id == connectionID else { return }
+        if receipt != nil, case let .bot(bot) = chat { onPersonSent?(text, bot) }
         rememberQueuedSend(from: receipt, text: text)
     }
 
@@ -1665,6 +1674,7 @@ final class Session: ObservableObject {
             // and must not be drawn on one selected mid-upload.
             if runtimeGeneration == runtime, self.client?.connection.id == connectionID {
                 rememberQueuedSend(from: receipt, text: trimmed.isEmpty ? message : trimmed)
+                if attachments.isEmpty, case let .bot(bot) = chat { onPersonSent?(trimmed, bot) }
                 attachmentSendIDs.removeValue(forKey: draftKey)
                 actionError = nil
             }
@@ -3095,6 +3105,12 @@ final class Session: ObservableObject {
     }
 
     // MARK: - Routines
+
+    /// The routines for the widgets. A failure is silent: the widgets keep what they hold.
+    func widgetRoutines() async -> [Routine]? {
+        guard let client else { return nil }
+        return try? await withClient(client) { try await $0.routines().routines }
+    }
 
     func loadRoutines() async -> (routines: [Routine], runs: [RoutineRun]) {
         await call { try await $0.routines() } ?? ([], [])

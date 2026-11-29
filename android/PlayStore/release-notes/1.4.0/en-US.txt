@@ -1,0 +1,3 @@
+New controls that feel good to touch. Pick light, dark or system with the new sun and moon picker, and watch the new theme spread from your finger.
+Switches now bend and bounce, and their icons move when you turn them on.
+Approval mode is now a ladder: Ask, Edits, Auto and Full. Hold Full for a moment to turn it on.

@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -32,8 +33,11 @@ import bot.seira.companion.core.Session
 import bot.seira.companion.ui.launch.LaunchVisor
 import bot.seira.companion.ui.launch.LaunchVisorState
 import bot.seira.companion.ui.launch.LaunchVisorTimeline
+import bot.seira.companion.ui.theme.LocalThemeReveal
 import bot.seira.companion.ui.theme.NightModeApplier
+import bot.seira.companion.ui.theme.ThemeRevealState
 import bot.seira.companion.ui.theme.resolvesDark
+import bot.seira.companion.ui.theme.themeRevealSurface
 import kotlinx.coroutines.launch
 import bot.seira.companion.dictation.SpeechDictation
 import bot.seira.companion.lifecycle.AlwaysOnConnectionService
@@ -291,8 +295,9 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
-            CompositionLocalProvider(LocalCompanion provides environment) {
-                Box(Modifier.fillMaxSize()) {
+            val themeReveal = remember { ThemeRevealState() }
+            CompositionLocalProvider(LocalCompanion provides environment, LocalThemeReveal provides themeReveal) {
+                Box(Modifier.fillMaxSize().themeRevealSurface(themeReveal)) {
                     CompanionRoot(
                         pendingNotification = pendingTarget,
                         onPendingTargetConsumed = notificationNavigation::consume,

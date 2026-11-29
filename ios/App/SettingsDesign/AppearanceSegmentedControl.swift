@@ -270,9 +270,10 @@ private struct AppearanceOrb: View {
 
     private func drawDark(_ layer: inout GraphicsContext) {
         plate(&layer, 0x1B2146, 0x090C1F, vertical: false)
-        let crescent = orbCircle(29, 34, 16).subtracting(orbCircle(38.5, 28, 14))
-        layer.fill(
-            crescent,
+        var crescent = layer
+        crescent.clip(to: orbCircle(38.5, 28, 14), options: .inverse)
+        crescent.fill(
+            orbCircle(29, 34, 16),
             with: .linearGradient(
                 Gradient(colors: [orbColour(0xF7F8FF), orbColour(0xA9B2D4)]),
                 startPoint: CGPoint(x: 0, y: 0),

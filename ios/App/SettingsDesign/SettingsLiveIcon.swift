@@ -22,7 +22,7 @@ private enum LiveIconEffect {
         switch symbol {
         case "bell": self = .bell
         case "checkmark.circle": self = .burst
-        case "exclamationmark.arrow.circlepath": self = .pulse
+        case "exclamationmark.triangle": self = .pulse
         default: self = .bounce
         }
     }
@@ -51,7 +51,7 @@ struct SettingsLiveIcon: View {
     let symbol: String
     let isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var progress = 0.0
+    @State private var progress = 1.0
     @State private var turnedOn = true
 
     private var effect: LiveIconEffect { LiveIconEffect(symbol: symbol) }
@@ -64,50 +64,82 @@ struct SettingsLiveIcon: View {
         Animation.easeOut(duration: reduceMotion ? SeiraMotion.fast : SeiraMotion.base)
     }
 
-    var body: some View {
-        AnimatedProgress(progress: progress) { value in
-            layers(value)
+    private var kind: Color {
+        switch effect {
+        case .bell, .bounce: return .seiraAccFg
+        case .burst: return .seiraOk
+        case .pulse: return .seiraWarn
         }
-        .frame(width: 22, height: 22)
-        .background(tile)
+    }
+
+    var body: some View {
+        ZStack {
+            tile
+            AnimatedProgress(progress: progress) { value in
+                layers(value)
+            }
+        }
+        .frame(width: 30, height: 30)
         .animation(colourAnimation, value: isOn)
         .onValueChange(of: isOn) { newValue in play(turningOn: newValue) }
         .accessibilityHidden(true)
     }
 
     private var tile: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(isOn ? Color.seiraControl : Color.clear)
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(isOn ? Color.seiraMix(.seiraS2, kind, 0.15) : Color.seiraS2)
             .frame(width: 30, height: 30)
     }
 
     private func layers(_ value: Double) -> some View {
         ZStack {
+            if effect == .pulse { pulseTile(value) }
             glyph(value)
             if effect == .bell { bellExtras(value) }
             if effect == .burst { dots(value) }
         }
+        .frame(width: 30, height: 30)
+    }
+
+    @ViewBuilder private func pulseTile(_ value: Double) -> some View {
+        if turnedOn {
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Color.seiraWarning)
+                .frame(width: 30, height: 30)
+                .opacity(0.5 * (1 - value))
+                .scaleEffect(1 + 0.9 * value)
+        }
     }
 
     private func glyph(_ value: Double) -> some View {
-        let ink: Color = isOn ? .seiraInk : .seiraInk3
-        return Image(systemName: shownSymbol)
-            .font(.system(size: 17, weight: .regular))
-            .foregroundStyle(ink)
-            .modifier(SymbolReplaceTransition())
-            .rotationEffect(.degrees(wiggleAngle(value)), anchor: .top)
-            .scaleEffect(glyphScale(value))
+        let ink: Color = isOn ? kind : .seiraInk3
+        return ZStack {
+            if effect == .pulse {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(kind.opacity(isOn ? 0.22 : 0))
+            }
+            Image(systemName: shownSymbol)
+                .foregroundStyle(ink)
+                .modifier(SymbolReplaceTransition())
+        }
+        .font(.system(size: 18, weight: .regular))
+        .rotationEffect(.degrees(wiggleAngle(value)), anchor: UnitPoint(x: 0.5, y: 0.17))
+        .scaleEffect(glyphScale(value))
     }
 
     private func wiggleAngle(_ value: Double) -> Double {
         guard effect == .bell, turnedOn else { return 0 }
-        return 14 * sin(value * .pi * 5) * (1 - value)
+        let angles: [Double] = [0, -16, 14, -9, 5, 0]
+        let scaled = min(max(value, 0), 1) * Double(angles.count - 1)
+        let index = min(Int(scaled), angles.count - 2)
+        let fraction = scaled - Double(index)
+        return angles[index] + (angles[index + 1] - angles[index]) * fraction
     }
 
     private func glyphScale(_ value: Double) -> CGFloat {
         let swell = sin(value * .pi)
         switch effect {
-        case .pulse: return CGFloat(1 + 0.18 * swell)
+        case .pulse: return turnedOn ? CGFloat(1 + 0.14 * swell) : 1
         case .bounce: return CGFloat(1 + 0.12 * swell)
         case .bell, .burst: return 1
         }
@@ -134,9 +166,9 @@ struct SettingsLiveIcon: View {
     private func arc(radius: CGFloat) -> some View {
         let style = StrokeStyle(lineWidth: 1.5, lineCap: .round)
         return ZStack {
-            Circle().trim(from: 0, to: 0.12).stroke(Color.seiraInk2, style: style)
+            Circle().trim(from: 0, to: 0.12).stroke(kind, style: style)
                 .rotationEffect(.degrees(-22))
-            Circle().trim(from: 0, to: 0.12).stroke(Color.seiraInk2, style: style)
+            Circle().trim(from: 0, to: 0.12).stroke(kind, style: style)
                 .rotationEffect(.degrees(158))
         }
         .frame(width: radius * 2, height: radius * 2)
@@ -152,14 +184,16 @@ struct SettingsLiveIcon: View {
     }
 
     private func dots(_ value: Double) -> some View {
-        let fade = min(1, value * 8) * (1 - value)
-        let distance = 17 + 5 * value
+        let fade = turnedOn ? 1 - value : 0
+        let eased = 1 - pow(1 - value, 3)
+        let scale = 1 - 0.7 * value
         return ZStack {
             ForEach(0..<8, id: \.self) { index in
                 Circle()
-                    .fill(Color.seiraInk2)
-                    .frame(width: 2.5, height: 2.5)
-                    .offset(y: -distance)
+                    .fill(Color.seiraOk)
+                    .frame(width: 3, height: 3)
+                    .scaleEffect(scale)
+                    .offset(y: -CGFloat(eased) * CGFloat(17 + (index % 2) * 5))
                     .rotationEffect(.degrees(Double(index) * 45))
             }
         }

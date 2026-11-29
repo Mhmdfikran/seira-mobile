@@ -25,6 +25,6 @@ struct SettingsToggleRow: View {
         .padding(.leading, 16)
         .padding(.trailing, 12)
         .padding(.vertical, 10)
-        .frame(minHeight: 64)
+        .frame(minHeight: 60)
     }
 }

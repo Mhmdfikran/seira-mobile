@@ -30,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -58,6 +57,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import bot.seira.companion.R
 import bot.seira.companion.ui.theme.SeiraIcons
+import bot.seira.companion.ui.theme.SeiraSwitch
+import bot.seira.companion.ui.theme.switchSlot
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.forTask
 import bot.seira.companion.core.BotOverviewGrant
@@ -617,12 +621,15 @@ internal fun SwitchRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val source = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MIN_TOUCH_TARGET)
             .toggleable(
                 value = checked,
+                interactionSource = source,
+                indication = LocalIndication.current,
                 enabled = enabled,
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
@@ -635,7 +642,14 @@ internal fun SwitchRow(
             color = if (enabled) Color.Unspecified else secondaryTint.copy(alpha = 0.5f),
             modifier = Modifier.weight(1f),
         )
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        SeiraSwitch(
+            checked = checked,
+            onCheckedChange = null,
+            contentDescription = label,
+            enabled = enabled,
+            interactionSource = source,
+            modifier = Modifier.switchSlot().clearAndSetSemantics {},
+        )
     }
 }
 

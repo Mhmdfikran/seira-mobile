@@ -337,6 +337,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Revoke the development certificate of this runner
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          [ -f "$RUNNER_TEMP/asc.p8" ] || exit 0
+          ASC_KEY_PATH="$RUNNER_TEMP/asc.p8" node ios/AppStore/tools/asc-runner-cert.mjs revoke \
+            || echo "::warning::The development certificate of this runner is not revoked."
+
       - name: Delete the API key file and the temporary keychain
         if: always()
         run: |

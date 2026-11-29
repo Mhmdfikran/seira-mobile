@@ -31,10 +31,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -57,7 +55,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -212,7 +210,7 @@ private fun ThemeTile(
     val scope = rememberCoroutineScope()
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    var centre by remember { mutableStateOf(Offset.Zero) }
+    val anchor = remember { OrbAnchor() }
     val phases = rememberPhases(selected && !reduced)
     val settle = if (reduced) tween<Float>(0) else spring(dampingRatio = 0.7f, stiffness = 260f)
     val presence by animateFloatAsState(if (selected) 1f else 0f, settle)
@@ -245,7 +243,7 @@ private fun ThemeTile(
                 onClick = {
                     if (!selected) {
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        scope.launch { reveal.reveal(centre, reduced) { onSelect(mode) } }
+                        scope.launch { reveal.reveal(anchor.coordinates, reduced) { onSelect(mode) } }
                     }
                 },
             ),
@@ -254,7 +252,7 @@ private fun ThemeTile(
         Canvas(
             Modifier
                 .size(ORB)
-                .onGloballyPositioned { centre = it.positionInWindow() + Offset(it.size.width / 2f, it.size.height / 2f) },
+                .onGloballyPositioned { anchor.coordinates = it },
         ) {
             val saturation = 0.5f + 0.5f * presence
             val brightness = 0.9f + 0.1f * presence
@@ -293,6 +291,10 @@ private fun ThemeTile(
             color = labelColor,
         )
     }
+}
+
+private class OrbAnchor {
+    var coordinates: LayoutCoordinates? = null
 }
 
 private val Centre = Offset(32f, 32f)

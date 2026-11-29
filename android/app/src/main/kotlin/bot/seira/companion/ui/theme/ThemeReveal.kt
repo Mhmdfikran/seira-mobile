@@ -23,8 +23,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.hypot
 import kotlin.math.max
@@ -33,8 +33,7 @@ import kotlin.math.max
 @Stable
 class ThemeRevealState {
     private var layer: GraphicsLayer? = null
-    private var hostOrigin: Offset = Offset.Zero
-    private var hostSize: IntSize = IntSize.Zero
+    private var host: LayoutCoordinates? = null
     private var overlay by mutableStateOf<ImageBitmap?>(null)
     private var radius by mutableFloatStateOf(0f)
     private var center by mutableStateOf(Offset.Zero)
@@ -43,19 +42,26 @@ class ThemeRevealState {
         this.layer = layer
     }
 
-    internal fun place(origin: Offset, size: IntSize) {
-        hostOrigin = origin
-        hostSize = size
+    internal fun place(coordinates: LayoutCoordinates) {
+        host = coordinates
+    }
+
+    /** The centre of [anchor] in the coordinates of the reveal surface, read at call time. */
+    internal fun originOf(anchor: LayoutCoordinates): Offset? {
+        val host = host?.takeIf { it.isAttached } ?: return null
+        if (!anchor.isAttached) return null
+        return host.localPositionOf(anchor, Offset(anchor.size.width / 2f, anchor.size.height / 2f))
     }
 
     /**
-     * Runs [apply] and uncovers its result with a circle that grows from
-     * [origin], given in window coordinates. With reduced motion, or without a
-     * host, only [apply] runs.
+     * Runs [apply] and uncovers its result with a circle that grows from the
+     * centre of [anchor]. With reduced motion, or without a host, only [apply] runs.
      */
-    suspend fun reveal(origin: Offset, reducedMotion: Boolean, apply: () -> Unit) {
+    suspend fun reveal(anchor: LayoutCoordinates?, reducedMotion: Boolean, apply: () -> Unit) {
         val layer = layer
-        if (reducedMotion || layer == null || hostSize.width == 0 || hostSize.height == 0) {
+        val hostSize = host?.takeIf { it.isAttached }?.size ?: IntSize.Zero
+        val local = anchor?.let { originOf(it) }
+        if (reducedMotion || layer == null || local == null || hostSize.width == 0 || hostSize.height == 0) {
             apply()
             return
         }
@@ -65,7 +71,6 @@ class ThemeRevealState {
             apply()
             return
         }
-        val local = origin - hostOrigin
         val reach = farthestCorner(local, hostSize)
         center = local
         radius = 0f
@@ -111,7 +116,7 @@ fun Modifier.themeRevealSurface(state: ThemeRevealState): Modifier {
     val layer = rememberGraphicsLayer()
     state.attach(layer)
     return this
-        .onGloballyPositioned { state.place(it.positionInWindow(), it.size) }
+        .onGloballyPositioned { state.place(it) }
         .drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)

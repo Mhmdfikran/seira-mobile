@@ -125,10 +125,10 @@ private fun rememberPhases(active: Boolean): Phases {
             Phases(mutableFloatStateOf(0f), mutableFloatStateOf(STILL), mutableFloatStateOf(0.25f))
         }
     }
-    val loop = rememberInfiniteTransition(label = "orb")
-    val rotation = loop.animateFloat(0f, 360f, infiniteRepeatable(tween(SPIN_MILLIS, easing = LinearEasing)), label = "rays")
-    val clock = loop.animateFloat(0f, STAR_MILLIS, infiniteRepeatable(tween(STAR_MILLIS.toInt(), easing = LinearEasing)), label = "stars")
-    val drift = loop.animateFloat(0.25f, 1.25f, infiniteRepeatable(tween(DRIFT_MILLIS.toInt(), easing = LinearEasing)), label = "drift")
+    val loop = rememberInfiniteTransition()
+    val rotation = loop.animateFloat(0f, 360f, infiniteRepeatable(tween(SPIN_MILLIS, easing = LinearEasing)))
+    val clock = loop.animateFloat(0f, STAR_MILLIS, infiniteRepeatable(tween(STAR_MILLIS.toInt(), easing = LinearEasing)))
+    val drift = loop.animateFloat(0.25f, 1.25f, infiniteRepeatable(tween(DRIFT_MILLIS.toInt(), easing = LinearEasing)))
     return remember(rotation, clock, drift) { Phases(rotation, clock, drift) }
 }
 
@@ -215,16 +215,14 @@ private fun ThemeTile(
     var centre by remember { mutableStateOf(Offset.Zero) }
     val phases = rememberPhases(selected && !reduced)
     val settle = if (reduced) tween<Float>(0) else spring(dampingRatio = 0.7f, stiffness = 260f)
-    val presence by animateFloatAsState(if (selected) 1f else 0f, settle, label = "orbPresence")
+    val presence by animateFloatAsState(if (selected) 1f else 0f, settle)
     val bodyScale by animateFloatAsState(
         if (pressed && !reduced) 0.94f else if (selected) 1f else 0.92f,
         settle,
-        label = "orbScale",
     )
     val labelColor by animateColorAsState(
         if (selected) colors.ink else colors.ink3,
         if (reduced) tween(0) else tween(200),
-        label = "orbLabel",
     )
     val name = stringResource(
         when (mode) {

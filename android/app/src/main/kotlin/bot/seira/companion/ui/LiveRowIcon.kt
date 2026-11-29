@@ -133,16 +133,15 @@ internal fun LiveRowIcon(icon: ImageVector, on: Boolean, modifier: Modifier = Mo
         LiveIconKind.BELL, LiveIconKind.OTHER -> colors.accentText
     }
     val colorSpec = if (reduced) tween<Color>(0) else tween(SeiraMotion.SLOW)
-    val ink by animateColorAsState(if (on) kindColor else colors.ink3, colorSpec, label = "tileInk")
-    val tile by animateColorAsState(if (on) lerp(colors.s2, kindColor, 0.15f) else colors.s2, colorSpec, label = "tileFill")
+    val ink by animateColorAsState(if (on) kindColor else colors.ink3, colorSpec)
+    val tile by animateColorAsState(if (on) lerp(colors.s2, kindColor, 0.15f) else colors.s2, colorSpec)
     val fade = if (reduced) tween<Float>(0) else tween(SeiraMotion.BASE)
-    val shown by animateFloatAsState(if (on) 1f else 0f, fade, label = "tileShown")
+    val shown by animateFloatAsState(if (on) 1f else 0f, fade)
     val drawn by animateFloatAsState(
         if (on) 1f else 0f,
         if (reduced) tween(0) else tween(300, delayMillis = 70, easing = SeiraMotion.Ease),
-        label = "tileStroke",
     )
-    val triFill by animateFloatAsState(if (on) 1f else 0f, if (reduced) tween(0) else tween(SeiraMotion.SLOW), label = "tileTriangle")
+    val triFill by animateFloatAsState(if (on) 1f else 0f, if (reduced) tween(0) else tween(SeiraMotion.SLOW))
     val effect = remember { Animatable(0f) }
     var settled by remember { mutableStateOf(false) }
     LaunchedEffect(on) {

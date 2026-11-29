@@ -3,13 +3,43 @@ import SwiftUI
 import UIKit
 
 private enum LadderMetrics {
-    static let inset: CGFloat = 28
-    static let trackHeight: CGFloat = 56
+    static let inset: CGFloat = 22
+    static let trackHeight: CGFloat = 44
+    static let barHeight: CGFloat = 10
     static let labelHeight: CGFloat = 44
     static let labelWidth: CGFloat = 56
-    static let thumb: CGFloat = 40
-    static let ring: CGFloat = 48
+    static let thumb: CGFloat = 44
+    static let ring: CGFloat = 52
+    static let nameHeight: CGFloat = 34
     static let hintSeconds: UInt64 = 2_200_000_000
+}
+
+private struct LadderGlow: View, Animatable {
+    var progress: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        let rise = min(1, progress / 0.35)
+        let fall = max(0, (progress - 0.35) / 0.65)
+        let opacity = 0.95 * (progress < 0.35 ? rise : 1 - fall)
+        let scale = progress < 0.35 ? 0.6 + 0.55 * rise : 1.15 + 0.3 * fall
+        return Circle()
+            .fill(RadialGradient(
+                colors: [Color.seiraAcc, Color.seiraAcc.opacity(0)],
+                center: .center,
+                startRadius: 0,
+                endRadius: 35
+            ))
+            .frame(width: 70, height: 70)
+            .blur(radius: 6)
+            .scaleEffect(scale)
+            .opacity(progress <= 0 || progress >= 1 ? 0 : opacity)
+            .allowsHitTesting(false)
+    }
 }
 
 private struct LadderShake: GeometryEffect {
@@ -42,7 +72,9 @@ struct ApprovalLadder: View {
     @State private var shakes = 0
     @State private var hintVisible = false
     @State private var hintGeneration = 0
-    @State private var iconAngle = 0.0
+    @State private var glow = 0.0
+    @State private var nameRises = true
+    @State private var lastIndex = 0
 
     private var stepShown: ApprovalMode? {
         ModeLadder.index(of: shown) == nil ? nil : shown
@@ -72,7 +104,11 @@ struct ApprovalLadder: View {
             .onValueChange(of: working) { isWorking in
                 if !isWorking { pending = nil }
             }
-            .onValueChange(of: thumbMode) { _ in spinIcon() }
+            .onValueChange(of: thumbMode) { mode in
+                let index = ModeLadder.index(of: mode) ?? lastIndex
+                nameRises = index >= lastIndex
+                lastIndex = index
+            }
             .modifier(LadderAccessibility(
                 value: accessibilityValue,
                 adjust: adjust
@@ -81,11 +117,15 @@ struct ApprovalLadder: View {
 
     private var ladder: some View {
         VStack(spacing: 0) {
+            modeName
             GeometryReader { proxy in trackArea(proxy.size.width) }
                 .frame(height: LadderMetrics.trackHeight)
+                .opacity(thumbFraction == nil ? 0.4 : 1)
             GeometryReader { proxy in labelsRow(proxy.size.width) }
                 .frame(height: LadderMetrics.labelHeight)
+                .padding(.top, 2)
             detail
+                .padding(.top, 4)
         }
     }
 
@@ -94,7 +134,7 @@ struct ApprovalLadder: View {
     private func trackArea(_ width: CGFloat) -> some View {
         let usable = width - 2 * LadderMetrics.inset
         return ZStack(alignment: .leading) {
-            trackBar(usable)
+            trackBar(usable, centre: LadderMetrics.inset + usable * CGFloat(thumbFraction ?? 0))
             ForEach(0..<ModeLadder.steps.count, id: \.self) { index in
                 detent(index, usable: usable)
             }
@@ -105,25 +145,80 @@ struct ApprovalLadder: View {
         .gesture(dragGesture(width))
     }
 
-    private func trackBar(_ usable: CGFloat) -> some View {
-        let heat = LinearGradient(
-            colors: [.seiraSuccess, .seiraWarning, .seiraDangerFill],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
+    private var modeName: some View {
+        let mode = thumbMode ?? shown ?? .ask
+        let rise: CGFloat = nameRises ? 14 : -14
+        return ZStack(alignment: .leading) {
+            Text(mode.title)
+                .font(.seira(26, .semibold, relativeTo: .title))
+                .tracking(-0.65)
+                .foregroundStyle(Color.seiraInk)
+                .id(mode.rawValue)
+                .transition(reduceMotion ? .opacity : .asymmetric(
+                    insertion: AnyTransition.offset(x: 0, y: rise).combined(with: .opacity),
+                    removal: .opacity
+                ))
+        }
+        .frame(maxWidth: .infinity, minHeight: LadderMetrics.nameHeight, alignment: .leading)
+        .padding(.bottom, 6)
+        .clipped()
+        .animation(moveAnimation, value: mode.rawValue)
+        .accessibilityHidden(true)
+    }
+
+    private func trackBar(_ usable: CGFloat, centre: CGFloat) -> some View {
+        let position = min(max(thumbFraction ?? 0, 0), 1) * Double(ModeLadder.steps.count - 1)
         return Capsule()
-            .fill(heat)
-            .opacity(0.85)
-            .frame(width: usable, height: 8)
-            .offset(x: LadderMetrics.inset)
+            .fill(Color.seiraTrackOff)
+            .overlay {
+                Capsule().strokeBorder(
+                    LinearGradient(
+                        colors: [Color.black.opacity(0.2), Color.black.opacity(0)],
+                        startPoint: .top,
+                        endPoint: UnitPoint(x: 0.5, y: 0.5)
+                    ),
+                    lineWidth: 1.5
+                )
+            }
+            .overlay(alignment: .leading) {
+                Capsule()
+                    .fill(heatFill(position))
+                    .overlay {
+                        Capsule().strokeBorder(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.35), Color.white.opacity(0)],
+                                startPoint: .top,
+                                endPoint: UnitPoint(x: 0.5, y: 0.5)
+                            ),
+                            lineWidth: 1
+                        )
+                    }
+                    .mask(alignment: .leading) {
+                        Rectangle().frame(width: max(0, centre))
+                    }
+                    .opacity(thumbFraction == nil ? 0 : 1)
+            }
+            .frame(height: LadderMetrics.barHeight)
+            .animation(dragFraction == nil ? moveAnimation : nil, value: centre)
+    }
+
+    private func heatFill(_ position: Double) -> Color {
+        let stops: [Color] = [
+            .seiraOk,
+            Color.seiraMix(.seiraS1, .seiraFg, 0.6),
+            .seiraWarning,
+            .seiraAcc
+        ]
+        let index = min(2, Int(position))
+        return Color.seiraMix(stops[index], stops[index + 1], position - Double(index))
     }
 
     private func detent(_ index: Int, usable: CGFloat) -> some View {
         let fraction = CGFloat(index) / CGFloat(ModeLadder.steps.count - 1)
         return Circle()
-            .fill(Color.seiraSheet)
-            .frame(width: 6, height: 6)
-            .offset(x: LadderMetrics.inset + usable * fraction - 3)
+            .fill(Color.seiraApp.opacity(0.6))
+            .frame(width: 4, height: 4)
+            .offset(x: LadderMetrics.inset + usable * fraction - 2)
     }
 
     private func thumb(_ usable: CGFloat) -> some View {
@@ -137,31 +232,65 @@ struct ApprovalLadder: View {
     }
 
     private var thumbBody: some View {
-        let mode = thumbMode ?? .ask
-        let heat = heatColour(mode)
+        let touched = dragFraction != nil || holdProgress > 0
         return ZStack {
+            LadderGlow(progress: glow)
             Circle()
-                .fill(Color.seiraTint)
-                .shadow(color: .black.opacity(0.16), radius: 3, x: 0, y: 1)
-            Circle().stroke(heat, lineWidth: 2)
-            Image(systemName: mode.symbol)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(heat)
-                .rotationEffect(.degrees(iconAngle))
+                .fill(Color.black.opacity(0.5))
+                .frame(width: 32, height: 32)
+                .blur(radius: 8)
+                .offset(y: 8)
+            Circle()
+                .fill(Color.seiraS1)
+                .overlay { Circle().fill(Color.seiraGlass).opacity(touched ? 1 : 0) }
+                .overlay { Circle().strokeBorder(Color.seiraLine2, lineWidth: 1) }
+                .overlay {
+                    Circle().strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.55), Color.white.opacity(0)],
+                            startPoint: .top,
+                            endPoint: UnitPoint(x: 0.5, y: 0.3)
+                        ),
+                        lineWidth: 1
+                    )
+                    .padding(1)
+                }
+                .shadow(color: Color.black.opacity(0.28), radius: 2, x: 0, y: 2)
+                .scaleEffect(touched && !reduceMotion ? 1.14 : 1)
+                .animation(moveAnimation, value: touched)
+            modeIcons
             Circle()
                 .trim(from: 0, to: holdProgress)
-                .stroke(Color.seiraDangerFill, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(Color.seiraAcc, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .frame(width: LadderMetrics.ring, height: LadderMetrics.ring)
         }
         .frame(width: LadderMetrics.thumb, height: LadderMetrics.thumb)
     }
 
-    private func heatColour(_ mode: ApprovalMode) -> Color {
+    private var modeIcons: some View {
+        let active = ModeLadder.index(of: thumbMode) ?? 0
+        return ZStack {
+            ForEach(0..<ModeLadder.steps.count, id: \.self) { index in
+                let isActive = index == active
+                let tilt: Double = reduceMotion || isActive ? 0 : (index < active ? -55 : 55)
+                Image(systemName: ModeLadder.steps[index].symbol)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(iconColour(ModeLadder.steps[index]))
+                    .rotationEffect(.degrees(tilt))
+                    .scaleEffect(isActive || reduceMotion ? 1 : 0.5)
+                    .opacity(isActive ? 1 : 0)
+            }
+        }
+        .animation(moveAnimation, value: active)
+    }
+
+    private func iconColour(_ mode: ApprovalMode) -> Color {
         switch mode {
-        case .ask, .edits: return .seiraSuccess
-        case .auto: return .seiraWarning
-        case .full, .custom: return .seiraDangerFill
+        case .ask: return .seiraOk
+        case .edits: return .seiraFg
+        case .auto: return .seiraWarn
+        case .full, .custom: return .seiraAcc
         }
     }
 
@@ -183,7 +312,7 @@ struct ApprovalLadder: View {
     }
 
     private func stepLabel(_ mode: ApprovalMode) -> some View {
-        let ink: Color = mode == thumbMode ? .seiraInk : .seiraInk2
+        let ink: Color = mode == thumbMode ? .seiraInk : .seiraInk3
         return labelGestures(mode) {
             Text(mode.title)
                 .font(.seira(13, .medium, relativeTo: .footnote))
@@ -216,7 +345,7 @@ struct ApprovalLadder: View {
             if hintVisible {
                 Text("Hold to turn on Full")
                     .font(.seira(13, .medium))
-                    .foregroundStyle(Color.seiraWarningText)
+                    .foregroundStyle(Color.seiraAccentText)
                     .transition(detailTransition)
             } else if let mode = thumbMode {
                 Text(mode.subtitle)
@@ -334,6 +463,7 @@ struct ApprovalLadder: View {
         holdFired = true
         withAnimation(.easeOut(duration: SeiraMotion.base)) { holdProgress = 0 }
         Haptics.impact(.heavy)
+        burstGlow()
         request(.full)
     }
 
@@ -352,13 +482,13 @@ struct ApprovalLadder: View {
         }
     }
 
-    private func spinIcon() {
+    private func burstGlow() {
         guard !reduceMotion else { return }
         var reset = Transaction()
         reset.disablesAnimations = true
-        withTransaction(reset) { iconAngle = -55 }
+        withTransaction(reset) { glow = 0 }
         DispatchQueue.main.async {
-            withAnimation(moveAnimation) { iconAngle = 0 }
+            withAnimation(.linear(duration: 0.78)) { glow = 1 }
         }
     }
 

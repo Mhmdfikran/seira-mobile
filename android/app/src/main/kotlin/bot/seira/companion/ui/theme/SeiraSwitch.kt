@@ -250,7 +250,7 @@ fun SeiraSwitch(
                                 radius = 28f,
                                 center = ShinePoint,
                                 alpha = 0.1f + 0.45f * pressNow,
-                                blendMode = BlendMode.SoftLight,
+                                blendMode = BlendMode.Softlight,
                             )
                         }
                     }

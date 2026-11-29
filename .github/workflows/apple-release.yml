@@ -196,8 +196,9 @@ jobs:
       - name: Check that Xcode is 27 or newer
         # App Store Connect requires the iOS 27 SDK (Xcode 27) for uploads from April 2027 (ITMS-90725).
         run: |
-          xcodebuild -version
-          major=$(xcodebuild -version | awk '/^Xcode/ { split($2, v, "."); print v[1]; exit }')
+          xcode_version=$(xcodebuild -version)
+          printf '%s\n' "$xcode_version"
+          major=$(printf '%s\n' "$xcode_version" | awk '/^Xcode/ { split($2, v, "."); print v[1]; exit }')
           if [ -z "$major" ] || [ "$major" -lt 27 ]; then
             echo "::error::Xcode 27 or newer is required. App Store Connect rejects uploads built with an older iOS SDK."
             exit 1

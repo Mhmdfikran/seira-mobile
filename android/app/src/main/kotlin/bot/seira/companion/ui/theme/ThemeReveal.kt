@@ -90,7 +90,7 @@ class ThemeRevealState {
     companion object {
         const val REVEAL_MILLIS = 560
 
-        private val REVEAL_EASING = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+        private val REVEAL_EASING = CubicBezierEasing(0.65f, 0f, 0.25f, 1f)
 
         /** The new theme composes in the first frame and draws in the second, under the full overlay. */
         private const val SETTLE_FRAMES = 2

@@ -219,6 +219,7 @@ private struct AutomationRow: View {
         if routine.canToggle() {
             Toggle("Active", isOn: Binding(get: { routine.enabled }, set: toggle))
                 .seiraSwitchOnly()
+                .accessibilityLabel("Active")
         } else {
             Text("Finished")
                 .font(.seira(12, relativeTo: .caption))

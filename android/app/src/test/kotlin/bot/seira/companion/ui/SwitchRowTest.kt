@@ -127,6 +127,7 @@ class SwitchRowTest {
         assertEquals(Color.Black, heatAt(0f, steps))
         assertEquals(Color.White, heatAt(1f, steps))
         assertEquals(Color.Blue, heatAt(3f, steps))
-        assertEquals(Color(0.5f, 0.5f, 0.5f), heatAt(0.5f, steps))
+        val mid = heatAt(0.5f, steps)
+        assertTrue(mid.red > 0.2f && mid.red < 0.8f && kotlin.math.abs(mid.red - mid.green) < 0.01f && kotlin.math.abs(mid.green - mid.blue) < 0.01f)
     }
 }

@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import bot.seira.companion.ui.HapticCue
+import bot.seira.companion.ui.theme.SeiraSwitch
 import bot.seira.companion.ui.rememberHaptics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -359,11 +360,11 @@ private fun RoutineRow(
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        RoutineSwitch(
+        SeiraSwitch(
             checked = enabled,
-            enabled = !finished,
-            contentDescription = switchLabel,
             onCheckedChange = { onToggle() },
+            contentDescription = switchLabel,
+            enabled = !finished,
         )
         Box(
             modifier = Modifier
@@ -379,49 +380,6 @@ private fun RoutineRow(
                 modifier = Modifier.size(22.dp),
             )
         }
-    }
-}
-
-/** On is `success`. The whole 48 dp cell takes the tap. */
-@Composable
-private fun RoutineSwitch(
-    checked: Boolean,
-    enabled: Boolean,
-    contentDescription: String,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val colors = Seira.colors
-    val reduced = rememberReducedMotion()
-    val track by animateColorAsState(
-        if (checked) colors.success else colors.switchTrackOff,
-        seiraTween(SeiraMotion.BASE, reduced),
-        label = "routine-switch-track",
-    )
-    val travel by animateDpAsState(
-        if (checked) 20.dp else 0.dp,
-        seiraTween(SeiraMotion.BASE, reduced),
-        label = "routine-switch-travel",
-    )
-    Box(
-        modifier = Modifier
-            .size(width = 56.dp, height = 48.dp)
-            .alpha(if (enabled) 1f else 0.5f)
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            )
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(modifier = Modifier.size(width = 51.dp, height = 31.dp).background(track, CircleShape))
-        Box(
-            modifier = Modifier
-                .offset(x = (-10).dp + travel)
-                .size(27.dp)
-                .background(colors.switchKnobOn, CircleShape),
-        )
     }
 }
 

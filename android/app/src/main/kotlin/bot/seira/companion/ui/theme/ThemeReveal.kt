@@ -36,7 +36,7 @@ class ThemeRevealState {
     private var host: LayoutCoordinates? = null
     private var overlay by mutableStateOf<ImageBitmap?>(null)
     private var radius by mutableFloatStateOf(0f)
-    private var center by mutableStateOf(Offset.Zero)
+    private var origin by mutableStateOf(Offset.Zero)
 
     internal fun attach(layer: GraphicsLayer) {
         this.layer = layer
@@ -72,7 +72,7 @@ class ThemeRevealState {
             return
         }
         val reach = farthestCorner(local, hostSize)
-        center = local
+        origin = local
         radius = 0f
         overlay = old
         try {
@@ -86,7 +86,7 @@ class ThemeRevealState {
 
     internal fun DrawScope.drawOverlay() {
         val bitmap = overlay ?: return
-        val circle = Path().apply { addOval(Rect(center, radius)) }
+        val circle = Path().apply { addOval(Rect(origin, radius)) }
         clipPath(circle, ClipOp.Difference) {
             drawImage(bitmap)
         }

@@ -1,0 +1,3 @@
+Kontrol baru kini sesuai desain akhirnya. Pemilih matahari dan bulan punya bola baru, dan tema baru tumbuh dari bola yang kamu ketuk.
+Semua saklar on/off di app kini memakai saklar baru yang memantul, dan ikon notifikasi ada di ubin berwarna.
+Tangga Approval mode lebih mudah dibaca, dengan nama mode berukuran besar.

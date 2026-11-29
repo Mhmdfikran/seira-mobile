@@ -218,7 +218,7 @@ private struct AutomationRow: View {
     @ViewBuilder private var control: some View {
         if routine.canToggle() {
             Toggle("Active", isOn: Binding(get: { routine.enabled }, set: toggle))
-                .labelsHidden()
+                .seiraSwitchOnly()
         } else {
             Text("Finished")
                 .font(.seira(12, relativeTo: .caption))

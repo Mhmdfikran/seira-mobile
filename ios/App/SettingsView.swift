@@ -156,21 +156,21 @@ struct SettingsView: View {
     private var notificationToggles: some View {
         VStack(spacing: 0) {
             SettingsToggleRow(
-                symbol: "checkmark.circle",
+                symbol: "bell",
                 title: "Needs your OK",
                 subtitle: "When a bot waits for your answer",
                 isOn: $notifyApprovals
             )
             SettingsDivider()
             SettingsToggleRow(
-                symbol: "bell",
+                symbol: "checkmark.circle",
                 title: "Task finished",
                 subtitle: "When a bot is done with a job",
                 isOn: $notifyUpdates
             )
             SettingsDivider()
             SettingsToggleRow(
-                symbol: "exclamationmark.arrow.circlepath",
+                symbol: "exclamationmark.triangle",
                 title: "Routine problems",
                 subtitle: "When a scheduled job fails",
                 isOn: $notifyRoutines

@@ -108,6 +108,25 @@ extension Color {
     private static let seiraPostTilesLight: [UInt32] = [0xF3E8EE, 0xE3F1F0, 0xF4ECDF]
     private static let seiraPostTilesDark: [UInt32] = [0x2A2430, 0x20302F, 0x30291F]
 
+    /// Linear blend of two colours, resolved per appearance.
+    static func seiraMix(_ from: Color, _ to: Color, _ amount: Double) -> Color {
+        let t = CGFloat(min(max(amount, 0), 1))
+        return Color(UIColor { traits in
+            var fromRed: CGFloat = 0, fromGreen: CGFloat = 0, fromBlue: CGFloat = 0, fromAlpha: CGFloat = 0
+            var toRed: CGFloat = 0, toGreen: CGFloat = 0, toBlue: CGFloat = 0, toAlpha: CGFloat = 0
+            UIColor(from).resolvedColor(with: traits)
+                .getRed(&fromRed, green: &fromGreen, blue: &fromBlue, alpha: &fromAlpha)
+            UIColor(to).resolvedColor(with: traits)
+                .getRed(&toRed, green: &toGreen, blue: &toBlue, alpha: &toAlpha)
+            return UIColor(
+                red: fromRed + (toRed - fromRed) * t,
+                green: fromGreen + (toGreen - fromGreen) * t,
+                blue: fromBlue + (toBlue - fromBlue) * t,
+                alpha: fromAlpha + (toAlpha - fromAlpha) * t
+            )
+        })
+    }
+
     static func seiraPostTile(_ index: Int) -> Color {
         let count = seiraPostTilesLight.count
         let slot = ((index % count) + count) % count

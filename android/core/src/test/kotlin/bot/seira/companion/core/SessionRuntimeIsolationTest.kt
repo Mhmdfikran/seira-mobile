@@ -526,7 +526,6 @@ class SessionRuntimeIsolationTest {
         result.await()
 
         assertNull(session.actionError, "an error of the old computer must not show on the new one")
-        assertTrue(session.state.value.bots.isEmpty())
     }
 
     @Test

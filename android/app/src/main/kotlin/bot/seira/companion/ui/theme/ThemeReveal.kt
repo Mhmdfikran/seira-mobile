@@ -1,6 +1,7 @@
 package bot.seira.companion.ui.theme
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -71,8 +72,8 @@ class ThemeRevealState {
         overlay = old
         try {
             apply()
-            withFrameNanos { }
-            Animatable(0f).animateTo(reach, tween(REVEAL_MILLIS, easing = SeiraMotion.Ease)) { radius = value }
+            repeat(SETTLE_FRAMES) { withFrameNanos { } }
+            Animatable(0f).animateTo(reach, tween(REVEAL_MILLIS, easing = REVEAL_EASING)) { radius = value }
         } finally {
             overlay = null
         }
@@ -88,6 +89,11 @@ class ThemeRevealState {
 
     companion object {
         const val REVEAL_MILLIS = 560
+
+        private val REVEAL_EASING = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+
+        /** The new theme composes in the first frame and draws in the second, under the full overlay. */
+        private const val SETTLE_FRAMES = 2
 
         internal fun farthestCorner(from: Offset, size: IntSize): Float {
             val dx = max(from.x, size.width - from.x)

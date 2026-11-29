@@ -39,6 +39,7 @@ import bot.seira.companion.notifications.NotificationMapping
 import bot.seira.companion.ui.theme.Seira
 import bot.seira.companion.ui.theme.SeiraIcons
 import bot.seira.companion.ui.theme.SeiraSwitch
+import bot.seira.companion.ui.theme.switchSlot
 import bot.seira.companion.ui.theme.SeiraType
 
 /** What the profile card and the privacy section need from the computer. */
@@ -61,13 +62,13 @@ internal enum class NotificationChannelRow(
         NotificationMapping.CHANNEL_BLOCKING,
         R.string.settings_notif_approval_title,
         R.string.settings_notif_approval_body,
-        SeiraIcons.Check,
+        SeiraIcons.Bell,
     ),
     DONE(
         NotificationMapping.CHANNEL_DONE,
         R.string.settings_notif_done_title,
         R.string.settings_notif_done_body,
-        SeiraIcons.Bell,
+        SeiraIcons.Check,
     ),
     ROUTINE(
         NotificationMapping.CHANNEL_ROUTINE_FAILED,
@@ -145,7 +146,7 @@ internal fun SwitchRow(
 ) {
     val source = remember { MutableInteractionSource() }
     val switch: @Composable () -> Unit = {
-        Box(Modifier.clearAndSetSemantics {}) {
+        Box(Modifier.switchSlot().clearAndSetSemantics {}) {
             SeiraSwitch(checked = checked, onCheckedChange = null, contentDescription = title, interactionSource = source)
         }
     }
@@ -178,7 +179,7 @@ private fun LiveIconRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 60.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,

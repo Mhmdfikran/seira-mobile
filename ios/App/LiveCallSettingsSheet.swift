@@ -55,6 +55,7 @@ struct LiveCallSettingsSheet: View {
 
                 Section {
                     Toggle("Read replies to typed messages", isOn: readTypedReplies)
+                        .toggleStyle(SeiraToggleStyle())
                 } footer: {
                     Text("When this is off, messages you type during a call and the bot's answers to them are not sent to OpenAI.")
                 }

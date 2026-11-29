@@ -148,6 +148,7 @@ private struct BotSettingsTab: View {
             }
             Section {
                 Toggle("Agent notifications", isOn: $notifications)
+                    .toggleStyle(SeiraToggleStyle())
             }
             Section {
                 Button("Save profile changes") { Task { await save() } }

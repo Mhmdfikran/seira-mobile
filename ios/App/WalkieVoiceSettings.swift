@@ -113,6 +113,7 @@ struct WalkieVoiceSheet: View {
                 if hasKey {
                     Section {
                         Toggle("Each agent speaks in its own voice", isOn: $useAgentVoices)
+                            .toggleStyle(SeiraToggleStyle())
                         Picker("Voice", selection: $voiceId) {
                             Text("George (default)").tag("")
                             ForEach(voices) { voice in

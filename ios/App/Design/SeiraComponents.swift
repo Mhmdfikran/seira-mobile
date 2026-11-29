@@ -183,39 +183,58 @@ struct SeiraCircleButtonStyle: ButtonStyle {
 }
 
 struct SeiraToggleStyle: ToggleStyle {
+    var accent = false
+    var showsLabel = true
+
     func makeBody(configuration: Configuration) -> some View {
         Button {
             configuration.isOn.toggle()
         } label: {
             configuration.label
         }
-        .buttonStyle(SeiraSwitchRowStyle(isOn: configuration.isOn))
+        .buttonStyle(SeiraSwitchRowStyle(isOn: configuration.isOn, accent: accent, showsLabel: showsLabel))
         .feedback(.selection, trigger: configuration.isOn)
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(configuration.isOn ? "On" : "Off")
     }
 }
 
+extension View {
+    /// A toggle that draws only the switch. The label stays for VoiceOver.
+    func seiraSwitchOnly(accent: Bool = false) -> some View {
+        toggleStyle(SeiraToggleStyle(accent: accent, showsLabel: false))
+    }
+}
+
 private struct SeiraSwitchRowStyle: ButtonStyle {
     let isOn: Bool
+    let accent: Bool
+    let showsLabel: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        HStack {
-            configuration.label
-            Spacer(minLength: 12)
-            SeiraSwitch(isOn: isOn, isPressed: configuration.isPressed)
+        HStack(spacing: 0) {
+            if showsLabel {
+                configuration.label
+                Spacer(minLength: 12)
+            } else {
+                configuration.label
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+            }
+            SeiraSwitch(isOn: isOn, isPressed: configuration.isPressed, accent: accent)
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: 48)
         .contentShape(Rectangle())
     }
 }
 
 private struct SwitchCheckShape: Shape {
     func path(in rect: CGRect) -> Path {
+        let unit = rect.width / 24
         var path = Path()
-        path.move(to: CGPoint(x: rect.minX + rect.width * 0.12, y: rect.minY + rect.height * 0.55))
-        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.4, y: rect.minY + rect.height * 0.82))
-        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.88, y: rect.minY + rect.height * 0.22))
+        path.move(to: CGPoint(x: rect.minX + 5 * unit, y: rect.minY + 12.5 * unit))
+        path.addLine(to: CGPoint(x: rect.minX + 9.5 * unit, y: rect.minY + 17 * unit))
+        path.addLine(to: CGPoint(x: rect.minX + 19 * unit, y: rect.minY + 7.5 * unit))
         return path
     }
 }
@@ -223,18 +242,8 @@ private struct SwitchCheckShape: Shape {
 private struct SeiraSwitch: View {
     let isOn: Bool
     let isPressed: Bool
+    let accent: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var stretching = false
-
-    private var trackWidth: CGFloat { 51 }
-    private var trackHeight: CGFloat { 31 }
-    private var knobHeight: CGFloat { 27 }
-    private var inkDiameter: CGFloat { 80 }
-
-    private var widened: Bool { (isPressed || stretching) && !reduceMotion }
-    private var knobWidth: CGFloat { widened ? 33 : 27 }
-    private var knobX: CGFloat { isOn ? trackWidth - 2 - knobWidth : 2 }
-    private var restingKnobCenter: CGFloat { isOn ? trackWidth - 2 - knobHeight / 2 : 2 + knobHeight / 2 }
 
     private var travelAnimation: Animation {
         reduceMotion
@@ -242,71 +251,126 @@ private struct SeiraSwitch: View {
             : Animation.spring(response: 0.28, dampingFraction: 0.61)
     }
 
-    private var inkAnimation: Animation {
-        reduceMotion
-            ? Animation.easeOut(duration: SeiraMotion.fast)
-            : Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.28)
+    var body: some View {
+        JellyTravel(
+            p: isOn ? 1 : 0,
+            pressed: isPressed && !reduceMotion,
+            accent: accent,
+            still: reduceMotion
+        )
+        .animation(travelAnimation, value: isOn)
+        .frame(width: 64, height: 48)
+        .accessibilityHidden(true)
     }
+}
 
-    private var stretchAnimation: Animation {
-        Animation.spring(response: 0.2, dampingFraction: 0.7)
+private struct JellyTravel: View, Animatable {
+    var p: Double
+    let pressed: Bool
+    let accent: Bool
+    let still: Bool
+
+    var animatableData: Double {
+        get { p }
+        set { p = newValue }
     }
 
     var body: some View {
-        track
-            .frame(width: trackWidth, height: trackHeight)
-            .overlay(alignment: .leading) { knob }
-            .onValueChange(of: isOn) { _ in stretch() }
-            .accessibilityHidden(true)
+        JellyArt(p: p, press: pressed ? 1 : 0, accent: accent, still: still)
+            .animation(Animation.spring(response: 0.26, dampingFraction: 0.65), value: pressed)
+    }
+}
+
+private struct JellyArt: View, Animatable {
+    let p: Double
+    var press: Double
+    let accent: Bool
+    let still: Bool
+
+    var animatableData: Double {
+        get { press }
+        set { press = newValue }
     }
 
-    private var track: some View {
-        Capsule()
-            .fill(Color.seiraTrackOff)
-            .overlay(alignment: .leading) { ink }
-            .clipShape(Capsule())
-    }
+    private var onColour: Color { accent ? .seiraAcc : .seiraInv }
+    private var knobOnColour: Color { accent ? .seiraOnAcc : .seiraOnInv }
 
-    @ViewBuilder private var ink: some View {
-        if reduceMotion {
-            Rectangle()
-                .fill(Color.seiraPrimary)
-                .opacity(isOn ? 1 : 0)
-                .animation(inkAnimation, value: isOn)
-        } else {
-            Circle()
-                .fill(Color.seiraPrimary)
-                .frame(width: inkDiameter, height: inkDiameter)
-                .scaleEffect(isOn ? 1 : 0.01)
-                .offset(x: restingKnobCenter - inkDiameter / 2)
-                .animation(inkAnimation, value: isOn)
+    var body: some View {
+        let settled = min(max(p, 0), 1)
+        let overshoot = abs(p - settled)
+        let stretch = still ? 0 : min(8, 32 * settled * (1 - settled))
+        let width = max(22, 28 + 8 * press + stretch - overshoot * 40)
+        let scaleY = 1 - min(0.08, stretch * 0.01) + overshoot * 0.8
+        let height = 28 * scaleY
+        let left = 2 + settled * (48 - width)
+        return ZStack(alignment: .topLeading) {
+            track(settled: settled, centre: left + width / 2)
+            knob(settled: settled, width: width, height: height)
+                .offset(x: left, y: 16 - height / 2)
         }
+        .frame(width: 52, height: 32)
     }
 
-    private var knob: some View {
-        Capsule()
-            .fill(isOn ? Color.seiraKnobOn : Color.seiraKnobOff)
-            .frame(width: knobWidth, height: knobHeight)
-            .shadow(color: .black.opacity(0.18), radius: 2, x: 0, y: 1)
-            .overlay { check }
-            .offset(x: knobX)
-            .animation(travelAnimation, value: isOn)
-            .animation(stretchAnimation, value: widened)
+    private func track(settled: Double, centre: Double) -> some View {
+        let diameter = max(0.01, settled * 124)
+        return Capsule()
+            .fill(Color.seiraTrackOff)
+            .overlay(alignment: .topLeading) {
+                Circle()
+                    .fill(onColour)
+                    .frame(width: diameter, height: diameter)
+                    .offset(x: centre - diameter / 2, y: 16 - diameter / 2)
+            }
+            .clipShape(Capsule())
+            .overlay {
+                Capsule().strokeBorder(
+                    LinearGradient(
+                        colors: [Color.black.opacity(0.14), Color.clear],
+                        startPoint: .top,
+                        endPoint: UnitPoint(x: 0.5, y: 0.3)
+                    ),
+                    lineWidth: 1.5
+                )
+            }
+            .overlay { Capsule().strokeBorder(Color.seiraLine, lineWidth: 0.5) }
     }
 
-    private var check: some View {
-        SwitchCheckShape()
-            .trim(from: 0, to: reduceMotion || isOn ? 1 : 0)
-            .stroke(Color.seiraPrimary, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-            .frame(width: 11, height: 11)
-            .opacity(reduceMotion ? (isOn ? 1 : 0) : 1)
-            .animation(inkAnimation, value: isOn)
-    }
-
-    private func stretch() {
-        guard !reduceMotion else { return }
-        stretching = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) { stretching = false }
+    private func knob(settled: Double, width: Double, height: Double) -> some View {
+        let checkProgress = min(max((settled - 0.45) / 0.5, 0), 1)
+        return ZStack {
+            Capsule().fill(Color.white)
+            Capsule().fill(knobOnColour).opacity(settled)
+            Capsule()
+                .fill(RadialGradient(
+                    colors: [Color.white.opacity(0.85), Color.white.opacity(0)],
+                    center: UnitPoint(x: 0.32, y: 0.18),
+                    startRadius: 0,
+                    endRadius: 16
+                ))
+                .blendMode(.softLight)
+                .opacity(0.1 + 0.45 * press)
+            Capsule().strokeBorder(
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.white.opacity(0.95 - 0.75 * settled), location: 0),
+                        .init(color: Color.white.opacity(0), location: 0.18),
+                        .init(color: Color.black.opacity(0), location: 0.82),
+                        .init(color: Color.black.opacity(0.07), location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 1
+            )
+            Capsule().strokeBorder(Color.black.opacity(0.1), lineWidth: 0.5)
+            SwitchCheckShape()
+                .trim(from: 0, to: checkProgress)
+                .stroke(onColour, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                .frame(width: 14, height: 14)
+        }
+        .frame(width: width, height: height)
+        .shadow(color: Color.black.opacity(0.12), radius: 0.5, x: 0, y: 1)
+        .shadow(color: Color.black.opacity(0.2 + 0.08 * press), radius: 2.5 + 3 * press, x: 0, y: 3)
     }
 }
 

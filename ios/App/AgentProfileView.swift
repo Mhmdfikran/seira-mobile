@@ -273,6 +273,7 @@ struct AgentProfileView: View {
             TextField("What this agent does", text: $description, axis: .vertical)
                 .lineLimit(3...8)
             Toggle("Agent notifications", isOn: $notifications)
+                .toggleStyle(SeiraToggleStyle())
         }
     }
 
@@ -368,6 +369,7 @@ struct AgentProfileView: View {
             }
         }
         Toggle("Speak replies", isOn: $speakReplies)
+            .toggleStyle(SeiraToggleStyle())
             .disabled(!selectedVoiceCanSpeak)
         Button("Preview voice", systemImage: "speaker.wave.2") {
             previewTask = Task { await previewVoice() }

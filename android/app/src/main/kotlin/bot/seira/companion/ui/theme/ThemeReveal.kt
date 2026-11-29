@@ -71,7 +71,7 @@ class ThemeRevealState {
         overlay = old
         try {
             apply()
-            withFrameNanos { }
+            repeat(SETTLE_FRAMES) { withFrameNanos { } }
             Animatable(0f).animateTo(reach, tween(REVEAL_MILLIS, easing = SeiraMotion.Ease)) { radius = value }
         } finally {
             overlay = null
@@ -88,6 +88,9 @@ class ThemeRevealState {
 
     companion object {
         const val REVEAL_MILLIS = 560
+
+        /** The new theme composes in the first frame and draws in the second, under the full overlay. */
+        private const val SETTLE_FRAMES = 2
 
         internal fun farthestCorner(from: Offset, size: IntSize): Float {
             val dx = max(from.x, size.width - from.x)

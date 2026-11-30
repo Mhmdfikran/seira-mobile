@@ -50,9 +50,17 @@ export function createClient({ fetchImpl = fetch, getToken = token } = {}) {
     return out;
   }
 
-  return { api, listAll };
+  async function uploadParts(operations, bytes, label) {
+    for (const op of operations) {
+      const headers = Object.fromEntries(op.requestHeaders.map((h) => [h.name, h.value]));
+      const res = await fetchImpl(op.url, { method: op.method, headers, body: bytes.subarray(op.offset, op.offset + op.length) });
+      if (!res.ok) throw new Error(`upload part of ${label} -> ${res.status}`);
+    }
+  }
+
+  return { api, listAll, uploadParts };
 }
 
-const defaultClient = createClient();
+export const defaultClient = createClient();
 export const api = defaultClient.api;
 export const listAll = defaultClient.listAll;

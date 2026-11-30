@@ -120,6 +120,10 @@ The build number is the next number after the highest build in App Store Connect
 - It skips a platform that has a version in review. The next daily run tries again.
 - It renames the editable version to the new version, or creates one.
 - It copies the review details from the newest iOS version when the macOS version has none.
+- It puts the screenshots of `frames/<locale>/` on the version before it submits: `iphone-6.9` and `ipad-13` for iOS, `mac` for macOS. App Store Connect copies the screenshots of the previous version into a new version. This step replaces them.
+- It leaves a screenshot set as it is when the set already has the MD5 checksums of the repo files, in the same order. The run summary shows the result of each set.
+- It skips a locale that the version does not have. Add that locale with `asc-listing.mjs text`.
+- It does not submit when a screenshot upload fails or is not processed after 40 checks.
 - It does not submit when the listing is not complete. Each locale needs a description, keywords, a support URL and the screenshots of the platform. iOS needs iPhone 6.7" and iPad 13". macOS needs `APP_DESKTOP`.
 - It never prints review details.
 

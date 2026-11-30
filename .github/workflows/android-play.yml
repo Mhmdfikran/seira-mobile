@@ -146,10 +146,7 @@ jobs:
 
       - name: Core tests and app unit tests
         working-directory: android
-        run: |
-          # One retry: a failed download is the only failure that a second try fixes.
-          cmd=(./gradlew --no-daemon :core:test :app:testDebugUnitTest)
-          "${cmd[@]}" || { echo "::warning::Gradle failed. Trying once more."; "${cmd[@]}"; }
+        run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest
 
       - name: Write the signing material
         if: steps.mode.outputs.publish == 'true'

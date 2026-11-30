@@ -14,6 +14,7 @@ import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.Session
 import bot.seira.companion.core.StreamFrame
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -66,18 +67,18 @@ class SettingsReconnectWiringTest {
                 }
             }
         }
-        compose.waitUntil(5_000) { scene.session.connection.value != null }
+        compose.waitFor { scene.session.connection.value != null }
         compose.waitForIdle()
         assertEquals(0, scene.streamStarts.get(), "mounting Settings must not dial anything")
 
         compose.onNodeWithText(reconnect).performScrollTo().assertIsEnabled().performClick()
-        compose.waitUntil(5_000) { scene.streamStarts.get() == 1 }
+        compose.waitFor { scene.streamStarts.get() == 1 }
 
         compose.onNodeWithText(reconnect).assertIsNotEnabled()
 
         hello.complete(Unit)
-        compose.waitUntil(5_000) { scene.session.status.value == Session.Status.Live }
-        compose.waitUntil(5_000) { reconnectEnabled() }
+        compose.waitFor { scene.session.status.value == Session.Status.Live }
+        compose.waitFor { reconnectEnabled() }
         assertEquals(1, scene.streamStarts.get(), "one tap, one reconnect")
     }
 

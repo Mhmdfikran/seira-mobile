@@ -2232,19 +2232,14 @@ final class Session: ObservableObject {
         if answerListingDemo(threadId: threadId, requestId: requestId, choice: choice) { return }
 #endif
         await perform {
-            // Permission cards answer allow/deny; a question answers with
-            // the chosen text. The harness tells them apart by `behavior`.
-            let behavior = preset ?? OptionCard.responseBehavior(for: choice, isPermission: isPermission)
-            if behavior != "answer" {
-                try await $0.respond(
-                    threadId: threadId,
-                    requestId: requestId,
-                    behavior: behavior,
-                    reviewedSha256: behavior == "allow" ? reviewedSha256 : nil
-                )
-            } else {
-                try await $0.respond(threadId: threadId, requestId: requestId, behavior: "answer", message: choice)
-            }
+            _ = try await $0.answer(
+                option: choice,
+                isPermission: isPermission,
+                threadId: threadId,
+                requestId: requestId,
+                behavior: preset,
+                reviewedSha256: reviewedSha256
+            )
         }
     }
 

@@ -1,5 +1,6 @@
 package bot.seira.companion.avatar
 
+import bot.seira.companion.TestWaits
 import java.io.InputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -38,9 +39,9 @@ class AvatarImagePickerTest {
             }
         }
 
-        assertTrue(enteredRead.await(2, TimeUnit.SECONDS), "read must block")
+        assertTrue(enteredRead.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS), "read must block")
         job.cancel()
-        withTimeout(2_000) {
+        withTimeout(TestWaits.ASYNC_MS) {
             runCatching { job.await() }
         }
         assertTrue(closed.get(), "cancel must close the stream while read is blocked")
@@ -83,7 +84,7 @@ class AvatarImagePickerTest {
 
         override fun read(): Int {
             onEnter()
-            check(gate.await(30, TimeUnit.SECONDS)) { "test gate timed out" }
+            check(gate.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)) { "test gate timed out" }
             unblockedByClose = closed
             return -1
         }

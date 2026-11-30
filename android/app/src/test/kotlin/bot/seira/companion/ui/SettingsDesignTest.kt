@@ -10,6 +10,7 @@ import bot.seira.companion.core.CompanionEndpointKind
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Profile
 import bot.seira.companion.notifications.NotificationMapping
+import bot.seira.companion.waitFor
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -68,7 +69,7 @@ class SettingsDesignTest {
                 }
             }
         }
-        compose.waitUntil(5_000) { scene.session.connection.value != null }
+        compose.waitFor { scene.session.connection.value != null }
         compose.waitForIdle()
         compose.onNodeWithText("Dina's MacBook").assertExists()
     }

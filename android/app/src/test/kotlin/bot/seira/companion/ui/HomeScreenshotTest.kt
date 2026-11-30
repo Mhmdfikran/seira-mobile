@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.RosterDensity
@@ -22,6 +23,7 @@ import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.ui.home.HomeShell
 import bot.seira.companion.storage.ChatPreferences
 import bot.seira.companion.ui.theme.ThemeMode
+import bot.seira.companion.waitFor
 import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -112,7 +114,7 @@ class HomeScreenshotTest {
         )
         scene.environment.chatPreferences.setRosterDensity(density)
         scene.session.connect()
-        val deadline = System.currentTimeMillis() + 10_000
+        val deadline = System.currentTimeMillis() + TestWaits.ASYNC_MS
         while (scene.session.state.value.bots.isEmpty() && System.currentTimeMillis() < deadline) {
             Thread.sleep(50)
         }
@@ -121,7 +123,7 @@ class HomeScreenshotTest {
             mode,
             beforeCapture = {
                 // Same state in both modes: the chat list is on screen.
-                compose.waitUntil(10_000) {
+                compose.waitFor {
                     compose.onAllNodesWithTag("roster-list").fetchSemanticsNodes().isNotEmpty()
                 }
                 // The comfortable rows start under Needs attention: bring them up.

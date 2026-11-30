@@ -392,6 +392,39 @@ final class WidgetSnapshotTests: XCTestCase {
         )
     }
 
+    /// A widget pill sends only an option the card offered. A translated
+    /// label such as "Izinkan" is never one, so it cannot answer.
+    func testAWidgetPillAnswersOnlyWithTheCardsOwnOption() throws {
+        var fleet = try JSONDecoder().decode(Fleet.self, from: try fixture("updates-fleet"))
+        let index = try XCTUnwrap(fleet.bots.firstIndex { $0.id == "bot-ask-new" })
+        fleet.bots[index].messages = fleet.bots[index].messages?.map { (message: Message) -> Message in
+            guard message.card?.requestId == "req-new" else { return message }
+            var permission = message
+            permission.card?.options = ["Allow", "Deny"]
+            permission.card?.tool = "send_email"
+            permission.card?.requestType = "permission"
+            return permission
+        }
+        var state = CompanionState()
+        state.hydrate(fleet)
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let snapshot = state.widgetSnapshot(connectionID: "computer-1", detail: .full, now: now) { _ in "idle" }
+
+        for option in ["Allow", "Deny"] {
+            let card = try XCTUnwrap(
+                snapshot.answerableCard(threadId: "t-ask-new", requestId: "req-new", choice: option, isPermission: true, at: now)
+            )
+            XCTAssertNotNil(OptionCard.permissionLabel(for: option, isPermission: card.isPermission), "the pill shows \(option) translated")
+            XCTAssertEqual(card.responseBehavior(for: option), option.lowercased())
+        }
+        for label in ["Izinkan", "Tolak"] {
+            XCTAssertNil(
+                snapshot.answerableCard(threadId: "t-ask-new", requestId: "req-new", choice: label, isPermission: true, at: now),
+                "\(label) is a label, not an option"
+            )
+        }
+    }
+
     func testAnswerableCardExpiresSoAStalePillCannotAnswer() throws {
         let state = try hydrated
         let written = Date(timeIntervalSince1970: 1_700_000_000)

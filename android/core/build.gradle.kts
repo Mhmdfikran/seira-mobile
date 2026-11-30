@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
+    id("org.gradle.test-retry")
 }
 
 kotlin {
@@ -32,4 +33,17 @@ sourceSets.test {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+// On CI a failed test runs again, up to two times, so the report shows
+// whether the failure repeats. A failure on the first attempt still fails the
+// build: a retry must not hide an intermittent defect.
+tasks.withType<Test>().configureEach {
+    retry {
+        if (providers.environmentVariable("CI").orNull == "true") {
+            maxRetries.set(2)
+            maxFailures.set(10)
+        }
+        failOnPassedAfterRetry.set(true)
+    }
 }

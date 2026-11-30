@@ -1875,6 +1875,35 @@ public struct CompanionClient: Sendable {
         return (try? JSONDecoder().decode(RespondResponse.self, from: data))?.outcome
     }
 
+    /// Answer a card with the option a person tapped, from the chat, a Live
+    /// Activity or a widget.
+    ///
+    /// `option` is one of the card's own options, never its button label: a
+    /// permission's "Allow" can read "Izinkan", and the computer still gets
+    /// "allow". A question's option goes back as the answer's text.
+    /// `behavior` replaces the label rules when the card knows better, as a
+    /// settings card does.
+    @discardableResult
+    public func answer(
+        option: String,
+        isPermission: Bool,
+        threadId: String,
+        requestId: String,
+        behavior: String? = nil,
+        reviewedSha256: String? = nil
+    ) async throws -> String? {
+        let behavior = behavior ?? OptionCard.responseBehavior(for: option, isPermission: isPermission)
+        guard behavior != "answer" else {
+            return try await respond(threadId: threadId, requestId: requestId, behavior: behavior, message: option)
+        }
+        return try await respond(
+            threadId: threadId,
+            requestId: requestId,
+            behavior: behavior,
+            reviewedSha256: behavior == "allow" ? reviewedSha256 : nil
+        )
+    }
+
     /// Summarizes the older messages of a bot's thread. The computer answers 202 and works in the background.
     public func compact(botId: String, threadId: String? = nil) async throws {
         var body: [String: Any]?

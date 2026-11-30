@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.pm.ShortcutManagerCompat
 import bot.seira.companion.SeiraApp
+import bot.seira.companion.TestWaits
 import bot.seira.companion.avatar.AvatarImageStore
 import bot.seira.companion.core.CompanionJson
 import bot.seira.companion.core.Fleet
@@ -142,7 +143,7 @@ class ConversationNotificationTest {
         val sent = NotificationActionHandler(session, poster).reply(request(), "On my way")
 
         assertTrue(sent)
-        val wire = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!
+        val wire = dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!
         assertEquals("/api/bots/$BOT_ID/messages", wire.path)
         val body = CompanionJson.parseToJsonElement(wire.body.readUtf8()).jsonObject
         assertEquals("On my way", body.getValue("text").jsonPrimitive.content)
@@ -169,7 +170,7 @@ class ConversationNotificationTest {
 
         NotificationActionHandler(session, poster).handle(intent)
 
-        val body = CompanionJson.parseToJsonElement(dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8()).jsonObject
+        val body = CompanionJson.parseToJsonElement(dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!.body.readUtf8()).jsonObject
         assertEquals("Thanks", body.getValue("text").jsonPrimitive.content)
     }
 

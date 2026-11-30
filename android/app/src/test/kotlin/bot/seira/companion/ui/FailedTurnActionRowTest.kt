@@ -23,6 +23,7 @@ import bot.seira.companion.core.Message
 import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.ToolActivity
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -98,7 +99,7 @@ class FailedTurnActionRowTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(bot.id) != null }
+        compose.waitFor { scene.session.state.value.bot(bot.id) != null }
         compose.waitForIdle()
     }
 
@@ -113,7 +114,7 @@ class FailedTurnActionRowTest {
     fun noModelListHidesSwitchModelAndAsksTheOwner() {
         modelListStatus = 403
         show(overloaded)
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Ask the owner of this workspace to add another AI."))
                 .fetchSemanticsNodes().isNotEmpty()
         }

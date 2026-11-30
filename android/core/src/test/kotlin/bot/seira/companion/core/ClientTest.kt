@@ -324,6 +324,78 @@ class ClientTest {
     }
 
     @Test
+    fun aTranslatedPermissionButtonSendsTheCardsOwnAnswer() = runBlocking {
+        val card = OptionCard(
+            title = "Approval needed",
+            subtitle = "Send the reminder email",
+            options = listOf("Allow", "Deny"),
+            requestId = "request-permission",
+            tool = "send_email",
+            requestType = "permission",
+        )
+        val expected = listOf(
+            Triple("Allow", OptionCard.PermissionLabel.ALLOW, "allow"),
+            Triple("Deny", OptionCard.PermissionLabel.DENY, "deny"),
+        )
+        repeat(expected.size) { server.enqueue(json("{}")) }
+
+        for ((option, label, behavior) in expected) {
+            assertEquals(label, OptionCard.permissionLabel(option, card.isPermission))
+            client.answer(option, card.isPermission, "thread-1", "request-permission", card.responseBehavior(option))
+            val request = server.takeRequest()
+            assertEquals("/api/threads/thread-1/respond", request.path)
+            assertEquals(
+                mapOf("requestId" to "request-permission", "behavior" to behavior),
+                stringBody(request.body.readUtf8()),
+            )
+        }
+    }
+
+    @Test
+    fun aQuestionsAllowAndDenyAnswerWithTheirOwnWords() = runBlocking {
+        val card = OptionCard(
+            title = "Your bot has a question",
+            subtitle = "Which rule should the filter use?",
+            options = listOf("Allow", "Deny"),
+            requestId = "request-question",
+            requestType = "question",
+        )
+        repeat(card.options.size) { server.enqueue(json("{}")) }
+
+        for (option in card.options) {
+            assertNull(OptionCard.permissionLabel(option, card.isPermission), "$option shows as sent")
+            client.answer(option, card.isPermission, "thread-1", "request-question", card.responseBehavior(option))
+            assertEquals(
+                mapOf("requestId" to "request-question", "behavior" to "answer", "message" to option),
+                stringBody(server.takeRequest().body.readUtf8()),
+            )
+        }
+    }
+
+    @Test
+    fun anAnswerWithOnlyTheIdsSendsWhatTheChatSends() = runBlocking {
+        val hash = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+        repeat(3) { server.enqueue(json("{}")) }
+
+        client.answer("Allow", isPermission = true, threadId = "thread-1", requestId = "request-1", reviewedSha256 = hash)
+        client.answer("Deny", isPermission = true, threadId = "thread-1", requestId = "request-1", reviewedSha256 = hash)
+        client.answer("Allow", isPermission = false, threadId = "thread-1", requestId = "request-2")
+
+        assertEquals(
+            mapOf("requestId" to "request-1", "behavior" to "allow", "reviewedSha256" to hash),
+            stringBody(server.takeRequest().body.readUtf8()),
+        )
+        assertEquals(
+            mapOf("requestId" to "request-1", "behavior" to "deny"),
+            stringBody(server.takeRequest().body.readUtf8()),
+        )
+        assertEquals(
+            mapOf("requestId" to "request-2", "behavior" to "answer", "message" to "Allow"),
+            stringBody(server.takeRequest().body.readUtf8()),
+        )
+    }
+
+    @Test
     fun anAnswerReportsWhatTheHarnessDidWithIt() = runBlocking {
         server.enqueue(json("""{"ok":true,"outcome":"answered"}"""))
         server.enqueue(json("""{"ok":true,"outcome":"unavailable"}"""))

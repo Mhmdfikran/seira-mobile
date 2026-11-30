@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import bot.seira.companion.TestWaits
 import bot.seira.companion.audio.LiveCallApi
 import bot.seira.companion.audio.LiveCallLink
 import bot.seira.companion.audio.LiveCallManager
@@ -37,6 +38,7 @@ import bot.seira.companion.core.LiveCallStatus
 import bot.seira.companion.core.Message
 import bot.seira.companion.core.MessageImageAttachment
 import bot.seira.companion.core.StreamFrame
+import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -130,13 +132,13 @@ class VoiceNoteWiringTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(5_000) { wiring.session.state.value.bot(fixture.id) != null }
+        compose.waitFor { wiring.session.state.value.bot(fixture.id) != null }
 
         val playNode = compose.onNodeWithContentDescription("Play voice note")
         playNode.assertIsDisplayed()
         // The scrub bar stays dead until playback supplies a real length.
         compose.onNodeWithContentDescription("Seek voice note").assertIsNotEnabled()
-        compose.waitUntil(10_000) {
+        compose.waitFor {
             // The label flips to "Pause" the moment playback starts, so the
             // node must be re-resolved on every poll or the handle goes stale.
             // The queries run on every poll: they re-resolve the flipped
@@ -167,7 +169,7 @@ class VoiceNoteWiringTest {
         // The wire said 4200ms; the engine measured 4000ms, which wins once known.
         compose.onNodeWithText("0:00 / 0:04").assertIsDisplayed()
 
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             if (compose.onAllNodesWithContentDescription("Pause voice note").fetchSemanticsNodes().isNotEmpty()) {
                 compose.onNodeWithContentDescription("Pause voice note").performClick()
             }
@@ -176,7 +178,7 @@ class VoiceNoteWiringTest {
         compose.onNodeWithContentDescription("Play voice note").assertIsDisplayed()
 
         // Resume replays the bubble's own bytes; the file route is hit exactly once.
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             // Same discipline as the first-play poll: query every poll for
             // the frame sync, click only while the row still wants it, and
             // recover a parked retry row the same way.
@@ -255,11 +257,11 @@ class VoiceNoteWiringTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(5_000) { wiring.session.state.value.bot(fixture.id) != null }
+        compose.waitFor { wiring.session.state.value.bot(fixture.id) != null }
 
         // Play only the first bubble; the guard keeps the poll from ever
         // starting the second one once the first label flips to Pause.
-        compose.waitUntil(10_000) {
+        compose.waitFor {
             // Query every poll so the download coroutine gets its frame sync;
             // click only while no fetch has been recorded so a late poll can
             // never start the sibling row. The first bubble's Retry control
@@ -284,7 +286,7 @@ class VoiceNoteWiringTest {
 
         // A late decode failure parks only the clip that actually failed.
         compose.runOnIdle { engine?.onError?.invoke() }
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             compose.onAllNodesWithText("Voice note unavailable").fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(1, requests.size)
@@ -333,13 +335,13 @@ class VoiceNoteWiringTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(5_000) { wiring.session.state.value.bot(fixture.id) != null }
+        compose.waitFor { wiring.session.state.value.bot(fixture.id) != null }
         compose.onNodeWithContentDescription("Play voice note").assertIsEnabled()
         compose.onAllNodesWithText(LiveCallRules.VOICE_NOTE_DURING_CALL).assertCountEquals(0)
 
         val liveCalls = wiring.environment.liveCalls
         compose.runOnIdle { liveCalls.start(fixture.id, fixture.threadId, fixture.name, MicrophoneAccess { it(true) }) }
-        compose.waitUntil(5_000) { compose.runOnIdle { liveCalls.state.value.holdsMedia } }
+        compose.waitFor { compose.runOnIdle { liveCalls.state.value.holdsMedia } }
         compose.onNodeWithContentDescription("Play voice note").assertIsNotEnabled()
         compose.onNodeWithText(LiveCallRules.VOICE_NOTE_DURING_CALL).assertIsDisplayed()
 
@@ -350,7 +352,7 @@ class VoiceNoteWiringTest {
         assertNull(player.playback.value)
 
         compose.runOnIdle { liveCalls.hangUp() }
-        compose.waitUntil(5_000) { compose.runOnIdle { !liveCalls.state.value.holdsMedia } }
+        compose.waitFor { compose.runOnIdle { !liveCalls.state.value.holdsMedia } }
         compose.onNodeWithContentDescription("Play voice note").assertIsEnabled()
         compose.onAllNodesWithText(LiveCallRules.VOICE_NOTE_DURING_CALL).assertCountEquals(0)
     }
@@ -369,7 +371,7 @@ class VoiceNoteWiringTest {
                 if (request.path?.endsWith("/file") != true) return MockResponse().setResponseCode(404)
                 requests.add(request)
                 // Slow network: the clip arrives only once the call has begun.
-                release.await(10, TimeUnit.SECONDS)
+                release.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)
                 return MockResponse().setHeader("Content-Type", "audio/mpeg").setBody(Buffer().write(ByteArray(64)))
             }
         }
@@ -404,10 +406,10 @@ class VoiceNoteWiringTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(5_000) { wiring.session.state.value.bot(fixture.id) != null }
+        compose.waitFor { wiring.session.state.value.bot(fixture.id) != null }
 
         // Tapped before the call: the clip starts to download.
-        compose.waitUntil(10_000) {
+        compose.waitFor {
             if (requests.isEmpty() && compose.onAllNodesWithContentDescription("Play voice note").fetchSemanticsNodes().isNotEmpty()) {
                 compose.onAllNodesWithContentDescription("Play voice note")[0].performClick()
             }
@@ -416,11 +418,11 @@ class VoiceNoteWiringTest {
 
         // The call takes the audio while the clip is still on its way.
         compose.runOnIdle { liveCalls.start(fixture.id, fixture.threadId, fixture.name, MicrophoneAccess { it(true) }) }
-        compose.waitUntil(5_000) { compose.runOnIdle { liveCalls.state.value.holdsMedia } }
+        compose.waitFor { compose.runOnIdle { liveCalls.state.value.holdsMedia } }
         release.countDown()
 
         // The clip lands: the player refuses it; nothing plays and nothing failed.
-        compose.waitUntil(10_000) {
+        compose.waitFor {
             // Queried on every poll: that drives the frame sync the download's
             // coroutine resumes on (see the first test).
             val failed = compose.onAllNodesWithText("Voice note unavailable").fetchSemanticsNodes().isNotEmpty()
@@ -435,8 +437,8 @@ class VoiceNoteWiringTest {
 
         // Once the call is over the clip plays, without a second fetch.
         compose.runOnIdle { liveCalls.hangUp() }
-        compose.waitUntil(5_000) { compose.runOnIdle { !liveCalls.state.value.holdsMedia } }
-        compose.waitUntil(5_000) {
+        compose.waitFor { compose.runOnIdle { !liveCalls.state.value.holdsMedia } }
+        compose.waitFor {
             if (player.playback.value?.playing != true && compose.onAllNodesWithContentDescription("Play voice note").fetchSemanticsNodes().isNotEmpty()) {
                 compose.onAllNodesWithContentDescription("Play voice note")[0].performClick()
             }

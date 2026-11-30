@@ -169,6 +169,55 @@
      }
     }
    ]
+  },
+  {
+   "id": "preview-fern",
+   "threadId": "preview-thread-fern",
+   "name": "Fern",
+   "title": "Mail filter",
+   "description": "Preview bot.",
+   "notifications": true,
+   "color": "green",
+   "unread": false,
+   "modelSelection": {
+    "instanceId": "preview",
+    "model": "preview"
+   },
+   "createdAt": 1788800000000,
+   "activeLeafId": "fern-q",
+   "tasks": [
+    {
+     "threadId": "preview-thread-fern",
+     "title": "Mail filter",
+     "createdAt": 1788800000000
+    }
+   ],
+   "messages": [
+    {
+     "id": "fern-user",
+     "role": "user",
+     "kind": "text",
+     "at": 1788990000000,
+     "text": "Set up a filter for newsletters."
+    },
+    {
+     "id": "fern-q",
+     "role": "bot",
+     "kind": "options",
+     "at": 1788990060000,
+     "parentId": "fern-user",
+     "card": {
+      "title": "Your bot has a question",
+      "subtitle": "Should the filter allow or deny newsletters?",
+      "options": [
+       "Allow",
+       "Deny"
+      ],
+      "requestId": "preview-question-filter",
+      "requestType": "question"
+     }
+    }
+   ]
   }
  ],
  "groups": []

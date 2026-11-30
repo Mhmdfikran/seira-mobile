@@ -3,6 +3,7 @@ package bot.seira.companion.widgetaction
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Fleet
 import bot.seira.companion.core.GlanceBudget
 import bot.seira.companion.core.OptionCard
@@ -78,7 +79,7 @@ class WidgetActionsTest {
 
         assertTrue(actions.answer(request(GlanceActions.Choice.DENY), WIDE, TALL))
 
-        assertEquals("deny", behaviorOf(dispatcher.answers.poll(5, TimeUnit.SECONDS)!!.body.readUtf8()))
+        assertEquals("deny", behaviorOf(dispatcher.answers.poll(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)!!.body.readUtf8()))
         assertEquals(1, refreshes)
         assertNull(feedback.state(WidgetFeedback.ask(REQUEST_ID)))
     }
@@ -91,7 +92,7 @@ class WidgetActionsTest {
 
         assertTrue(actions.answer(request(GlanceActions.Choice.ALLOW), WIDE, TALL))
 
-        val body = dispatcher.answers.poll(5, TimeUnit.SECONDS)!!.body.readUtf8()
+        val body = dispatcher.answers.poll(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)!!.body.readUtf8()
         assertEquals("allow", behaviorOf(body))
         assertFalse(body.contains("always", ignoreCase = true))
     }
@@ -116,7 +117,7 @@ class WidgetActionsTest {
 
         assertTrue(actions.answer(request(GlanceActions.Choice.ANSWER, "main"), WIDE, TALL))
 
-        val body = dispatcher.answers.poll(5, TimeUnit.SECONDS)!!.body.readUtf8()
+        val body = dispatcher.answers.poll(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)!!.body.readUtf8()
         assertEquals("main", Json.parseToJsonElement(body).jsonObject["message"]!!.jsonPrimitive.content)
     }
 
@@ -151,7 +152,7 @@ class WidgetActionsTest {
 
         assertTrue(actions.sendPrompt(prompt))
 
-        val sent = dispatcher.answers.poll(5, TimeUnit.SECONDS)!!
+        val sent = dispatcher.answers.poll(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)!!
         assertEquals("POST", sent.method)
         assertTrue(sent.path!!.contains(BOT_ID))
         assertTrue(sent.body.readUtf8().contains("Fix the build"))
@@ -168,7 +169,7 @@ class WidgetActionsTest {
 
         assertTrue(actions.sendPrompt(WidgetSnapshot.Prompt(long, BOT_ID, "Scout")))
 
-        val sent = dispatcher.answers.poll(5, TimeUnit.SECONDS)!!
+        val sent = dispatcher.answers.poll(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)!!
         assertTrue(sent.body.readUtf8().contains(long))
     }
 

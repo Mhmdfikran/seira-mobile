@@ -125,7 +125,9 @@
               "Allow",
               "Deny"
             ],
-            "requestId": "listing-request"
+            "requestId": "listing-request",
+            "requestType": "permission",
+            "tool": "send_email"
           }
         }
       ],

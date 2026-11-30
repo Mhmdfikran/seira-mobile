@@ -219,7 +219,7 @@ class WorkspaceSwitchSessionTest {
     fun aDifferentServerAtTheSameAddressStillStopsTheStreamAndGetsNoBearer() = runBlocking<Unit> {
         Fixture(shown = NEW, proof = { _, sw -> proofFor(sw) }).use { f ->
             f.session.connect()
-            withTimeout(5_000) { f.session.status.first { it == Session.Status.Unauthorized } }
+            withTimeout(TestWaits.ASYNC_MS) { f.session.status.first { it == Session.Status.Unauthorized } }
             assertEquals(0, f.streamStarts)
             assertFailsWith<APIError.Status> { f.session.switchWorkspace("trading") }
             assertEquals(OLD, f.store.saved?.serverEnvironmentId)
@@ -303,7 +303,7 @@ class WorkspaceSwitchSessionTest {
         }
 
         suspend fun awaitStreamStarts(count: Int) {
-            withTimeout(5_000) { while (streamStarts < count) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { while (streamStarts < count) delay(10) }
         }
 
         fun assertBearerOnlyWhereIdentityIs(vararg allowed: String) {

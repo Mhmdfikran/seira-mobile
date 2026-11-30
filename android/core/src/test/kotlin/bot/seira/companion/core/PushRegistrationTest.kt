@@ -112,12 +112,12 @@ class PushRegistrationTest {
     }
 
     private fun Session.awaitLive(id: String) = runBlocking {
-        withTimeout(10_000) { status.first { it is Session.Status.Live && connection.value?.id == id } }
+        withTimeout(TestWaits.ASYNC_MS) { status.first { it is Session.Status.Live && connection.value?.id == id } }
     }
 
-    private fun next(): Seen = assertNotNull(seen.poll(10, TimeUnit.SECONDS), "no push request arrived")
+    private fun next(): Seen = assertNotNull(seen.poll(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS), "no push request arrived")
 
-    private fun assertQuiet() = assertNull(seen.poll(400, TimeUnit.MILLISECONDS), "an unexpected push request arrived")
+    private fun assertQuiet() = assertNull(seen.poll(TestWaits.QUIET_MS, TimeUnit.MILLISECONDS), "an unexpected push request arrived")
 
     private fun bodyOf(request: RecordedRequest): JsonObject =
         Json.parseToJsonElement(request.body.readUtf8()).jsonObject
@@ -232,7 +232,7 @@ class PushRegistrationTest {
         assertEquals("air", delete.computer)
         assertEquals("Bearer air-token", delete.request.getHeader("Authorization"))
         assertTrue(delete.credentialKept, "the credential must still be stored when DELETE arrives")
-        withTimeout(10_000) { session.connections.first { list -> list.none { it.id == "air" } } }
+        withTimeout(TestWaits.ASYNC_MS) { session.connections.first { list -> list.none { it.id == "air" } } }
         assertNull(tokens["air"])
     }
 
@@ -249,7 +249,7 @@ class PushRegistrationTest {
         assertEquals("pro", delete.computer)
         assertEquals("DELETE", delete.request.method)
         assertEquals("Bearer pro-token", delete.request.getHeader("Authorization"))
-        withTimeout(10_000) { session.connections.first { list -> list.none { it.id == "pro" } } }
+        withTimeout(TestWaits.ASYNC_MS) { session.connections.first { list -> list.none { it.id == "pro" } } }
         assertNull(store.accepted("pro"))
     }
 
@@ -263,7 +263,7 @@ class PushRegistrationTest {
         proServer.shutdown()
 
         session.forgetConnection("pro")
-        withTimeout(15_000) { session.connections.first { list -> list.none { it.id == "pro" } } }
+        withTimeout(TestWaits.ASYNC_MS) { session.connections.first { list -> list.none { it.id == "pro" } } }
         assertNull(tokens["pro"])
     }
 
@@ -278,7 +278,7 @@ class PushRegistrationTest {
 
         session.forgetConnection("pro")
         assertEquals("DELETE", next().request.method)
-        withTimeout(15_000) { session.connections.first { list -> list.none { it.id == "pro" } } }
+        withTimeout(TestWaits.ASYNC_MS) { session.connections.first { list -> list.none { it.id == "pro" } } }
         assertNull(tokens["pro"])
     }
 
@@ -288,7 +288,7 @@ class PushRegistrationTest {
         session.awaitRestored()
 
         session.forgetConnection("pro")
-        withTimeout(10_000) { session.connections.first { list -> list.none { it.id == "pro" } } }
+        withTimeout(TestWaits.ASYNC_MS) { session.connections.first { list -> list.none { it.id == "pro" } } }
         assertQuiet()
     }
 

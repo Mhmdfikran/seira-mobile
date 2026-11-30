@@ -2,18 +2,21 @@ package bot.seira.companion.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import bot.seira.companion.core.Connection
+import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.StandardTestDispatcher
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -24,12 +27,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Compose UI test 1.9.4 resumes effects on an unconfined dispatcher. The
+ * screen's effects would then resume on the HTTP client's thread, and a state
+ * write there can leave the screen's derived state stale. A
+ * [StandardTestDispatcher] resumes them on the main thread, as the app does.
+ */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ConnectedAppsLazyListTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createAndroidComposeRule<ComponentActivity>(effectContext = StandardTestDispatcher())
 
     private lateinit var server: MockWebServer
     private val hits = ConcurrentHashMap<String, AtomicInteger>()
@@ -80,7 +90,7 @@ class ConnectedAppsLazyListTest {
                 }
             }
         }
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             compose.onAllNodesWithTag(CONNECTOR_CARD_TAG).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()

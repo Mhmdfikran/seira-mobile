@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Profile
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -77,7 +78,7 @@ class SettingsVoiceHelpTest {
     fun `the voice row opens the live call settings`() {
         mount(mac)
         compose.onNodeWithText("Voice").performScrollTo().performClick()
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             compose.onAllNodesWithText("Live call settings").fetchSemanticsNodes().isNotEmpty()
         }
     }

@@ -292,4 +292,29 @@ final class ApprovalCardTests: XCTestCase {
         }
         XCTAssertEqual(transcriptRows(messages, detail: .full).map(\.id), ["sent", "denied", "waiting", "proposal"])
     }
+
+    /// Only a permission card's "Allow" and "Deny" get a translated label.
+    /// A question's options are the bot's own words, even when they read "Allow".
+    func testOnlyAPermissionCardsAllowAndDenyGetATranslatedLabel() {
+        XCTAssertEqual(OptionCard.permissionLabel(for: "Allow", isPermission: true), .allow)
+        XCTAssertEqual(OptionCard.permissionLabel(for: " deny ", isPermission: true), .deny)
+        XCTAssertNil(OptionCard.permissionLabel(for: "Allow once", isPermission: true))
+        XCTAssertNil(OptionCard.permissionLabel(for: "Approve", isPermission: true))
+        XCTAssertNil(OptionCard.permissionLabel(for: "Allow", isPermission: false))
+        XCTAssertNil(OptionCard.permissionLabel(for: "Deny", isPermission: false))
+        XCTAssertNil(OptionCard.permissionLabel(for: "Use a different address", isPermission: false))
+    }
+
+    /// The answer is the option as the computer sent it. A translated label
+    /// sent back would refuse the request or change the bot's answer.
+    func testTheAnswerIsTheOptionNotItsTranslatedLabel() {
+        var permission = OptionCard(title: "Approval needed", subtitle: "git push origin main", options: ["Allow", "Deny"])
+        permission.tool = "Bash"
+        XCTAssertEqual(permission.responseBehavior(for: "Allow"), "allow")
+        XCTAssertEqual(permission.responseBehavior(for: "Deny"), "deny")
+        XCTAssertEqual(permission.responseBehavior(for: "Izinkan"), "deny")
+        XCTAssertEqual(OptionCard.responseBehavior(for: "Allow", isPermission: true), "allow")
+        XCTAssertEqual(OptionCard.responseBehavior(for: "Izinkan", isPermission: true), "deny")
+        XCTAssertEqual(OptionCard.responseBehavior(for: "Allow", isPermission: false), "answer")
+    }
 }

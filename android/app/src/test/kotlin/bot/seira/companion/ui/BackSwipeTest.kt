@@ -38,6 +38,7 @@ import bot.seira.companion.core.Frame
 import bot.seira.companion.core.Message
 import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.core.target
+import bot.seira.companion.waitFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -240,7 +241,7 @@ class BackSwipeTest {
 
         dragRight()
 
-        compose.waitUntil(5_000) { navigator.current == Destination.Roster }
+        compose.waitFor { navigator.current == Destination.Roster }
         compose.onNodeWithText("Fixture Home").assertIsDisplayed()
         assertNull(scene.environment.chatDrafts.get("thread-swipe"))
     }
@@ -288,7 +289,7 @@ class BackSwipeTest {
         assertEquals(Destination.Chat(chat), navigator.current)
 
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitUntil(5_000) { navigator.current == Destination.Roster }
+        compose.waitFor { navigator.current == Destination.Roster }
         compose.onNodeWithText("Fixture Home").assertIsDisplayed()
     }
 
@@ -328,7 +329,7 @@ class BackSwipeTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(bot.id) != null }
+        compose.waitFor { scene.session.state.value.bot(bot.id) != null }
         compose.waitForIdle()
     }
 }

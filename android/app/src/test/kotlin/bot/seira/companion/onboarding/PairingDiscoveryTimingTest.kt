@@ -15,6 +15,7 @@ import bot.seira.companion.ui.CompanionTheme
 import bot.seira.companion.ui.LocalCompanion
 import bot.seira.companion.ui.PairingScreen
 import bot.seira.companion.ui.PermissionPreferences
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlinx.coroutines.CompletableDeferred
@@ -181,7 +182,7 @@ class PairingDiscoveryTimingTest {
     }
 
     private fun awaitConfirmation() {
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             compose.onAllNodesWithText("Pair with this computer").fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
@@ -215,7 +216,7 @@ class PairingDiscoveryTimingTest {
         scene.session.receivePairingURL(
             "seira://pair?address=127.0.0.1:8810&code=123456",
         )
-        compose.waitUntil(5_000) { scene.session.pairingInvite.value != null }
+        compose.waitFor { scene.session.pairingInvite.value != null }
         compose.waitForIdle()
         // The link carried the credential, so the step is a confirmation of the
         // computer rather than a code to type.

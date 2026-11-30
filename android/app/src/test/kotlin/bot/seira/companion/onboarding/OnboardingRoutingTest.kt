@@ -19,6 +19,7 @@ import bot.seira.companion.ui.notificationAuthorization
 import bot.seira.companion.ui.onboardingPairingState
 import bot.seira.companion.ui.OnboardingCopy
 import bot.seira.companion.ui.PermissionPreferences
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -61,7 +62,7 @@ class OnboardingRoutingTest {
                 CompanionRoot(pendingNotification = null, onPendingTargetConsumed = {})
             }
         }
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             scene.session.restoreState.value !is Session.RestoreState.Pending
         }
         compose.waitForIdle()
@@ -253,7 +254,7 @@ class OnboardingRoutingTest {
         compose.onNodeWithTag("roster-list").assertIsDisplayed()
 
         scene.session.signOut()
-        compose.waitUntil(5_000) { scene.session.connection.value == null }
+        compose.waitFor { scene.session.connection.value == null }
         compose.waitForIdle()
 
         compose.onNodeWithText(OnboardingCopy.UNPAIRED_HOME_TITLE).assertIsDisplayed()
@@ -283,10 +284,10 @@ class OnboardingRoutingTest {
         scene.session.receivePairingURL(
             "seira://pair?address=127.0.0.1:8810&code=123456",
         )
-        compose.waitUntil(5_000) { scene.session.pairingInvite.value != null }
+        compose.waitFor { scene.session.pairingInvite.value != null }
         compose.waitForIdle()
         compose.onNodeWithText("Pair with this computer").performScrollTo().performClick()
-        compose.waitUntil(5_000) { scene.session.connection.value != null }
+        compose.waitFor { scene.session.connection.value != null }
         compose.waitForIdle()
 
         // Nobody set the marker here: the pairing commit did.
@@ -302,7 +303,7 @@ class OnboardingRoutingTest {
         compose.onNodeWithTag("roster-list").assertIsDisplayed()
 
         scene.session.signOut()
-        compose.waitUntil(5_000) { scene.session.connection.value == null }
+        compose.waitFor { scene.session.connection.value == null }
         compose.waitForIdle()
 
         compose.onNodeWithText(OnboardingCopy.UNPAIRED_HOME_TITLE).assertIsDisplayed()
@@ -409,7 +410,7 @@ class OnboardingRoutingTest {
         )
         mount(scene)
         scene.session.connect()
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             scene.session.status.value is Session.Status.Unauthorized
         }
         compose.waitForIdle()
@@ -443,7 +444,7 @@ class OnboardingRoutingTest {
         )
         mount(scene)
         scene.session.connect()
-        compose.waitUntil(5_000) {
+        compose.waitFor {
             scene.session.status.value is Session.Status.Unauthorized
         }
         scene.session.receivePairingURL(
@@ -453,7 +454,7 @@ class OnboardingRoutingTest {
         compose.onNodeWithText("This phone was unpaired").assertIsDisplayed()
 
         compose.onNodeWithText("Pair again").performClick()
-        compose.waitUntil(5_000) { scene.session.connection.value == null }
+        compose.waitFor { scene.session.connection.value == null }
         compose.waitForIdle()
 
         compose.onNodeWithText("Pair with this computer").performScrollTo().assertIsDisplayed()

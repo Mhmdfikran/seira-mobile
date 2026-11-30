@@ -3,6 +3,7 @@ package bot.seira.companion.glance
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Fleet
 import bot.seira.companion.core.Session
 import bot.seira.companion.core.GlanceBudget
@@ -61,7 +62,7 @@ class GlanceActionsTest {
 
         assertTrue(handler.handle(request(GlanceActions.Choice.ALLOW)))
 
-        val body = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8()
+        val body = dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!.body.readUtf8()
         assertEquals("allow", behaviorOf(body))
         assertFalse(body.contains("always", ignoreCase = true))
     }
@@ -73,7 +74,7 @@ class GlanceActionsTest {
 
         assertTrue(handler.handle(request(GlanceActions.Choice.DENY)))
 
-        assertEquals("deny", behaviorOf(dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8()))
+        assertEquals("deny", behaviorOf(dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!.body.readUtf8()))
     }
 
     @Test
@@ -128,7 +129,7 @@ class GlanceActionsTest {
 
         assertTrue(handler.handle(request(GlanceActions.Choice.ANSWER, option = "main")))
 
-        val body = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8()
+        val body = dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!.body.readUtf8()
         assertEquals("answer", behaviorOf(body))
         assertEquals("main", kotlinx.serialization.json.Json.parseToJsonElement(body).jsonObject["message"]!!.jsonPrimitive.content)
     }
@@ -156,7 +157,7 @@ class GlanceActionsTest {
 
         assertTrue(handler.handle(request(GlanceActions.Choice.REPLY), replyText = "  use the release branch  "))
 
-        val body = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!.body.readUtf8()
+        val body = dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!.body.readUtf8()
         assertEquals("use the release branch", kotlinx.serialization.json.Json.parseToJsonElement(body).jsonObject["message"]!!.jsonPrimitive.content)
     }
 
@@ -199,7 +200,7 @@ class GlanceActionsTest {
 
         assertTrue(handler.handle(GlanceActions.Request(GlanceActions.Choice.STOP, BOT_ID, THREAD_ID)))
 
-        val sent = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!
+        val sent = dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!
         assertEquals("POST /api/bots/$BOT_ID/interrupt", "${sent.method} ${sent.path}")
     }
 
@@ -233,7 +234,7 @@ class GlanceActionsTest {
 
         assertTrue(handler.handle(GlanceActions.Request(GlanceActions.Choice.RETRY, BOT_ID, THREAD_ID)))
 
-        val sent = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!
+        val sent = dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!
         assertTrue(sent.body.readUtf8().contains("Fix it"))
     }
 

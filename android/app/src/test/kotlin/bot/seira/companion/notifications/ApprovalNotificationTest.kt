@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
+import bot.seira.companion.TestWaits
 import bot.seira.companion.avatar.AvatarImageStore
 import bot.seira.companion.core.CompanionJson
 import bot.seira.companion.core.CompanionState
@@ -136,7 +137,7 @@ class ApprovalNotificationTest {
         val approved = NotificationActionHandler(session, poster).approve(request())
 
         assertTrue(approved)
-        val sent = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!
+        val sent = dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!
         assertEquals("/api/threads/$THREAD_ID/respond", sent.path)
         assertEquals(
             mapOf("requestId" to REQUEST_ID, "behavior" to "allow"),
@@ -157,7 +158,7 @@ class ApprovalNotificationTest {
         NotificationActionHandler(session, poster)
             .handle(NotificationActions.approveIntent(context, request()))
 
-        assertEquals("/api/threads/$THREAD_ID/respond", dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!.path)
+        assertEquals("/api/threads/$THREAD_ID/respond", dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!.path)
     }
 
     @Test
@@ -226,7 +227,7 @@ class ApprovalNotificationTest {
         val approved = NotificationActionHandler(session, poster).approve(approveRequestOf(posted(approvalFrame(), 1)))
 
         assertTrue(approved)
-        val sent = dispatcher.answers.poll(5, java.util.concurrent.TimeUnit.SECONDS)!!
+        val sent = dispatcher.answers.poll(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)!!
         assertEquals("/api/threads/$THREAD_ID/respond", sent.path)
         assertEquals(
             mapOf("requestId" to "r2", "behavior" to "allow"),

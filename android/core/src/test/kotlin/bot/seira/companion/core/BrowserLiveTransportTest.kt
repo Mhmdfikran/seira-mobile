@@ -70,7 +70,7 @@ class BrowserLiveTransportTest {
             server.start()
             val live = assertNotNull(CompanionClient(Connection(name = "Synthetic computer", host = "127.0.0.1", port = server.port), "fixture").browserLive())
             val action = launch(Dispatchers.IO) { live.action("fixture", "viewer", buildJsonObject { put("type", "take") }) }
-            assertNotNull(server.takeRequest(2, TimeUnit.SECONDS))
+            assertNotNull(server.takeRequest(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
             val started = System.nanoTime()
             action.cancelAndJoin()
             assertTrue(System.nanoTime() - started < TimeUnit.SECONDS.toNanos(1))
@@ -86,7 +86,7 @@ class BrowserLiveTransportTest {
             val live = assertNotNull(CompanionClient(connection, "fixture-secret").browserLive())
             val refused = runCatching { live.action("fixture", "viewer", buildJsonObject { put("type", "take") }) }.exceptionOrNull()
             assertEquals(401, assertIs<APIError.Status>(refused).code)
-            val probe = assertNotNull(server.takeRequest(2, TimeUnit.SECONDS))
+            val probe = assertNotNull(server.takeRequest(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
             assertEquals("/.well-known/openmausbot/environment", probe.path)
             assertEquals(null, probe.getHeader("Authorization"))
             assertEquals(1, server.requestCount)

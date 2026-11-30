@@ -2,7 +2,15 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%lld active" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld aktif"
+          }
+        }
+      }
     },
     "%lld files changed" : {
       "extractionState" : "manual",
@@ -23,6 +31,12 @@
                 }
               }
             }
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld file berubah"
           }
         },
         "pt-BR" : {
@@ -58,17 +72,76 @@
       }
     },
     "%lld need you" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld perlu kamu"
+          }
+        }
+      }
     },
     "%lld working" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bekerja"
+          }
+        }
+      }
     },
     "All quiet" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semua tenang"
+          }
+        }
+      }
+    },
+    "Allow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許"
+          }
+        }
+      }
     },
     "Allow once" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan sekali"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -92,6 +165,12 @@
     "Allow?" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan?"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -115,6 +194,12 @@
     "Answer" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jawab"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -136,14 +221,36 @@
       }
     },
     "Answered" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijawab"
+          }
+        }
+      }
     },
     "As of %@" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per %@"
+          }
+        }
+      }
     },
     "Asks" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bertanya"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -165,20 +272,58 @@
       }
     },
     "Bot" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot"
+          }
+        }
+      }
     },
     "Bots waiting on your answer, replyable right from the home screen." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot yang menunggu jawabanmu, bisa dibalas langsung dari Layar Utama."
+          }
+        }
+      }
     },
     "Chat" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        }
+      }
     },
     "Choose the chat this widget watches." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih chat yang dipantau widget ini."
+          }
+        }
+      }
     },
     "Could not send. Open the chat to answer." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak terkirim. Buka chat untuk menjawab."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -202,6 +347,12 @@
     "Crew" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kru"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -225,6 +376,12 @@
     "Daily" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harian"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -248,6 +405,12 @@
     "Deny" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tolak"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -271,6 +434,12 @@
     "Editing a file" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengedit file"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -294,6 +463,12 @@
     "Every %lld h" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiap %lld j"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -317,6 +492,12 @@
     "Every %lld min" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiap %lld mnt"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -338,11 +519,25 @@
       }
     },
     "Everything the Updates pill shows, with the chats that need you first." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semua yang ditampilkan pil Pembaruan, dengan chat yang perlu kamu di atas."
+          }
+        }
+      }
     },
     "Failed" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -366,6 +561,12 @@
     "Finished" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selesai"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -389,6 +590,12 @@
     "Has a question" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punya pertanyaan"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -410,11 +617,25 @@
       }
     },
     "Needs You" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perlu Kamu"
+          }
+        }
+      }
     },
     "Needs you" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perlu kamu"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -438,6 +659,12 @@
     "New task" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tugas baru"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -461,6 +688,12 @@
     "Next task" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tugas berikutnya"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484,6 +717,12 @@
     "No routines scheduled" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada rutinitas terjadwal"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -505,11 +744,25 @@
       }
     },
     "Nothing working" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada yang bekerja"
+          }
+        }
+      }
     },
     "Once" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekali"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -531,20 +784,58 @@
       }
     },
     "One chat's status at a glance — pick which one on the widget's settings." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status satu chat sekilas — pilih chat-nya di pengaturan widget."
+          }
+        }
+      }
     },
     "Open Seira first" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Seira dulu"
+          }
+        }
+      }
     },
     "Open Seira to answer" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Seira untuk menjawab"
+          }
+        }
+      }
     },
     "Open Seira to pair" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Seira untuk memasangkan"
+          }
+        }
+      }
     },
     "Open Seira to see the latest." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Seira untuk melihat yang terbaru."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -568,6 +859,12 @@
     "Open chat" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka chat"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -591,6 +888,12 @@
     "Quick task" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tugas cepat"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -614,6 +917,12 @@
     "Read reply" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baca balasan"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -637,6 +946,12 @@
     "Reading a file" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca file"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -660,6 +975,12 @@
     "Reading a page" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca halaman"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -683,6 +1004,12 @@
     "Request" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -706,6 +1033,12 @@
     "Routine" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rutinitas"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -729,6 +1062,12 @@
     "Routines" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rutinitas"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -752,6 +1091,12 @@
     "Routines left today" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rutinitas tersisa hari ini"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -775,6 +1120,12 @@
     "Run now" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalankan sekarang"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -798,6 +1149,12 @@
     "Run routine now" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalankan rutinitas sekarang"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -821,6 +1178,12 @@
     "Running a command" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menjalankan perintah"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -844,6 +1207,12 @@
     "Scheduled" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terjadwal"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -867,6 +1236,12 @@
     "Searching files" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mencari file"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -890,6 +1265,12 @@
     "Searching the web" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mencari di web"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -913,6 +1294,12 @@
     "Send task" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirim tugas"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -936,6 +1323,12 @@
     "Sent" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terkirim"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -959,6 +1352,12 @@
     "Something must be set up before this can run. Open the chat to see what." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ada yang harus disiapkan sebelum ini bisa jalan. Buka chat untuk melihatnya."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -982,6 +1381,12 @@
     "Start a task, or send one of your last prompts again." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulai tugas, atau kirim ulang salah satu perintah terakhirmu."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1005,6 +1410,12 @@
     "Started" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimulai"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1028,6 +1439,12 @@
     "Step %lld of %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langkah %lld dari %lld"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1051,6 +1468,12 @@
     "Stop" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berhenti"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1074,6 +1497,12 @@
     "Talk to Seira" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bicara dengan Seira"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1097,6 +1526,12 @@
     "Text" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teks"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1118,11 +1553,25 @@
       }
     },
     "The bots working right now and how long each has been at it — even when the app is closed." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot yang sedang bekerja dan sudah berapa lama — bahkan saat aplikasi ditutup."
+          }
+        }
+      }
     },
     "The next routine, how long until it runs, and a button to run it now." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rutinitas berikutnya, berapa lama lagi berjalan, dan tombol untuk menjalankannya sekarang."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1146,6 +1595,12 @@
     "The task stopped before it finished." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tugas berhenti sebelum selesai."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1167,11 +1622,25 @@
       }
     },
     "This request has changed. Open the chat to review it." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan ini berubah. Buka chat untuk memeriksanya."
+          }
+        }
+      }
     },
     "Thread" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utas"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1193,11 +1662,25 @@
       }
     },
     "To review" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perlu ditinjau"
+          }
+        }
+      }
     },
     "Today" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hari ini"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1221,6 +1704,12 @@
     "Try again" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba lagi"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1242,14 +1731,36 @@
       }
     },
     "Unlock iPhone, then answer again." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka kunci iPhone, lalu jawab lagi."
+          }
+        }
+      }
     },
     "Updates" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembaruan"
+          }
+        }
+      }
     },
     "Using a tool" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memakai alat"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1273,6 +1784,12 @@
     "Waiting for you" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menunggu kamu"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1296,6 +1813,12 @@
     "What is working, what waits for you and which routines run next." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apa yang bekerja, apa yang menunggu kamu, dan rutinitas mana yang berjalan berikutnya."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1319,6 +1842,12 @@
     "Working" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekerja"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1342,6 +1871,12 @@
     "Writing a file" : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menulis file"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1365,6 +1900,12 @@
     "You reached your usage limit." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu mencapai batas penggunaan."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1388,6 +1929,12 @@
     "You reached your usage limit. It resets at %@." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu mencapai batas penggunaan. Direset pada %@."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1411,6 +1958,12 @@
     "Your bots at a glance: who needs you, who is working and who has finished." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botmu sekilas: siapa yang perlu kamu, siapa yang bekerja, dan siapa yang selesai."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1434,6 +1987,12 @@
     "Your last prompts show here." : {
       "extractionState" : "manual",
       "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perintah terakhirmu tampil di sini."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",

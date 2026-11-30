@@ -2,6 +2,7 @@ package bot.seira.companion.ui.chat
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Issue #758: the meter filled the whole sheet height and drew a vertical bar. */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-xxhdpi")
 class ContextSheetLayoutTest {

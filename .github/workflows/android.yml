@@ -55,7 +55,10 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" > /dev/null
 
       - name: Core tests, app unit tests and debug build
-        run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug :app:verifyReleaseLauncherManifest
+        run: |
+          # One retry: a failed download is the only failure that a second try fixes.
+          cmd=(./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug :app:verifyReleaseLauncherManifest)
+          "${cmd[@]}" || { echo "::warning::Gradle failed. Trying once more."; "${cmd[@]}"; }
 
       - name: Release signing refuses partial and renamed settings
         run: node ../scripts/check-release-signing.mjs

@@ -56,8 +56,8 @@ systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 bash ios/AppSto
   Keep the key art and all text inside the dashed box.
 - The host needs node, chromium (or `CHROMIUM=<path>`), and python3 with Pillow.
 - The script prints `ok` or `FAIL` for each image and exits 1 if one fails.
-- Headless Chromium can leave a raster tile unpainted. The script finds a 16x16 block of the page backdrop,
-  or of the window background `#111113` outside every window and card. It draws that page again, up to 3 times.
+- Headless Chromium can leave a raster tile unpainted. The script finds a block of 15x15 px or more of the page
+  backdrop, or of the window background `#111113` outside every window and card. It draws that page again, up to 3 times.
 - If the title of a caption is too wide, the page shrinks the font. Change the words only in the JSON files.
 
 ### Apple content rules

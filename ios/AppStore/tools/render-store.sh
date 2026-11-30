@@ -23,7 +23,7 @@ else
 fi
 python3 -I - "$work" "$CHROMIUM" "$FILTER" "$SAFE" <<'PY'
 import json, os, subprocess, sys
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 work, chromium, only, safe = sys.argv[1:5]
 pages = []
@@ -45,11 +45,19 @@ def exact(im, colour):
     return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v == 0 else 0)
 
 
+def solid(mask):
+    # True for a full 16x16 grid block, or for any 15x15 square at any position.
+    # BoxBlur(7) averages each 15x15 square, so only a square of pure pixels stays at 255.
+    if mask.reduce(16).getextrema()[1] == 255:
+        return True
+    return mask.filter(ImageFilter.BoxBlur(7)).getextrema()[1] == 255
+
+
 def holes(im, boxes):
     # Headless Chromium can skip a raster tile and fill it with the background of its layer.
-    # The night plate covers the whole page, so a 16x16 block of pure backdrop is a skipped tile.
+    # The night plate covers the whole page, so a block of pure backdrop is a skipped tile.
     # The .window layer also spans the window shadow. Outside every window and card box,
-    # a 16x16 block of pure window background is a skipped tile of that layer.
+    # a block of pure window background is a skipped tile of that layer.
     masks = [exact(im, BACKDROP)]
     if boxes is not None:
         window = exact(im, WINDOW)
@@ -57,7 +65,7 @@ def holes(im, boxes):
         for x, y, w, h in boxes:
             draw.rectangle([x, y, x + w - 1, y + h - 1], fill=0)
         masks.append(window)
-    return any(max(m.reduce(16).getdata()) == 255 for m in masks)
+    return any(solid(m) for m in masks)
 
 
 failed = False

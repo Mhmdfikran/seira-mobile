@@ -1,15 +1,14 @@
 package bot.seira.companion.ui
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.Session
@@ -41,7 +40,7 @@ import org.robolectric.annotation.Config
 class SettingsReconnectWiringTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = activityComposeRule()
 
     private val reconnect = "Try reconnecting"
     private val mac = Connection(id = "c1", name = "Mac", host = "127.0.0.1", port = 8810)

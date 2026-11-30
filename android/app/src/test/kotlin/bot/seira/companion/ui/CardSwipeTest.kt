@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -22,6 +21,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.dp
+import bot.seira.companion.composeRule
 import bot.seira.companion.core.OptionCard
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -119,7 +119,7 @@ class CardSwipeRulesTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SwipeableCardFrameTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = composeRule()
 
     private val decisions = mutableListOf<SwipeSide>()
     private var thresholdTicks = 0

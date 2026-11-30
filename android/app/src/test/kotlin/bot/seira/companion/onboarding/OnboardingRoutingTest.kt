@@ -2,13 +2,12 @@ package bot.seira.companion.onboarding
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.NotificationAuthorizationState
 import bot.seira.companion.core.OnboardingPairingState
 import bot.seira.companion.core.Session
@@ -54,7 +53,7 @@ import org.robolectric.annotation.Config
 class OnboardingRoutingTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = activityComposeRule()
 
     private fun mount(scene: OnboardingScene) {
         compose.setContent {

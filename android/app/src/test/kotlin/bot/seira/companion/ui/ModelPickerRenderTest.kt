@@ -1,8 +1,8 @@
 package bot.seira.companion.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import bot.seira.companion.composeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class ModelPickerRenderTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = composeRule()
 
     @Test
     fun `the model field keeps its label separate from the selected model`() {

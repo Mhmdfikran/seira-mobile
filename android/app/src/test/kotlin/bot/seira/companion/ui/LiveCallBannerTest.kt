@@ -1,13 +1,12 @@
 package bot.seira.companion.ui
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.audio.LiveCallApi
 import bot.seira.companion.audio.LiveCallLink
 import bot.seira.companion.audio.LiveCallPhase
@@ -41,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LiveCallBannerTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = activityComposeRule()
 
     @Test
     fun tappingTheBannerOpensTheChatAndHangUpOnlyHangsUp() {

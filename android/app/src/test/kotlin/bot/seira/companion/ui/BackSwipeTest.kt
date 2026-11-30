@@ -1,6 +1,5 @@
 package bot.seira.companion.ui
 
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -14,11 +13,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -30,6 +27,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.Connection
@@ -69,11 +67,11 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 class BackSwipeTest {
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>(
+    val compose = activityComposeRule(
         // The header mascot normally requests frames continuously; the same
         // native reduce-motion path the other chat screen tests take, so the
         // rule can reach idle between the injected steps of a swipe.
-        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
+        reducedMotion = true,
     )
 
     private lateinit var server: MockWebServer

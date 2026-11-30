@@ -5,11 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import bot.seira.companion.composeRule
 import bot.seira.companion.core.BotProject
 import bot.seira.companion.core.BotTask
 import bot.seira.companion.core.Chat
@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class BotThreadTreeTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = composeRule()
 
     private val fixture = bot().copy(
         threadId = "main",

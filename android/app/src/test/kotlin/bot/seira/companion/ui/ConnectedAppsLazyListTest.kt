@@ -1,12 +1,11 @@
 package bot.seira.companion.ui
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Connection
 import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentHashMap
@@ -30,7 +29,7 @@ import org.robolectric.annotation.Config
 class ConnectedAppsLazyListTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = activityComposeRule()
 
     private lateinit var server: MockWebServer
     private val hits = ConcurrentHashMap<String, AtomicInteger>()

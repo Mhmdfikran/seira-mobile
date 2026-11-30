@@ -5,11 +5,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import bot.seira.companion.composeRule
 import bot.seira.companion.permissions.CompanionPermissions
 import bot.seira.companion.ui.CompanionTheme
 import bot.seira.companion.ui.LocalCompanion
@@ -45,7 +45,7 @@ import org.robolectric.annotation.Config
 class PairingDiscoveryTimingTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = composeRule()
 
     private val otherWays = "Enter a code instead"
     private val discoveryHeader = "On this network"

@@ -3,7 +3,6 @@ package bot.seira.companion.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
@@ -17,7 +16,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -28,6 +26,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.audio.LiveCallPhase
 import bot.seira.companion.core.LiveCallState
 import bot.seira.companion.core.LiveCallStatus
@@ -51,7 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LiveCallBarTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = activityComposeRule()
     private val taps = mutableListOf<String>()
     private val actions = LiveCallBarActions(
         onMute = { taps += "mute:$it" },

@@ -1,11 +1,9 @@
 package bot.seira.companion.ui
 
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import bot.seira.companion.activityComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,10 +19,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class TypingBubbleTest {
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>(
+    val compose = activityComposeRule(
         // The dots request frames for as long as they move. The reduce-motion
         // path holds them still, so the rule can reach idle.
-        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
+        reducedMotion = true,
     )
 
     @Test

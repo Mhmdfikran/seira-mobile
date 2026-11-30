@@ -1,13 +1,12 @@
 package bot.seira.companion.character
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.ui.CharacterMood
 import org.junit.Rule
 import org.junit.Test
@@ -21,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SeiraCharacterComposeTest {
     @get:Rule
-    val rule = createAndroidComposeRule<ComponentActivity>()
+    val rule = activityComposeRule()
 
     @Test
     fun `the character draws and survives a mood change`() {

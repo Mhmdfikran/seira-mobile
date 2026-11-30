@@ -1,11 +1,9 @@
 package bot.seira.companion.ui
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -15,12 +13,12 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.AvatarCrop
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.CompanionJson
@@ -59,9 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AvatarSheetTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(
-        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
-    )
+    @get:Rule val compose = activityComposeRule(reducedMotion = true)
     private val server = MockWebServer()
     private val requests = CopyOnWriteArrayList<Pair<String, JsonObject>>()
     private var scene: WiringScene? = null

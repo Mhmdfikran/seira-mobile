@@ -9,13 +9,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import bot.seira.companion.TestWaits
+import bot.seira.companion.composeRule
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.RosterDensity
@@ -47,9 +46,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @OptIn(ExperimentalTestApi::class)
 class HomeScreenshotTest {
-    @get:Rule val compose = createComposeRule(
-        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
-    )
+    @get:Rule val compose = composeRule(reducedMotion = true)
 
     private lateinit var server: MockWebServer
     private lateinit var scene: WiringScene

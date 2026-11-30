@@ -11,9 +11,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import bot.seira.companion.composeRule
 import bot.seira.companion.ui.theme.LocalThemeReveal
 import bot.seira.companion.ui.theme.ThemeMode
 import bot.seira.companion.ui.theme.ThemeRevealState
@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ThemeEclipsePickerTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = composeRule()
 
     private val chosen = mutableListOf<ThemeMode>()
 

@@ -1,12 +1,11 @@
 package bot.seira.companion.ui
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Connection
 import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentHashMap
@@ -43,7 +42,7 @@ import org.robolectric.annotation.Config
 class ConnectedAppsForegroundWiringTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = activityComposeRule()
 
     private lateinit var server: MockWebServer
     private val hits = ConcurrentHashMap<String, AtomicInteger>()

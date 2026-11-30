@@ -1,22 +1,20 @@
 package bot.seira.companion.ui
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import bot.seira.companion.TestWaits
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.audio.LiveCallPhase
 import bot.seira.companion.audio.LiveCallTransport
 import bot.seira.companion.audio.MicrophoneAccess
@@ -73,9 +71,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 class LiveCallChatWiringTest {
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>(
-        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
-    )
+    val compose = activityComposeRule(reducedMotion = true)
 
     private lateinit var server: MockWebServer
     private lateinit var scene: WiringScene

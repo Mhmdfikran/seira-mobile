@@ -3,7 +3,7 @@ package bot.seira.companion.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.test.junit4.createComposeRule
+import bot.seira.companion.composeRule
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Profile
 import bot.seira.companion.ui.theme.ThemeMode
@@ -19,7 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SettingsPairScreenshotTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = composeRule()
 
     @Test
     fun lightSettingsIsWritten() {

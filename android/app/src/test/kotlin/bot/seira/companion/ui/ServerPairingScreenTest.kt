@@ -1,13 +1,12 @@
 package bot.seira.companion.ui
 
 import android.graphics.Bitmap
-import androidx.activity.ComponentActivity
+import bot.seira.companion.activityComposeRule
 import bot.seira.companion.waitFor
 import java.io.File
 import org.robolectric.annotation.GraphicsMode
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import bot.seira.companion.core.CompanionJson
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.*
@@ -27,7 +26,7 @@ import kotlinx.serialization.json.jsonPrimitive
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ServerPairingScreenTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = activityComposeRule()
     private lateinit var scene: WiringScene
     private lateinit var server: MockWebServer
     private val requests = CopyOnWriteArrayList<RecordedRequest>()

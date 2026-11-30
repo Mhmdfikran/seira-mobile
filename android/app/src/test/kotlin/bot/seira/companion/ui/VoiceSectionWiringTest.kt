@@ -4,8 +4,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import bot.seira.companion.composeRule
 import bot.seira.companion.core.ConfigFlag
 import bot.seira.companion.core.ConfigStatus
 import kotlin.test.assertEquals
@@ -50,7 +50,7 @@ import org.robolectric.annotation.Config
 class VoiceSectionWiringTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = composeRule()
 
     /** Stands in for the picker, so "the section can speak" is observable. */
     private val pickerSlot = "voice-picker-slot"

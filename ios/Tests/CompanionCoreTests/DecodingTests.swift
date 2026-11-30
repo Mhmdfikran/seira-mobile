@@ -176,6 +176,32 @@ final class DecodingTests: XCTestCase {
         }
     }
 
+    func testListingDemoHoldsTheApprovalAndRepliesWithATable() throws {
+        struct DemoFile: Decodable {
+            struct Demo: Decodable {
+                var threadId: String
+                var held: [String]
+                var reply: Message
+            }
+            var demo: Demo
+        }
+        let iosDirectory = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        for name in ["ListingPreview", "ListingPreview-id"] {
+            let data = try Data(contentsOf: iosDirectory.appendingPathComponent("App/\(name).json"))
+            let demo = try JSONDecoder().decode(DemoFile.self, from: data).demo
+            let fleet = try JSONDecoder().decode(Fleet.self, from: data)
+            let bot = try XCTUnwrap(fleet.bots.first(where: { $0.threadId == demo.threadId }), name)
+            let held = (bot.messages ?? []).filter { demo.held.contains($0.id) }
+            XCTAssertEqual(held.map(\.id), demo.held, name)
+            XCTAssertNotNil(held.last?.card?.requestId, name)
+            XCTAssertEqual(demo.reply.parentId, held.last?.id, name)
+            XCTAssertTrue(demo.reply.text?.contains("| INV-1042 |") == true, name)
+        }
+    }
+
     func testOldAndNewAvatarProfilesDecodeTogether() throws {
         let oldBot = try XCTUnwrap(decode(Fleet.self, "bots-full").bots.first)
         XCTAssertNil(oldBot.avatarUrl)

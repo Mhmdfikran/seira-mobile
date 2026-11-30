@@ -35,9 +35,18 @@ on:
         type: string
         default: ""
       store_runner:
-        description: "Runner label for the store screenshots"
+        description: "Runner label for the store screenshots and the app previews"
         type: string
         default: "xcode-27"
+      store_previews:
+        description: "Record the App Store app previews on iPhone and iPad simulators (store_devices picks iphone, ipad or both)"
+        type: boolean
+        default: false
+      preview_languages:
+        description: "Languages to record for the app previews"
+        type: choice
+        options: [both, en, id]
+        default: both
 
 permissions:
   contents: read
@@ -426,6 +435,136 @@ jobs:
         with:
           name: store-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/store-*.xcresult
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 7
+
+  store-previews:
+    name: App Store app previews
+    if: github.event_name == 'workflow_dispatch' && inputs.store_previews
+    runs-on: ${{ inputs.store_runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore the Swift package cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/spm-packages
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/project.yml', 'ios/Package.swift') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+
+      - name: Record the app previews on each device
+        # The recording covers the whole test run. StorePreviewVideoUITests marks the
+        # clips, and ios/AppStore/tools/previews.mjs cuts and encodes them on a Linux host.
+        env:
+          STORE_DEVICES: ${{ inputs.store_devices }}
+          PREVIEW_LANGUAGES: ${{ inputs.preview_languages }}
+        run: |
+          set -uo pipefail
+          case "${STORE_DEVICES:-both}" in
+            both|all) devices="iphone ipad" ;;
+            iphone|ipad) devices="$STORE_DEVICES" ;;
+            *) echo "::error::App previews exist for iphone and ipad, not $STORE_DEVICES"; exit 1 ;;
+          esac
+          case "${PREVIEW_LANGUAGES:-both}" in
+            both) only=("-only-testing:SeiraCompanionUITests/StorePreviewVideoUITests") ;;
+            en) only=("-only-testing:SeiraCompanionUITests/StorePreviewVideoUITests/testEnglishPreview") ;;
+            id) only=("-only-testing:SeiraCompanionUITests/StorePreviewVideoUITests/testIndonesianPreview") ;;
+            *) echo "::error::Not a language choice: $PREVIEW_LANGUAGES"; exit 1 ;;
+          esac
+          tools="$GITHUB_WORKSPACE/ios/AppStore/tools"
+          out="$RUNNER_TEMP/store-previews"
+          mkdir -p "$out"
+          # Each stderr line of recordVideo, prefixed with the Unix time it arrived.
+          stamp='import sys, time
+          while True:
+              line = sys.stdin.readline()
+              if not line:
+                  break
+              sys.stdout.write("%.3f %s" % (time.time(), line))
+              sys.stdout.flush()'
+          xcodebuild -version
+          cd ios
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          common=(
+            -project SeiraCompanion.xcodeproj
+            -scheme SeiraCompanion
+            -configuration Debug
+            -derivedDataPath "$RUNNER_TEMP/derived-data"
+            -clonedSourcePackagesDirPath "$HOME/spm-packages"
+          )
+          status=0
+          built=no
+          for device in $devices; do
+            picks=$(python3 "$tools/pick-simulator.py" "$RUNNER_TEMP/runtimes.json" "$device") || { status=1; break; }
+            echo "Picked for $device: $picks"
+            read -r runtime_id type_id <<< "$picks"
+            simulator_id=$(xcrun simctl create "seira-preview-${device}-${GITHUB_RUN_ID}" "$type_id" "$runtime_id")
+            xcrun simctl boot "$simulator_id"
+            xcrun simctl bootstatus "$simulator_id" -b
+            xcrun simctl ui "$simulator_id" appearance dark
+            xcrun simctl status_bar "$simulator_id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4
+            destination="platform=iOS Simulator,id=${simulator_id}"
+            if [ "$built" = no ]; then
+              xcodebuild "${common[@]}" -destination "$destination" CODE_SIGNING_ALLOWED=NO build-for-testing || { status=$?; break; }
+              built=yes
+            fi
+            log="$out/record-${device}.log"
+            : > "$log"
+            xcrun simctl io "$simulator_id" recordVideo --codec=h264 --force "$out/${device}.mov" 2>&1 \
+              | python3 -u -c "$stamp" >> "$log" &
+            recorder=$!
+            for _ in $(seq 1 50); do
+              grep -qi "recording started" "$log" && break
+              sleep 0.2
+            done
+            grep -qi "recording started" "$log" || echo "::warning::recordVideo printed no 'Recording started' line"
+            bundle="$RUNNER_TEMP/preview-${device}.xcresult"
+            TEST_RUNNER_STORE_DEVICE="$device" xcodebuild "${common[@]}" \
+              -destination "$destination" \
+              -resultBundlePath "$bundle" \
+              -parallel-testing-enabled NO \
+              "${only[@]}" \
+              test-without-building || status=$?
+            pkill -INT -f "io ${simulator_id} recordVideo" || true
+            wait "$recorder" || true
+            cat "$log"
+            raw="$RUNNER_TEMP/preview-raw-${device}"
+            mkdir -p "$raw"
+            xcrun xcresulttool export attachments --path "$bundle" --output-path "$raw" || true
+            python3 "$tools/collect-preview-marks.py" "$raw" "$log" "$device" "${device}.mov" "$out" || status=1
+            xcrun simctl delete "$simulator_id" >/dev/null 2>&1 || true
+            if [ "$status" -ne 0 ]; then break; fi
+          done
+          ls -la "$out"
+          exit "$status"
+
+      - name: Keep the app preview recordings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-previews
+          path: ${{ runner.temp }}/store-previews
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Keep the preview result bundles
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/preview-*.xcresult
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 7

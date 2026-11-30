@@ -174,6 +174,10 @@ final class Session: ObservableObject {
     private var heldFrames: [StreamFrame] = []
     private var heldGeneration = 0
     private var heldFlush: Task<Void, Never>?
+#if DEBUG
+    private var listingDemo: ListingDemo?
+    private var listingDemoHeld: [Message] = []
+#endif
     /// Authenticated avatar bytes shared by roster, header, group and task
     /// surfaces. Both entry count and byte cost are bounded because one valid
     /// uploaded image may be 10 MB.
@@ -319,6 +323,29 @@ final class Session: ObservableObject {
                 // name gives way there, the clock does not.
                 fleet.bots[pepper].name = "Pepper, the Quarterly Planning Assistant"
             }
+            if arguments.contains("-listing-demo"),
+               let name = Self.listingFixtureName(arguments),
+               let demoURL = Bundle.main.url(forResource: name, withExtension: "json"),
+               let demoData = try? Data(contentsOf: demoURL),
+               let demo = try? JSONDecoder().decode(ListingDemoFile.self, from: demoData).demo,
+               let index = fleet.bots.firstIndex(where: { $0.threadId == demo.threadId }) {
+                let messages = fleet.bots[index].messages ?? []
+                listingDemo = demo
+                listingDemoHeld = messages.filter { demo.held.contains($0.id) }
+                fleet.bots[index].messages = messages.filter { !demo.held.contains($0.id) }
+                fleet.bots[index].activeLeafId = fleet.bots[index].messages?.last?.id
+                fleet.bots[index].busy = true
+                fleet.bots[index].activity = "working"
+                fleet.bots[index].unread = false
+                fleet.bots[index].tasks = fleet.bots[index].tasks?.map { task in
+                    guard task.threadId == demo.threadId else { return task }
+                    var task = task
+                    task.busy = true
+                    task.activity = "working"
+                    task.unread = false
+                    return task
+                }
+            }
             state.hydrate(fleet)
             if arguments.contains("-glance-preview") { state.applyGlancePreview() }
             if arguments.contains("-live-call-room-preview"),
@@ -437,22 +464,103 @@ final class Session: ObservableObject {
         var pages: [String: ThreadPage]
     }
 
+    /// The `demo` of a listing fixture, played with `-listing-demo` for the
+    /// App Store preview video: the `held` messages of `threadId` arrive once
+    /// its chat opens, and `reply` streams after the card is allowed.
+    private struct ListingDemo: Decodable, Sendable {
+        var threadId: String
+        var held: [String]
+        var reply: Message
+    }
+
+    private struct ListingDemoFile: Decodable {
+        var demo: ListingDemo
+    }
+
+    func playListingDemo(_ threadId: String) {
+        guard listingDemo?.threadId == threadId, !listingDemoHeld.isEmpty else { return }
+        let held = listingDemoHeld
+        listingDemoHeld = []
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            for message in held {
+                guard let self else { return }
+                if message.card == nil {
+                    await self.streamListingDemo(message, threadId: threadId)
+                } else {
+                    self.setPreviewTurn(busy: false, threadId: threadId, activity: "waiting-on-you")
+                    self.deliver([StreamFrame(frame: .message(threadId: threadId, message: message), seq: nil)])
+                }
+            }
+        }
+    }
+
+    private func answerListingDemo(threadId: String, requestId: String, choice: String) -> Bool {
+        guard let demo = listingDemo, demo.threadId == threadId,
+              var asked = state.messages[threadId]?.first(where: { $0.card?.requestId == requestId })
+        else { return false }
+        listingDemo = nil
+        asked.card?.answered = choice
+        deliver([StreamFrame(frame: .messagePatch(threadId: threadId, message: asked), seq: nil)])
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard let self else { return }
+            await self.streamListingDemo(demo.reply, threadId: threadId)
+            self.deliver([StreamFrame(frame: .runtime(RuntimeEvent(type: "turn.completed", threadId: threadId)), seq: nil)])
+            self.setPreviewTurn(busy: false, threadId: threadId)
+        }
+        return true
+    }
+
+    private func streamListingDemo(_ message: Message, threadId: String) async {
+        setPreviewTurn(busy: true, threadId: threadId)
+        deliver([StreamFrame(frame: .runtime(RuntimeEvent(type: "turn.started", threadId: threadId)), seq: nil)])
+        for piece in Self.listingDemoPieces(message.text ?? "") {
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            let delta = RuntimeEvent(type: "content.delta", threadId: threadId, delta: piece, streamKind: "assistant_text")
+            deliver([StreamFrame(frame: .runtime(delta), seq: nil)])
+        }
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        deliver([StreamFrame(frame: .message(threadId: threadId, message: message), seq: nil)])
+    }
+
+    /// Three words at a time, and a table one whole row at a time.
+    private static func listingDemoPieces(_ text: String) -> [String] {
+        let lines = text.components(separatedBy: "\n")
+        var pieces: [String] = []
+        for (index, line) in lines.enumerated() {
+            let end = index == lines.count - 1 ? "" : "\n"
+            if line.isEmpty || line.hasPrefix("|") {
+                pieces.append(line + end)
+                continue
+            }
+            let words = line.components(separatedBy: " ")
+            var start = 0
+            while start < words.count {
+                let stop = min(start + 3, words.count)
+                pieces.append(words[start..<stop].joined(separator: " ") + (stop < words.count ? " " : end))
+                start = stop
+            }
+        }
+        return pieces.filter { !$0.isEmpty }
+    }
+
     /// The preview fixtures' turn switch: flips one thread busy or idle with
     /// the same metadata-only bot frame the computer sends.
-    func setPreviewTurn(busy: Bool, threadId: String) {
+    func setPreviewTurn(busy: Bool, threadId: String, activity: String? = nil) {
         guard var bot = state.bots.first(where: {
             $0.threadId == threadId || $0.tasks?.contains { $0.threadId == threadId } == true
         }) else { return }
-        let activity = busy ? "working" : "idle"
+        let word = activity ?? (busy ? "working" : "idle")
         if bot.threadId == threadId {
             bot.busy = busy
-            bot.activity = activity
+            bot.activity = word
         }
         bot.tasks = bot.tasks?.map { task in
             guard task.threadId == threadId else { return task }
             var task = task
             task.busy = busy
-            task.activity = activity
+            task.activity = word
             return task
         }
         bot.messages = nil
@@ -2120,6 +2228,9 @@ final class Session: ObservableObject {
         behavior preset: String? = nil,
         reviewedSha256: String? = nil
     ) async {
+#if DEBUG
+        if answerListingDemo(threadId: threadId, requestId: requestId, choice: choice) { return }
+#endif
         await perform {
             // Permission cards answer allow/deny; a question answers with
             // the chosen text. The harness tells them apart by `behavior`.

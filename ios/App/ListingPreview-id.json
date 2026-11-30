@@ -380,5 +380,20 @@
       "hasMore": false,
       "activeLeafId": "inv-done"
     }
+  },
+  "demo": {
+    "threadId": "preview-thread-scout",
+    "held": [
+      "scout-reply",
+      "scout-approval"
+    ],
+    "reply": {
+      "id": "scout-sent",
+      "parentId": "scout-approval",
+      "role": "bot",
+      "kind": "text",
+      "at": 1787029080000,
+      "text": "Terkirim. Dina sudah menerima pengingat INV-1042.\n\n| Invoice | Total | Status |\n| --- | ---: | --- |\n| INV-1042 | 1.250.000 | Pengingat terkirim |\n| INV-1043 | 480.000 | Jatuh tempo 12 Apr |\n\nBesok pagi saya cek balasannya."
+    }
   }
 }

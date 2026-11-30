@@ -117,6 +117,12 @@ test("safeAreaProblems", () => {
   assert.match(p[0], /50 px past right/);
   assert.doesNotMatch(p[0], /top|bottom/);
 
+  const perLocale = { c: { box: { "en-US": [0, 0, 100, 50], id: [0, 0, 100, 130] } } };
+  const tall = { ...base, layers: [{ crop: "c", x: 250, y: 250, width: 300 }] };
+  const q = safeAreaProblems(tall, perLocale, noHead);
+  assert.equal(q.length, 1);
+  assert.match(q[0], /40 px past bottom/);
+
   const dim = { ...base, layers: [{ crop: "c", x: 0, y: 0, width: 900, dim: true }] };
   assert.deepEqual(safeAreaProblems(dim, crops, noHead), []);
 

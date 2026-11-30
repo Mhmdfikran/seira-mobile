@@ -133,9 +133,10 @@ export function safeAreaProblems(asset, crops, headPath) {
   asset.layers.forEach((layer, i) => {
     if (layer.dim) return;
     if (layer.crop) {
-      const [, , bw, bh] = crops[layer.crop].box;
-      const k = layer.width / bw;
-      boxes.push([`layer ${i + 1} (crop ${layer.crop})`, layer.x, layer.y, layer.width, bh * k]);
+      const box = crops[layer.crop].box;
+      for (const [, , bw, bh] of Array.isArray(box) ? [box] : Object.values(box)) {
+        boxes.push([`layer ${i + 1} (crop ${layer.crop})`, layer.x, layer.y, layer.width, bh * (layer.width / bw)]);
+      }
     } else if (layer.head) {
       const { box, width } = opaqueBox(headPath(layer.head));
       const k = layer.size / width;

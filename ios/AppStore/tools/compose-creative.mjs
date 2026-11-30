@@ -115,7 +115,7 @@ for (const asset of spec.assets) {
       if (layer.crop) {
         const c = spec.crops[layer.crop];
         const file = join(root, "raw", `iphone-${lang}-${c.src}.png`);
-        const [bx, by, bw, bh] = c.box;
+        const [bx, by, bw, bh] = Array.isArray(c.box) ? c.box : c.box[loc];
         const k = layer.width / bw;
         parts.push(`<div class="card${dim}" style="left:${layer.x}px;top:${layer.y}px;width:${layer.width}px;height:${Math.round(bh * k)}px;border-radius:${Math.round(c.radius * k)}px">
   <img src="${url(file)}" alt="" style="left:${Math.round(-bx * k)}px;top:${Math.round(-by * k)}px;width:${Math.round(pngWidth(file) * k)}px"><div class="ring"></div></div>`);

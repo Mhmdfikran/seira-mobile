@@ -198,4 +198,25 @@ node ios/AppStore/tools/asc-previews.mjs place --live
   It refuses when no version is editable.
 - `place --live` puts `APPROVED` videos on the live version.
   Run it again after a new version goes live, because placements belong to one version.
+  Apple's guide says that an approved version takes no new placement. If Apple refuses, the tool changes nothing.
+  Then place the previews on the next version.
 - `--replace` changes a set that holds other previews. Without it the tools keep them.
+
+#### Replace previews safely
+
+`place` reads and checks every set before its first change. Then it changes each set in this order:
+
+1. It adds the new previews.
+2. It puts the new previews first, before the old ones.
+3. It removes the old previews.
+
+A set holds up to 3 previews. When the old and the new previews are more than 3, the tool changes nothing in that set.
+Remove old previews in App Store Connect first, then run `place` again.
+
+If a step fails, the tool stops and tells you what to do:
+
+| Failed step | What the tool does | What you do |
+|-------------|--------------------|-------------|
+| Add or order | Removes the previews that it added. The old previews stay. | Run the command again later. |
+| Add or order, and the removal fails | Names the placements that it added. The old previews stay. | Remove the named placements in App Store Connect. |
+| Remove an old preview | Keeps the new previews first and names the old placement. | Run `place --replace` again. It removes only the old placement. |

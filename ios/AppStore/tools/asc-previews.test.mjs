@@ -62,6 +62,9 @@ function fakeAsc(seed = {}) {
     sent: [],
     uploads: [],
     calls: [],
+    counts: {},
+    orders: [],
+    fail: seed.fail ?? (() => false),
     next: 100,
   };
   const ok = (data) => ({ status: 200, body: { data, links: {} } });
@@ -123,6 +126,11 @@ function fakeAsc(seed = {}) {
       return ok(list);
     }
     if (method === "POST" && path === "/v1/appAssetLibraryPlacements") {
+      const { id: lid } = body.data.relationships.appStoreVersionLocalization.data;
+      const { placementType, placementGroup } = body.data.attributes;
+      if (state.placements.filter((x) => x.locId === lid && x.type === placementType && x.group === placementGroup).length >= 3) {
+        return { status: 409, body: { errors: [{ code: "ENTITY_ERROR", detail: "group is full" }] } };
+      }
       const p = {
         id: `pl${state.next++}`,
         locId: body.data.relationships.appStoreVersionLocalization.data.id,
@@ -138,7 +146,18 @@ function fakeAsc(seed = {}) {
       state.placements = state.placements.filter((p) => p.id !== m[1]);
       return noContent;
     }
-    if (method === "POST" && path === "/v1/appAssetLibraryPlacementOrderingRequests") return ok({ id: "order" });
+    if (method === "POST" && path === "/v1/appAssetLibraryPlacementOrderingRequests") {
+      const lid = body.data.relationships.appStoreVersionLocalization.data.id;
+      const group = body.data.attributes.placementGroup;
+      const order = body.data.relationships.orderedPlacements.data.map((d) => d.id);
+      const inGroup = state.placements.filter((x) => x.locId === lid && x.group === group);
+      if (order.length !== inGroup.length || !inGroup.every((x) => order.includes(x.id))) {
+        return { status: 409, body: { errors: [{ code: "ENTITY_ERROR", detail: "order must list every placement" }] } };
+      }
+      state.placements = [...state.placements.filter((x) => !inGroup.includes(x)), ...order.map((id) => inGroup.find((x) => x.id === id))];
+      state.orders.push({ locId: lid, group, order });
+      return ok({ id: "order" });
+    }
     if (method === "GET" && path === `/v1/apps/${APP}/reviewSubmissions`) {
       const states = q.get("filter[state]").split(",");
       return ok(state.submissions.filter((s) => s.attributes.platform === q.get("filter[platform]") && states.includes(s.attributes.state)));
@@ -167,8 +186,12 @@ function fakeAsc(seed = {}) {
   const fetchImpl = async (url, init) => {
     const upload = new URL(url).host === UPLOAD_HOST;
     const body = init.body && !upload ? JSON.parse(init.body) : (init.body ?? null);
-    const res = route(init.method, url, body);
-    state.calls.push(upload ? `${init.method} upload${new URL(url).pathname}` : `${init.method} ${new URL(url).pathname}`);
+    const call = upload ? `${init.method} upload${new URL(url).pathname}` : `${init.method} ${new URL(url).pathname}`;
+    state.calls.push(call);
+    state.counts[call] = (state.counts[call] ?? 0) + 1;
+    const res = state.fail(call, state.counts[call])
+      ? { status: 503, body: { errors: [{ code: "UNAVAILABLE", detail: "try again" }] } }
+      : route(init.method, url, body);
     return { ok: res.status < 400, status: res.status, text: async () => (res.body === undefined ? "" : JSON.stringify(res.body)) };
   };
   return { state, client: createClient({ fetchImpl, getToken: () => "token" }) };
@@ -191,6 +214,11 @@ function seedVideos(state, stateOf = () => "PREPARE_FOR_SUBMISSION") {
   return map;
 }
 const locId = (versionId, locale) => `loc-${versionId}-${locale}`;
+const seedOld = (state, versionId) => {
+  for (const e of entries) {
+    state.placements.push({ id: `old-${e.locale}-${e.folder}`, locId: locId(versionId, e.locale), type: "APP_PREVIEW", group: e.group, videoId: "other" });
+  }
+};
 
 test("repoPreviews lists the files in order with group and reference name", () => {
   assert.deepEqual(
@@ -351,26 +379,140 @@ test("place leaves a matching group", async () => {
 
 test("place keeps other placements without --replace", async () => {
   const { state, client } = fakeAsc({ versions: [ver("v2", "1.1", "PREPARE_FOR_SUBMISSION")] });
-  const ids = seedVideos(state);
-  const seedOther = () => {
-    state.placements = entries.map((e) => ({ id: `old-${e.locale}-${e.folder}`, locId: locId("v2", e.locale), type: "APP_PREVIEW", group: e.group, videoId: "other" }));
-  };
-  seedOther();
+  seedVideos(state);
+  seedOld(state, "v2");
   const { lines, log } = logger();
   const keep = await placePreviews(client, APP, entries, { log });
   assert.equal(keep.ok, true);
   assert.deepEqual(wrote(state), []);
-  assert.equal(lines.filter((l) => l.includes("has 1 placement(s), use --replace")).length, 4);
+  assert.equal(lines.filter((l) => l.includes("has 1 other placement(s), use --replace")).length, 4);
+});
 
-  await placePreviews(client, APP, entries, { replace: true, log });
+test("place --replace adds the new previews before it removes the old ones", async () => {
+  const { state, client } = fakeAsc({ versions: [ver("v1", "1.0", "READY_FOR_SALE")] });
+  const ids = seedVideos(state, () => "APPROVED");
+  seedOld(state, "v1");
+  const { ok } = await placePreviews(client, APP, entries, { live: true, replace: true, log: () => {} });
+  assert.equal(ok, true);
   const writes = wrote(state);
-  assert.equal(writes.filter((c) => c.startsWith("DELETE /v1/appAssetLibraryPlacements/old-")).length, 4);
-  assert.equal(writes.filter((c) => c === "POST /v1/appAssetLibraryPlacements").length, 4);
-  assert.ok(writes[0].startsWith("DELETE"));
+  assert.equal(writes.length, 12);
+  for (let g = 0; g < 4; g++) {
+    const old = `old-${entries[g].locale}-${entries[g].folder}`;
+    assert.deepEqual(writes.slice(g * 3, g * 3 + 3), [
+      "POST /v1/appAssetLibraryPlacements",
+      "POST /v1/appAssetLibraryPlacementOrderingRequests",
+      `DELETE /v1/appAssetLibraryPlacements/${old}`,
+    ]);
+    assert.equal(state.orders[g].order[1], old);
+  }
   assert.deepEqual(
     state.placements.map((p) => p.videoId).sort(),
     entries.map((e) => ids.get(e.referenceName)).sort(),
   );
+});
+
+test("place checks every group before the first write", async () => {
+  const { state, client } = fakeAsc({ versions: [ver("v1", "1.0", "READY_FOR_SALE")] });
+  seedVideos(state, () => "APPROVED");
+  seedOld(state, "v1");
+  const reads = [];
+  const api = client.api;
+  client.api = async (method, path, body) => {
+    if (method !== "GET") reads.push(state.calls.filter((c) => c.includes("/placements") && c.startsWith("GET")).length);
+    return api(method, path, body);
+  };
+  await placePreviews(client, APP, entries, { live: true, replace: true, log: () => {} });
+  assert.ok(reads.length > 0);
+  assert.ok(reads.every((n) => n === 4));
+});
+
+test("place refuses a group with no room", async () => {
+  const { state, client } = fakeAsc({ versions: [ver("v1", "1.0", "READY_FOR_SALE")] });
+  seedVideos(state, () => "APPROVED");
+  const full = entries[0];
+  for (let i = 0; i < 3; i++) {
+    state.placements.push({ id: `full-${i}`, locId: locId("v1", full.locale), type: "APP_PREVIEW", group: full.group, videoId: `other${i}` });
+  }
+  const { lines, log } = logger();
+  const { ok } = await placePreviews(client, APP, [full], { live: true, replace: true, log });
+  assert.equal(ok, false);
+  assert.deepEqual(wrote(state), []);
+  assert.ok(lines.some((l) => l.includes("needs 1 more, but a group holds 3") && l.includes("Nothing changed")));
+  assert.deepEqual(state.placements.map((p) => p.id), ["full-0", "full-1", "full-2"]);
+});
+
+test("a failed create keeps the old previews", async () => {
+  const fail = (call, n) => call === "POST /v1/appAssetLibraryPlacements" && n === 2;
+  const { state, client } = fakeAsc({ versions: [ver("v1", "1.0", "READY_FOR_SALE")], fail });
+  const ids = seedVideos(state, () => "APPROVED");
+  seedOld(state, "v1");
+  await assert.rejects(
+    () => placePreviews(client, APP, entries, { live: true, replace: true, log: () => {} }),
+    (e) => e.message.startsWith(`${entries[1].locale} ${entries[1].folder}: POST`) && e.message.includes("The old previews did not change"),
+  );
+  const inGroup = (e) => state.placements.filter((p) => p.locId === locId("v1", e.locale) && p.group === e.group).map((p) => p.videoId);
+  assert.deepEqual(inGroup(entries[0]), [ids.get(entries[0].referenceName)]);
+  for (const e of entries.slice(1)) assert.deepEqual(inGroup(e), ["other"]);
+  assert.ok(!wrote(state).some((c) => c.includes(`old-${entries[1].locale}-${entries[1].folder}`)));
+});
+
+test("a failed order removes the new placements", async () => {
+  const fail = (call) => call === "POST /v1/appAssetLibraryPlacementOrderingRequests";
+  const { state, client } = fakeAsc({ versions: [ver("v1", "1.0", "READY_FOR_SALE")], fail });
+  seedVideos(state, () => "APPROVED");
+  seedOld(state, "v1");
+  const before = state.placements.map((p) => p.id);
+  await assert.rejects(
+    () => placePreviews(client, APP, entries, { live: true, replace: true, log: () => {} }),
+    (e) => e.message.includes("503") && e.message.includes("The new placements were removed") && e.message.includes("The old previews did not change"),
+  );
+  const made = state.createdPlacements.map((p) => p.id);
+  assert.equal(made.length, 1);
+  assert.deepEqual(wrote(state), [
+    "POST /v1/appAssetLibraryPlacements",
+    "POST /v1/appAssetLibraryPlacementOrderingRequests",
+    `DELETE /v1/appAssetLibraryPlacements/${made[0]}`,
+  ]);
+  assert.deepEqual(state.placements.map((p) => p.id), before);
+});
+
+test("a failed recovery names the placement", async () => {
+  const fail = (call) => call === "POST /v1/appAssetLibraryPlacementOrderingRequests" || /^DELETE \/v1\/appAssetLibraryPlacements\/pl/.test(call);
+  const { state, client } = fakeAsc({ versions: [ver("v1", "1.0", "READY_FOR_SALE")], fail });
+  seedVideos(state, () => "APPROVED");
+  seedOld(state, "v1");
+  await assert.rejects(
+    () => placePreviews(client, APP, entries, { live: true, replace: true, log: () => {} }),
+    (e) => {
+      const made = state.createdPlacements[0].id;
+      return e.message.includes(`Could not remove the new placement(s) ${made}`) && e.message.includes("The old previews did not change");
+    },
+  );
+  assert.ok(!wrote(state).some((c) => c.includes("/old-")));
+});
+
+test("a failed old delete is fixed by a second run", async () => {
+  let broken = true;
+  const fail = (call) => broken && call.startsWith("DELETE /v1/appAssetLibraryPlacements/old-");
+  const { state, client } = fakeAsc({ versions: [ver("v1", "1.0", "READY_FOR_SALE")], fail });
+  const ids = seedVideos(state, () => "APPROVED");
+  seedOld(state, "v1");
+  const first = entries[0];
+  const old = `old-${first.locale}-${first.folder}`;
+  await assert.rejects(
+    () => placePreviews(client, APP, [first], { live: true, replace: true, log: () => {} }),
+    (e) => e.message.includes(`the old placement(s) ${old} are still there`) && e.message.includes('Run "place --replace" again'),
+  );
+  const inGroup = () => state.placements.filter((p) => p.locId === locId("v1", first.locale) && p.group === first.group);
+  assert.deepEqual(inGroup().map((p) => p.videoId), [ids.get(first.referenceName), "other"]);
+
+  broken = false;
+  const before = state.calls.length;
+  const { ok } = await placePreviews(client, APP, [first], { live: true, replace: true, log: () => {} });
+  assert.equal(ok, true);
+  const again = state.calls.slice(before).filter((c) => !c.startsWith("GET"));
+  assert.deepEqual(again, [`DELETE /v1/appAssetLibraryPlacements/${old}`]);
+  assert.deepEqual(inGroup().map((p) => p.videoId), [ids.get(first.referenceName)]);
 });
 
 test("submit sends the videos alone", async () => {

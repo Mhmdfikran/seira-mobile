@@ -16,6 +16,8 @@
 // "place" puts the videos on the editable iOS version. They go to review with that version.
 // "place --live" puts the videos on the READY_FOR_SALE version. It needs videos in the state APPROVED.
 // --replace changes a group that holds other previews. Without it the tool keeps them.
+// "place" adds and orders the new previews before it removes old ones. If a step fails,
+// it removes what it added and keeps the old previews.
 // The commands read:
 //   ASC_KEY_ID, ASC_ISSUER_ID   the API key (App Manager or Admin role)
 //   ASC_KEY_PATH                path to the AuthKey_<id>.p8 file
@@ -25,7 +27,7 @@ import { readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { defaultClient, env } from "./asc-api.mjs";
-import { MAX_BYTES, checkTree } from "./previews.mjs";
+import { MAX_BYTES, MAX_PER_SET, checkTree } from "./previews.mjs";
 
 export const GROUPS = {
   "iphone-6.9": "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE",
@@ -247,6 +249,7 @@ export async function placePreviews(client, appId, entries, { live = false, repl
     groups.get(key).push(e);
   }
   let failed = false;
+  const plans = [];
   for (const [label, list] of groups) {
     const { locale, group } = list[0];
     const loc = locs.find((l) => l.attributes.locale === locale);
@@ -278,19 +281,41 @@ export async function placePreviews(client, appId, entries, { live = false, repl
       continue;
     }
     const query = `filter[placementType]=APP_PREVIEW&filter[placementGroup]=${group}&sort=placementGroupPosition&include=video&limit=50`;
-    const existing = (await client.api("GET", `/v1/appStoreVersionLocalizations/${loc.id}/placements?${query}`)).data;
-    const have = existing.map((p) => p.relationships?.video?.data?.id);
-    if (have.length === ids.length && have.every((id, i) => id === ids[i])) {
+    const placed = (await client.api("GET", `/v1/appStoreVersionLocalizations/${loc.id}/placements?${query}`)).data.map((p) => ({
+      id: p.id,
+      video: p.relationships?.video?.data?.id,
+    }));
+    if (placed.length === ids.length && placed.every((p, i) => p.video === ids[i])) {
       log(`${label}: already placed`);
       continue;
     }
-    if (existing.length && !replace) {
-      log(`${label}: has ${existing.length} placement(s), use --replace`);
+    const keep = new Map();
+    for (const p of placed) if (ids.includes(p.video) && !keep.has(p.video)) keep.set(p.video, p.id);
+    const others = placed.filter((p) => keep.get(p.video) !== p.id).map((p) => p.id);
+    if (others.length && !replace) {
+      log(`${label}: has ${others.length} other placement(s), use --replace`);
       continue;
     }
-    for (const p of existing) await client.api("DELETE", `/v1/appAssetLibraryPlacements/${p.id}`);
-    const created = [];
-    for (const id of ids) {
+    const missing = ids.filter((id) => !keep.has(id));
+    if (placed.length + missing.length > MAX_PER_SET) {
+      log(
+        `${label}: has ${placed.length} placement(s) and needs ${missing.length} more, but a group holds ${MAX_PER_SET}. ` +
+          "Nothing changed. Remove old previews in App Store Connect, then run place again.",
+      );
+      failed = true;
+      continue;
+    }
+    plans.push({ label, loc, group, ids, keep, missing, others, current: placed.map((p) => p.id) });
+  }
+  for (const plan of plans) await applyPlan(client, plan, log);
+  return { ok: !failed };
+}
+
+// Apple allows 3 previews in a group (read 2026-11-30), so the new placements go in before the old ones go out.
+async function applyPlan(client, { label, loc, group, ids, keep, missing, others, current }, log) {
+  const created = new Map();
+  try {
+    for (const id of missing) {
       const made = await client.api("POST", "/v1/appAssetLibraryPlacements", {
         data: {
           type: "appAssetLibraryPlacements",
@@ -301,23 +326,49 @@ export async function placePreviews(client, appId, entries, { live = false, repl
           },
         },
       });
-      created.push(made.data.id);
+      created.set(id, made.data.id);
     }
-    if (created.length > 1) {
+    const order = [...ids.map((id) => keep.get(id) ?? created.get(id)), ...others];
+    const inOrder = created.size === 0 && order.every((id, i) => id === current[i]);
+    if (order.length > 1 && !inOrder) {
       await client.api("POST", "/v1/appAssetLibraryPlacementOrderingRequests", {
         data: {
           type: "appAssetLibraryPlacementOrderingRequests",
           attributes: { placementGroup: group },
           relationships: {
-            orderedPlacements: { data: created.map((id) => ({ type: "appAssetLibraryPlacements", id })) },
+            orderedPlacements: { data: order.map((id) => ({ type: "appAssetLibraryPlacements", id })) },
             appStoreVersionLocalization: { data: { type: "appStoreVersionLocalizations", id: loc.id } },
           },
         },
       });
     }
-    log(`${label}: placed ${created.length} video(s)${existing.length ? `, replaced ${existing.length}` : ""}`);
+  } catch (e) {
+    const left = await deletePlacements(client, [...created.values()]);
+    const undo = left.length
+      ? `Could not remove the new placement(s) ${left.join(", ")}. Remove them in App Store Connect.`
+      : "The new placements were removed.";
+    throw new Error(`${label}: ${e.message}. ${undo} The old previews did not change. The tool stopped before the next group.`);
   }
-  return { ok: !failed };
+  const left = await deletePlacements(client, others);
+  if (left.length) {
+    throw new Error(
+      `${label}: the new previews are in place and come first, but the old placement(s) ${left.join(", ")} are still there. ` +
+        'Run "place --replace" again, or remove them in App Store Connect.',
+    );
+  }
+  log(`${label}: placed ${created.size} video(s)${others.length ? `, removed ${others.length} old` : ""}`);
+}
+
+async function deletePlacements(client, ids) {
+  const left = [];
+  for (const id of ids) {
+    try {
+      await client.api("DELETE", `/v1/appAssetLibraryPlacements/${id}`);
+    } catch {
+      left.push(id);
+    }
+  }
+  return left;
 }
 
 export async function previewStatus(client, appId, entries, { log = () => {} } = {}) {

@@ -9,6 +9,8 @@
 //   node ios/AppStore/tools/asc-listing.mjs assets
 //   node ios/AppStore/tools/asc-listing.mjs place [--replace]
 //
+// "screenshots" leaves a set alone when its screenshots have the MD5 checksums of the repo files,
+// in the same order. Without --replace it also leaves a set that has other screenshots.
 // "assets" uploads the header, the search-results image and the iPhone Duo screenshots
 // to the App Asset Library. It does not touch any version.
 // "place" attaches those images to the editable version. It refuses when no version is editable.
@@ -23,8 +25,8 @@
 import crypto from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { api, env, listAll } from "./asc-api.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { api, defaultClient, env, listAll } from "./asc-api.mjs";
 import { captionTexts, textProblems } from "./asset-rules.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -226,59 +228,88 @@ async function pushText(platform) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const md5 = (bytes) => crypto.createHash("md5").update(bytes).digest("hex");
+const SETTLED = new Set(["UPLOAD_COMPLETE", "COMPLETE"]);
 
-async function uploadScreenshot(setId, file) {
-  const bytes = readFileSync(file);
-  const made = await api("POST", "/v1/appScreenshots", {
-    data: { type: "appScreenshots", attributes: { fileName: basename(file), fileSize: bytes.length }, relationships: { appScreenshotSet: { data: { type: "appScreenshotSets", id: setId } } } },
+// The screenshot folders of one platform: [{ locale, folder, displayType, files }], files sorted by name.
+export function repoScreenshotSets(platform, locales = LOCALES) {
+  const out = [];
+  for (const locale of locales) {
+    for (const [folder, displayType] of Object.entries(DISPLAY_TYPES_BY_PLATFORM[platform])) {
+      const dir = join(root, "frames", locale, folder);
+      if (!existsSync(dir)) continue;
+      const files = readdirSync(dir).filter((f) => f.endsWith(".png")).sort().map((f) => join(dir, f));
+      if (files.length) out.push({ locale, folder, displayType, files });
+    }
+  }
+  return out;
+}
+
+// shots: the appScreenshots of a set in set order. checksums: the MD5 of the repo files in file order.
+export function sameScreenshots(shots, checksums) {
+  return (
+    shots.length === checksums.length &&
+    shots.every((s, i) => String(s.attributes?.sourceFileChecksum ?? "").toLowerCase() === checksums[i] && SETTLED.has(s.attributes?.assetDeliveryState?.state))
+  );
+}
+
+export const syncWords = (result, count) =>
+  ({
+    same: `${count} screenshot(s) already match the repo`,
+    kept: `${count} screenshot(s) already there, use --replace`,
+    uploaded: `${count} screenshot(s) uploaded`,
+  })[result];
+
+async function uploadScreenshot(client, setId, name, bytes) {
+  const made = await client.api("POST", "/v1/appScreenshots", {
+    data: { type: "appScreenshots", attributes: { fileName: name, fileSize: bytes.length }, relationships: { appScreenshotSet: { data: { type: "appScreenshotSets", id: setId } } } },
   });
   const shot = made.data;
-  for (const op of shot.attributes.uploadOperations) {
-    const headers = Object.fromEntries(op.requestHeaders.map((h) => [h.name, h.value]));
-    const res = await fetch(op.url, { method: op.method, headers, body: bytes.subarray(op.offset, op.offset + op.length) });
-    if (!res.ok) throw new Error(`upload part of ${basename(file)} -> ${res.status}`);
-  }
-  const md5 = crypto.createHash("md5").update(bytes).digest("hex");
-  await api("PATCH", `/v1/appScreenshots/${shot.id}`, { data: { type: "appScreenshots", id: shot.id, attributes: { uploaded: true, sourceFileChecksum: md5 } } });
+  await client.uploadParts(shot.attributes.uploadOperations, bytes, name);
+  await client.api("PATCH", `/v1/appScreenshots/${shot.id}`, { data: { type: "appScreenshots", id: shot.id, attributes: { uploaded: true, sourceFileChecksum: md5(bytes) } } });
   return shot.id;
+}
+
+// Gives one version localization the screenshots of one entry of repoScreenshotSets.
+// Returns { result: "same" | "kept" | "uploaded", count }. A failed or unfinished upload throws.
+export async function syncScreenshotSet(client, locId, entry, { replace = true, wait = sleep, polls = 40 } = {}) {
+  const label = `${entry.locale} ${entry.folder}`;
+  const files = entry.files.map((file) => {
+    const bytes = readFileSync(file);
+    return { name: basename(file), bytes, md5: md5(bytes) };
+  });
+  const sets = await client.listAll(`/v1/appStoreVersionLocalizations/${locId}/appScreenshotSets?limit=50`);
+  let set = sets.find((s) => s.attributes.screenshotDisplayType === entry.displayType);
+  if (!set) {
+    set = (await client.api("POST", "/v1/appScreenshotSets", {
+      data: { type: "appScreenshotSets", attributes: { screenshotDisplayType: entry.displayType }, relationships: { appStoreVersionLocalization: { data: { type: "appStoreVersionLocalizations", id: locId } } } },
+    })).data;
+  }
+  const existing = await client.listAll(`/v1/appScreenshotSets/${set.id}/appScreenshots?limit=50`);
+  if (sameScreenshots(existing, files.map((f) => f.md5))) return { result: "same", count: files.length };
+  if (existing.length && !replace) return { result: "kept", count: existing.length };
+  for (const old of existing) await client.api("DELETE", `/v1/appScreenshots/${old.id}`);
+  const ids = [];
+  for (const f of files) ids.push(await uploadScreenshot(client, set.id, f.name, f.bytes));
+  await client.api("PATCH", `/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`, { data: ids.map((id) => ({ type: "appScreenshots", id })) });
+  for (let i = 0; i < polls; i++) {
+    const states = (await client.listAll(`/v1/appScreenshotSets/${set.id}/appScreenshots?limit=50`)).map((s) => s.attributes.assetDeliveryState?.state);
+    if (states.includes("FAILED")) throw new Error(`${label}: an upload FAILED`);
+    if (states.every((s) => s === "COMPLETE")) return { result: "uploaded", count: ids.length };
+    if (i < polls - 1) await wait(3000);
+  }
+  throw new Error(`${label}: the screenshots are not processed after ${polls} checks`);
 }
 
 async function pushScreenshots(replace, platform) {
   const appId = env("ASC_APP_ID");
   const version = await editableVersion(appId, platform);
   const locs = await api("GET", `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=50`);
-  for (const locale of LOCALES) {
-    const loc = locs.data.find((x) => x.attributes.locale === locale);
-    if (!loc) throw new Error(`${locale}: run "text" first`);
-    const sets = await api("GET", `/v1/appStoreVersionLocalizations/${loc.id}/appScreenshotSets?limit=50`);
-    for (const [folder, displayType] of Object.entries(DISPLAY_TYPES_BY_PLATFORM[platform])) {
-      const dir = join(root, "frames", locale, folder);
-      if (!existsSync(dir)) continue;
-      const files = readdirSync(dir).filter((f) => f.endsWith(".png")).sort();
-      let set = sets.data.find((s) => s.attributes.screenshotDisplayType === displayType);
-      if (!set) {
-        set = (await api("POST", "/v1/appScreenshotSets", {
-          data: { type: "appScreenshotSets", attributes: { screenshotDisplayType: displayType }, relationships: { appStoreVersionLocalization: { data: { type: "appStoreVersionLocalizations", id: loc.id } } } },
-        })).data;
-      }
-      const existing = await api("GET", `/v1/appScreenshotSets/${set.id}/appScreenshots?limit=50`);
-      if (existing.data.length && !replace) {
-        console.log(`${locale} ${folder}: ${existing.data.length} screenshot(s) already there, use --replace`);
-        continue;
-      }
-      for (const old of existing.data) await api("DELETE", `/v1/appScreenshots/${old.id}`);
-      const ids = [];
-      for (const f of files) ids.push(await uploadScreenshot(set.id, join(dir, f)));
-      await api("PATCH", `/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`, { data: ids.map((id) => ({ type: "appScreenshots", id })) });
-      for (let i = 0; i < 40; i++) {
-        const now = await api("GET", `/v1/appScreenshotSets/${set.id}/appScreenshots?limit=50`);
-        const states = now.data.map((s) => s.attributes.assetDeliveryState?.state);
-        if (states.every((s) => s === "COMPLETE")) break;
-        if (states.includes("FAILED")) throw new Error(`${locale} ${folder}: an upload FAILED`);
-        await sleep(3000);
-      }
-      console.log(`${locale} ${folder}: ${ids.length} screenshot(s) uploaded`);
-    }
+  for (const entry of repoScreenshotSets(platform)) {
+    const loc = locs.data.find((x) => x.attributes.locale === entry.locale);
+    if (!loc) throw new Error(`${entry.locale}: run "text" first`);
+    const { result, count } = await syncScreenshotSet(defaultClient, loc.id, entry, { replace });
+    console.log(`${entry.locale} ${entry.folder}: ${syncWords(result, count)}`);
   }
 }
 
@@ -302,11 +333,7 @@ async function uploadLibraryImage(libId, locale, rel, file, spec, name) {
     },
   });
   const id = made.data.id;
-  for (const op of made.data.attributes.uploadOperations) {
-    const headers = Object.fromEntries(op.requestHeaders.map((h) => [h.name, h.value]));
-    const res = await fetch(op.url, { method: op.method, headers, body: bytes.subarray(op.offset, op.offset + op.length) });
-    if (!res.ok) throw new Error(`${locale} ${rel}: upload part -> ${res.status}`);
-  }
+  await defaultClient.uploadParts(made.data.attributes.uploadOperations, bytes, `${locale} ${rel}`);
   await api("PATCH", `/v1/appAssetLibraryImages/${id}`, { data: { type: "appAssetLibraryImages", id, attributes: { uploaded: true } } });
   for (let i = 0; i < 60; i++) {
     const now = (await api("GET", `/v1/appAssetLibraryImages/${id}`)).data.attributes;
@@ -432,31 +459,35 @@ async function status(platform) {
   }
 }
 
-const [cmd, ...flags] = process.argv.slice(2);
-const replace = flags.includes("--replace");
-const platformAt = flags.indexOf("--platform");
-const platform = platformAt === -1 ? "IOS" : flags[platformAt + 1];
-if (!DISPLAY_TYPES_BY_PLATFORM[platform]) {
-  console.log("--platform must be IOS or MAC_OS");
-  process.exit(2);
+function main(argv) {
+  const [cmd, ...flags] = argv;
+  const replace = flags.includes("--replace");
+  const platformAt = flags.indexOf("--platform");
+  const platform = platformAt === -1 ? "IOS" : flags[platformAt + 1];
+  if (!DISPLAY_TYPES_BY_PLATFORM[platform]) {
+    console.log("--platform must be IOS or MAC_OS");
+    process.exit(2);
+  }
+  if ((cmd === "assets" || cmd === "place") && platform !== "IOS") {
+    console.log(`"${cmd}" works for IOS only`);
+    process.exit(2);
+  }
+  const run = {
+    check: async () => process.exit(check() ? 0 : 1),
+    status: () => status(platform),
+    text: () => pushText(platform),
+    screenshots: () => pushScreenshots(replace, platform),
+    assets: pushAssets,
+    place: () => placeAssets(replace),
+  }[cmd];
+  if (!run) {
+    console.log("usage: asc-listing.mjs check | status | text | screenshots [--replace] | assets | place [--replace]  (--platform IOS|MAC_OS)");
+    process.exit(2);
+  }
+  run().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
 }
-if ((cmd === "assets" || cmd === "place") && platform !== "IOS") {
-  console.log(`"${cmd}" works for IOS only`);
-  process.exit(2);
-}
-const run = {
-  check: async () => process.exit(check() ? 0 : 1),
-  status: () => status(platform),
-  text: () => pushText(platform),
-  screenshots: () => pushScreenshots(replace, platform),
-  assets: pushAssets,
-  place: () => placeAssets(replace),
-}[cmd];
-if (!run) {
-  console.log("usage: asc-listing.mjs check | status | text | screenshots [--replace] | assets | place [--replace]  (--platform IOS|MAC_OS)");
-  process.exit(2);
-}
-run().catch((e) => {
-  console.error(e.message);
-  process.exit(1);
-});
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));

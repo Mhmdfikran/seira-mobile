@@ -1,6 +1,7 @@
 package bot.seira.companion.storage
 
 import android.content.SharedPreferences
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.TokenStore
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -155,10 +156,10 @@ class KeystoreTokenStoreTest {
                 outcome = error
             }
         }
-        withTimeout(2_000) { entered.await() }
+        withTimeout(TestWaits.ASYNC_MS) { entered.await() }
         job.cancel()
         release.complete(Unit)
-        withTimeout(2_000) { job.join() }
+        withTimeout(TestWaits.ASYNC_MS) { job.join() }
 
         assertTrue(
             outcome is CancellationException,
@@ -181,7 +182,8 @@ class KeystoreTokenStoreTest {
             }
         }, callerThreadName)
         thread.start()
-        thread.join(5_000)
+        thread.join(TestWaits.ASYNC_MS)
+        check(!thread.isAlive) { "caller thread did not finish" }
         failure?.let { throw it }
     }
 

@@ -1,7 +1,6 @@
 package bot.seira.companion.ui
 
 import android.content.Context
-import android.os.Looper
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -32,6 +31,7 @@ import bot.seira.companion.core.GoalRunCard
 import bot.seira.companion.core.Message
 import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.core.ThreadRef
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -46,7 +46,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -117,7 +116,7 @@ class RunCardsRenderTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(bot.id) != null }
+        compose.waitFor { scene.session.state.value.bot(bot.id) != null }
         compose.waitForIdle()
     }
 
@@ -151,9 +150,8 @@ class RunCardsRenderTest {
 
     // The task list comes over a real socket, so the main looper needs a turn after each poll.
     private fun awaitText(text: String) {
-        compose.waitUntil(TASKS_LOAD_MS) {
+        compose.waitFor {
             Thread.sleep(25)
-            shadowOf(Looper.getMainLooper()).idle()
             compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -285,10 +283,6 @@ class RunCardsRenderTest {
         ).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.call_record_nothing)).assertIsDisplayed()
-    }
-
-    private companion object {
-        const val TASKS_LOAD_MS = 20_000L
     }
 
     private fun json(body: String, code: Int = 200): MockResponse = MockResponse()

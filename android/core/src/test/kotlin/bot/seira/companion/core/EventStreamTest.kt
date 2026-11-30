@@ -69,7 +69,7 @@ class EventStreamTest {
             chunks = listOf("data: {\"kind\":\"hello\",\"cursor\":\"abc12345:0\",\"resumed\":false}\n\n"),
             blockAtEnd = true,
         )
-        val frames = withTimeout(2_000) {
+        val frames = withTimeout(TestWaits.ASYNC_MS) {
             eventStream(request, client(body)).take(1).toList()
         }
         assertEquals(1, frames.size)

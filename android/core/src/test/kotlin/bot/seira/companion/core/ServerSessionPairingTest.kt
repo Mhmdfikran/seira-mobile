@@ -188,7 +188,7 @@ class ServerSessionPairingTest {
         val saved = assertNotNull(Connection.parse("https://mini.example")).copy(serverEnvironmentId = "old-env")
         Fixture(saved = saved).use { f ->
             f.session.connect()
-            withTimeout(5_000) { f.session.status.first { it == Session.Status.Unauthorized } }
+            withTimeout(TestWaits.ASYNC_MS) { f.session.status.first { it == Session.Status.Unauthorized } }
             assertEquals(0, f.streamStarts)
             assertTrue(f.requests.isNotEmpty())
             assertTrue(f.requests.all { it.header("Authorization") == null })
@@ -278,7 +278,7 @@ class ServerSessionPairingTest {
         assertNotNull(Connection.parse("https://mini.example")).copy(serverEnvironmentId = "env-fixture")
 
     private suspend fun Fixture.logouts(expected: Int): List<Request> {
-        withTimeout(5_000) { while (requests.count { it.url.encodedPath == "/api/auth/logout" } < expected) delay(10) }
+        withTimeout(TestWaits.ASYNC_MS) { while (requests.count { it.url.encodedPath == "/api/auth/logout" } < expected) delay(10) }
         delay(100)
         return requests.filter { it.url.encodedPath == "/api/auth/logout" }
     }
@@ -318,12 +318,12 @@ class ServerSessionPairingTest {
     fun aLogoutThatNeverAnswersDoesNotHoldBackSignOut() = runBlocking<Unit> {
         val release = java.util.concurrent.CountDownLatch(1)
         Fixture(saved = serverSaved()) { request ->
-            if (request.url.encodedPath == "/api/auth/logout") release.await(30, java.util.concurrent.TimeUnit.SECONDS)
+            if (request.url.encodedPath == "/api/auth/logout") release.await(TestWaits.ASYNC_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
             null
         }.use { f ->
             try {
                 f.session.awaitRestored()
-                withTimeout(5_000) { f.session.signOutAndAwait() }
+                withTimeout(TestWaits.ASYNC_MS) { f.session.signOutAndAwait() }
                 assertEquals(Session.Status.Unpaired, f.session.status.value)
                 assertTrue(f.tokens.values.isEmpty())
             } finally {

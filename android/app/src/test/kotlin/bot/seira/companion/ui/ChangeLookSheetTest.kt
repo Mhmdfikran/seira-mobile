@@ -27,6 +27,7 @@ import bot.seira.companion.core.ModelSelection
 import bot.seira.companion.core.Session
 import bot.seira.companion.core.SeiraLook
 import bot.seira.companion.core.StreamFrame
+import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.assertEquals
 import kotlinx.coroutines.awaitCancellation
@@ -108,7 +109,7 @@ class ChangeLookSheetTest {
         var closed = false
         showSheet { closed = true }
         pickBlueAndSave()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTextCount("Couldn't save. Try again.") > 0 }
+        compose.waitFor { compose.onAllNodesWithTextCount("Couldn't save. Try again.") > 0 }
         compose.onNodeWithText("Couldn't save. Try again.").assertIsDisplayed()
         compose.onNodeWithText("Avatar").assertIsDisplayed()
         assertEquals(false, closed)
@@ -121,7 +122,7 @@ class ChangeLookSheetTest {
         var closed = false
         showSheet { closed = true }
         pickBlueAndSave()
-        compose.waitUntil(10_000) { closed }
+        compose.waitFor { closed }
         assertEquals(1, patches.size)
         val body = CompanionJson.parseToJsonElement(patches.single().body.readUtf8()) as JsonObject
         assertEquals(setOf("color"), body.keys)
@@ -138,7 +139,7 @@ class ChangeLookSheetTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(10_000) { wiring.session.status.value is Session.Status.Live }
+        compose.waitFor { wiring.session.status.value is Session.Status.Live }
         compose.onNodeWithText("Colour").performClick()
         compose.onNodeWithContentDescription("Blue").performClick()
         compose.onNodeWithContentDescription("Blue").assertIsSelected()
@@ -178,7 +179,7 @@ class ChangeLookSheetTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(10_000) { wiring.session.status.value is Session.Status.Live }
+        compose.waitFor { wiring.session.status.value is Session.Status.Live }
     }
 
     private fun pickBlueAndSave() {

@@ -1,5 +1,6 @@
 package bot.seira.companion.avatar
 
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.AvatarCrop
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.ModelSelection
@@ -256,7 +257,7 @@ class AvatarImageStoreTest {
             decode = {
                 decodes.incrementAndGet()
                 started.countDown()
-                check(release.await(2, TimeUnit.SECONDS))
+                check(release.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
                 DecodedAvatar.forTest(byteCost = 32)
             },
         )
@@ -266,7 +267,7 @@ class AvatarImageStoreTest {
         val b = async(Dispatchers.Default) {
             store.bitmapFor(bot(avatarUrl = "/api/attachments/shared.png"))
         }
-        assertTrue(started.await(2, TimeUnit.SECONDS))
+        assertTrue(started.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
         // Give the joiner time to attach to the in-flight deferred.
         withContext(Dispatchers.Default) { Thread.sleep(30) }
         release.countDown()
@@ -283,29 +284,32 @@ class AvatarImageStoreTest {
         // remove/complete, leaving joiners and later callers on an orphaned deferred.
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
+        val decodes = AtomicInteger(0)
         val store = AvatarImageStore(
             fetch = { byteArrayOf(9) },
             decode = {
-                started.countDown()
-                check(release.await(2, TimeUnit.SECONDS))
+                if (decodes.getAndIncrement() == 0) {
+                    started.countDown()
+                    check(release.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
+                }
                 DecodedAvatar.forTest(byteCost = 8)
             },
         )
         val leader = async(Dispatchers.Default) {
             store.bitmapFor(bot(avatarUrl = "/api/attachments/cancel.png"))
         }
-        assertTrue(started.await(2, TimeUnit.SECONDS))
+        assertTrue(started.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
         val joiner = async(Dispatchers.Default) {
             store.bitmapFor(bot(avatarUrl = "/api/attachments/cancel.png"))
         }
         withContext(Dispatchers.Default) { Thread.sleep(30) }
         leader.cancel()
         // Joiners must unblock on the cancel transition — not after decode returns.
-        withTimeout(2_000) {
+        withTimeout(TestWaits.ASYNC_MS) {
             assertNull(joiner.await())
         }
         release.countDown()
-        withTimeout(2_000) { leader.join() }
+        withTimeout(TestWaits.ASYNC_MS) { leader.join() }
         // Path must be claimable again — not stuck on an orphaned inflight entry.
         val again = store.bitmapFor(bot(avatarUrl = "/api/attachments/cancel.png"))
         assertNull(again)
@@ -341,7 +345,7 @@ class AvatarImageStoreTest {
                 fetches.incrementAndGet()
                 if (bot.avatarUrl == slowPath) {
                     holderEntered.countDown()
-                    check(releaseHolder.await(5, TimeUnit.SECONDS))
+                    check(releaseHolder.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
                     byteArrayOf(1)
                 } else {
                     releaseCancelled.await()
@@ -361,7 +365,7 @@ class AvatarImageStoreTest {
 
         // The lock holder: a leader on a real worker thread, parked in fetch.
         launch(Dispatchers.Default) { store.bytesFor(bot(id = "holder", avatarUrl = slowPath)) }
-        assertTrue(holderEntered.await(5, TimeUnit.SECONDS))
+        assertTrue(holderEntered.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
 
         // Its joiner. Resumed from inside the holder's critical section, it
         // cancels the other leader from there.
@@ -372,17 +376,17 @@ class AvatarImageStoreTest {
 
         releaseHolder.countDown()
 
-        withTimeout(5_000) {
+        withTimeout(TestWaits.ASYNC_MS) {
             assertNull(
                 stranded.await(),
                 "a cancelled leader must release the callers parked behind it",
             )
         }
-        withTimeout(5_000) { cancelledLeader.join() }
+        withTimeout(TestWaits.ASYNC_MS) { cancelledLeader.join() }
 
         // And the path has to be claimable again, not owned by a dead leader.
         releaseCancelled.complete(Unit)
-        val again = withTimeout(5_000) {
+        val again = withTimeout(TestWaits.ASYNC_MS) {
             store.bytesFor(bot(id = "later", avatarUrl = cancelledPath))
         }
         assertContentEquals(byteArrayOf(2), again, "the stale in-flight entry outlived its leader")

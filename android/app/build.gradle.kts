@@ -7,6 +7,7 @@ plugins {
     id("com.android.application")
     kotlin("plugin.compose")
     kotlin("plugin.serialization")
+    id("org.gradle.test-retry")
 }
 
 // Remote push needs the Firebase client config of the maintainer's project. It
@@ -397,4 +398,17 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation(composeBom)
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// On CI a failed test runs again, up to two times, so the report shows
+// whether the failure repeats. A failure on the first attempt still fails the
+// build: a retry must not hide an intermittent defect.
+tasks.withType<Test>().configureEach {
+    retry {
+        if (providers.environmentVariable("CI").orNull == "true") {
+            maxRetries.set(2)
+            maxFailures.set(10)
+        }
+        failOnPassedAfterRetry.set(true)
+    }
 }

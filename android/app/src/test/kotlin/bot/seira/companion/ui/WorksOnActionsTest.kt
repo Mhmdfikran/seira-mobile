@@ -1,7 +1,6 @@
 package bot.seira.companion.ui
 
 import android.content.Context
-import android.os.Looper
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -26,6 +25,7 @@ import bot.seira.companion.core.Message
 import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.ToolActivity
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -39,7 +39,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -116,9 +115,7 @@ class WorksOnActionsTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) {
-            // Robolectric: waitUntil does not run the main looper, where the session resumes after a network reply.
-            shadowOf(Looper.getMainLooper()).idle()
+        compose.waitFor {
             scene.session.state.value.bot(bot.id) != null
         }
         compose.waitForIdle()
@@ -129,7 +126,7 @@ class WorksOnActionsTest {
     @Test
     fun offersBothActionsWhenTheOwnServerIsReady() {
         show()
-        compose.waitUntil(5_000) { count("Use your own server") > 0 }
+        compose.waitFor { count("Use your own server") > 0 }
         compose.onNodeWithText("Work without a computer").assertIsDisplayed()
     }
 
@@ -145,7 +142,7 @@ class WorksOnActionsTest {
     fun offersOnlyNoComputerWhenThereIsNoOwnServer() {
         ownServerConfigured = false
         show()
-        compose.waitUntil(5_000) { count("Work without a computer") > 0 }
+        compose.waitFor { count("Work without a computer") > 0 }
         compose.onNodeWithText("Work without a computer").assertIsDisplayed()
         assertEquals(0, count("Use your own server"))
     }
@@ -163,9 +160,9 @@ class WorksOnActionsTest {
         patchStatus = 403
         patchBody = """{"error":"a paired device may change how a bot looks"}"""
         show()
-        compose.waitUntil(5_000) { count("Work without a computer") > 0 }
+        compose.waitFor { count("Work without a computer") > 0 }
         compose.onNodeWithText("Work without a computer").performClick()
-        compose.waitUntil(5_000) { count("Change this on the computer.") > 0 }
+        compose.waitFor { count("Change this on the computer.") > 0 }
         assertEquals(0, count("a paired device may change how a bot looks"))
     }
 
@@ -178,9 +175,9 @@ class WorksOnActionsTest {
     @Test
     fun aTapSendsExactlyComputerOffAndShowsTheNewPlace() {
         show()
-        compose.waitUntil(5_000) { count("Work without a computer") > 0 }
+        compose.waitFor { count("Work without a computer") > 0 }
         compose.onNodeWithText("Work without a computer").performClick()
-        compose.waitUntil(5_000) { count("Now works without a computer.") > 0 }
+        compose.waitFor { count("Now works without a computer.") > 0 }
         assertEquals(listOf("""{"computer":"off"}"""), patches)
     }
 
@@ -189,9 +186,9 @@ class WorksOnActionsTest {
         patchStatus = 409
         patchBody = """{"error":"Set up your own server first."}"""
         show()
-        compose.waitUntil(5_000) { count("Use your own server") > 0 }
+        compose.waitFor { count("Use your own server") > 0 }
         compose.onNodeWithText("Use your own server").performClick()
-        compose.waitUntil(5_000) { count("Set up your own server first.") > 0 }
+        compose.waitFor { count("Set up your own server first.") > 0 }
         assertEquals(listOf("""{"computer":"cloud","cloudBackend":"vps"}"""), patches)
     }
 

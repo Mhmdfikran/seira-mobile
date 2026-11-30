@@ -28,6 +28,7 @@ import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.core.ToolActivity
 import bot.seira.companion.ui.theme.Seira
 import bot.seira.companion.ui.theme.ThemeMode
+import bot.seira.companion.waitFor
 import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -153,7 +154,7 @@ class ChatScreenshotTest {
             ),
         )
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(scout.id) != null }
+        compose.waitFor { scene.session.state.value.bot(scout.id) != null }
         compose.waitForIdle()
         if (sheet) {
             compose.onNodeWithContentDescription("More").performClick()

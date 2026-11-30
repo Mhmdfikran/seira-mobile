@@ -575,7 +575,7 @@ class SessionRuntimeIsolationTest {
             requests.incrementAndGet()
             chain.request().body?.let { body -> bodies.add(Buffer().also { sink -> body.writeTo(sink) }.readUtf8()) }
             started.countDown()
-            check(released.await(5, TimeUnit.SECONDS)) { "request was never released" }
+            check(released.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)) { "request was never released" }
             Response.Builder()
                 .request(chain.request())
                 .protocol(Protocol.HTTP_1_1)
@@ -586,7 +586,7 @@ class SessionRuntimeIsolationTest {
         }.build()
 
         suspend fun awaitParked() {
-            assertTrue(withContext(Dispatchers.IO) { started.await(5, TimeUnit.SECONDS) }, "request never started")
+            assertTrue(withContext(Dispatchers.IO) { started.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS) }, "request never started")
         }
 
         fun release() = released.countDown()

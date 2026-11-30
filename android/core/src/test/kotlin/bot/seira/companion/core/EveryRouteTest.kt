@@ -289,7 +289,7 @@ class EveryRouteTest {
             h.session.connect()
             h.waitForStream()
             assertEquals(tunnelName, h.streamHosts.first())
-            withTimeout(5_000) {
+            withTimeout(TestWaits.ASYNC_MS) {
                 while (h.store.saved?.activeEndpoint?.host != tunnelName) delay(20)
             }
         }
@@ -304,8 +304,8 @@ class EveryRouteTest {
         )
         Harness(saved, routeChoice = { RouteChoice(null, failures) }, vpn = false, streamError = java.net.ConnectException("refused")).use { h ->
             h.session.connect()
-            withTimeout(5_000) { while (h.session.routeAdvice.value == null) delay(20) }
-            withTimeout(5_000) { while (h.session.status.value !is Session.Status.Offline) delay(20) }
+            withTimeout(TestWaits.ASYNC_MS) { while (h.session.routeAdvice.value == null) delay(20) }
+            withTimeout(TestWaits.ASYNC_MS) { while (h.session.status.value !is Session.Status.Offline) delay(20) }
             assertEquals(
                 ConnectionAdvice.TAILSCALE_OFF + " The internet address did not answer either. Check that the computer is on.",
                 (h.session.status.value as Session.Status.Offline).message,
@@ -326,7 +326,7 @@ class EveryRouteTest {
         )
         Harness(saved, metadata = { snapshot }).use { h ->
             h.session.connect()
-            withTimeout(5_000) {
+            withTimeout(TestWaits.ASYNC_MS) {
                 while (h.store.saved?.endpoints.orEmpty().none { it.url == added.url }) delay(20)
             }
             assertEquals(Session.Status.Live, h.session.status.value)
@@ -342,7 +342,7 @@ class EveryRouteTest {
             throw APIError.Status(404)
         }).use { h ->
             h.session.connect()
-            withTimeout(5_000) { while (!asked) delay(20) }
+            withTimeout(TestWaits.ASYNC_MS) { while (!asked) delay(20) }
             delay(200)
             assertEquals(Session.Status.Live, h.session.status.value)
             assertNull(h.session.actionError)
@@ -365,7 +365,7 @@ class EveryRouteTest {
             assertEquals(tailnetName, h.streamHosts.last())
             answering.set(tunnelName)
             changes.emit(Unit)
-            withTimeout(5_000) { while (h.streamHosts.last() != tunnelName) delay(20) }
+            withTimeout(TestWaits.ASYNC_MS) { while (h.streamHosts.last() != tunnelName) delay(20) }
         }
     }
 
@@ -438,7 +438,7 @@ class EveryRouteTest {
             routeChoiceFn = routeChoice,
         )
 
-        suspend fun waitForStream() = withTimeout(5_000) { while (streamHosts.isEmpty()) delay(20) }
+        suspend fun waitForStream() = withTimeout(TestWaits.ASYNC_MS) { while (streamHosts.isEmpty()) delay(20) }
 
         override fun close() {
             session.disconnect()

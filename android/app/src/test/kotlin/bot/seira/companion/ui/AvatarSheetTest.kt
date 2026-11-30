@@ -31,6 +31,7 @@ import bot.seira.companion.core.ModelSelection
 import bot.seira.companion.core.SeiraLook
 import bot.seira.companion.core.Session
 import bot.seira.companion.core.StreamFrame
+import bot.seira.companion.waitFor
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlinx.coroutines.awaitCancellation
@@ -216,7 +217,7 @@ class AvatarSheetTest {
         compose.onNodeWithText("Colour").performClick()
         compose.onNodeWithContentDescription("Blue").performClick()
         compose.onNodeWithTag("change-look-save").performClick()
-        compose.waitUntil(10_000) { writes.size == 2 }
+        compose.waitFor { writes.size == 2 }
         assertEquals("PATCH /api/bots/b1", writes[0].first)
         assertEquals(setOf("color"), writes[0].second.keys)
         assertEquals("PATCH /api/bots/b1/profile", writes[1].first)
@@ -230,7 +231,7 @@ class AvatarSheetTest {
         showSheet(hidden)
         compose.onNodeWithTag("avatar-tab-upload").performClick()
         compose.onNodeWithTag("avatar-use").performClick()
-        compose.waitUntil(10_000) { writes.size == 1 }
+        compose.waitFor { writes.size == 1 }
         assertEquals("PATCH /api/bots/b1/profile", writes.single().first)
         assertEquals(setOf("avatarCrop"), writes.single().second.keys)
         assertEquals("circle", writes.single().second.getValue("avatarCrop").jsonPrimitive.content)
@@ -241,7 +242,7 @@ class AvatarSheetTest {
         start(served = shown)
         showSheet(shown)
         compose.onNodeWithTag("avatar-remove").performClick()
-        compose.waitUntil(10_000) { writes.size == 1 }
+        compose.waitFor { writes.size == 1 }
         val sent = writes.single().second
         assertEquals(setOf("avatarUrl", "avatarCrop"), sent.keys)
         assertEquals(JsonNull, sent.getValue("avatarUrl"))
@@ -253,12 +254,12 @@ class AvatarSheetTest {
         start(served = plain, generated = hidden.copy(avatarCrop = null), imageGen = true)
         showSheet(plain)
         compose.onNodeWithTag("avatar-tab-generate").performClick()
-        compose.waitUntil(10_000) { scene!!.session.status.value is Session.Status.Live }
-        compose.waitUntil(10_000) { requests.any { it.first == "GET /api/config" } }
+        compose.waitFor { scene!!.session.status.value is Session.Status.Live }
+        compose.waitFor { requests.any { it.first == "GET /api/config" } }
         compose.onNodeWithTag("avatar-prompt").performTextInput("a fox")
-        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("avatar-generate").assertIsEnabled() }.isSuccess }
+        compose.waitFor { runCatching { compose.onNodeWithTag("avatar-generate").assertIsEnabled() }.isSuccess }
         compose.onNodeWithTag("avatar-generate").performClick()
-        compose.waitUntil(10_000) { requests.any { it.first == "PATCH /api/bots/b1/profile" } }
+        compose.waitFor { requests.any { it.first == "PATCH /api/bots/b1/profile" } }
         assertEquals("POST /api/bots/b1/avatar/generate", requests.first { it.first.startsWith("POST") }.first)
         assertEquals("a fox", requests.first { it.first.startsWith("POST") }.second.getValue("prompt").jsonPrimitive.content)
         val patch = requests.first { it.first == "PATCH /api/bots/b1/profile" }.second
@@ -270,11 +271,11 @@ class AvatarSheetTest {
         start(served = shown, generated = null, imageGen = true)
         showSheet(shown)
         compose.onNodeWithTag("avatar-tab-generate").performClick()
-        compose.waitUntil(10_000) { requests.any { it.first == "GET /api/config" } }
+        compose.waitFor { requests.any { it.first == "GET /api/config" } }
         compose.onNodeWithTag("avatar-prompt").performTextInput("a fox")
-        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("avatar-generate").assertIsEnabled() }.isSuccess }
+        compose.waitFor { runCatching { compose.onNodeWithTag("avatar-generate").assertIsEnabled() }.isSuccess }
         compose.onNodeWithTag("avatar-generate").performClick()
-        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("avatar-note").assertIsDisplayed() }.isSuccess }
+        compose.waitFor { runCatching { compose.onNodeWithTag("avatar-note").assertIsDisplayed() }.isSuccess }
         compose.onNodeWithText("Couldn't make the picture. Try again.").assertIsDisplayed()
         compose.onNodeWithTag("avatar-tab-generate").assertIsSelected()
         assertEquals(shown.avatarUrl, scene!!.session.state.value.bot("b1")?.avatarUrl)
@@ -351,6 +352,6 @@ class AvatarSheetTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(10_000) { wiring.session.status.value is Session.Status.Live }
+        compose.waitFor { wiring.session.status.value is Session.Status.Live }
     }
 }

@@ -367,7 +367,7 @@ class PortP104IntegratedTest {
             try {
                 invalidSession.session.awaitRestored()
                 invalidSession.session.connect()
-                eventually(timeoutMillis = FAILOVER_TIMEOUT_MS) {
+                eventually {
                     val protectedRouteIsLive = invalidSession.session.status.value == Session.Status.Live &&
                         sidecar.requests(TAILNET, "/api/events").isNotEmpty()
                     val retriedInvalidAuthority = sidecar.tlsAttempts(INVALID_TLS) >= 2 &&
@@ -403,7 +403,7 @@ class PortP104IntegratedTest {
                 try {
                     running.session.awaitRestored()
                     running.session.connect()
-                    eventually(timeoutMillis = FAILOVER_TIMEOUT_MS) {
+                    eventually {
                         running.session.status.value == Session.Status.Live &&
                             sidecar.requests(TAILNET, "/api/events").isNotEmpty()
                     }
@@ -434,12 +434,12 @@ class PortP104IntegratedTest {
             try {
                 running.session.awaitRestored()
                 running.session.connect()
-                eventually(timeoutMillis = 2_000) {
+                eventually {
                     sidecar.requests(TAILNET, "/api/events").isNotEmpty()
                 }
                 // Observe the attempt after the live 2s backoff instead of racing it with a fixed
                 // sleep. The protected-only set wraps to hosted; a broadened set reaches LAN.
-                eventually(timeoutMillis = 5_000) {
+                eventually {
                     sidecar.requests(HOSTED, "/api/events").size >= 2 ||
                         sidecar.requests(LEGACY_LAN, "/api/events").isNotEmpty()
                 }
@@ -478,7 +478,7 @@ class PortP104IntegratedTest {
                     } else {
                         // Wait for the next real attempt after the 1s backoff. A fixed delay could
                         // assert before a slow CI worker had actually dialed the wrong route.
-                        eventually(timeoutMillis = 4_000) {
+                        eventually {
                             sidecar.requests(path = "/api/events").size >= 2
                         }
                     }
@@ -530,8 +530,8 @@ class PortP104IntegratedTest {
         eventually { session.status.value == Session.Status.Live }
     }
 
-    private suspend fun eventually(timeoutMillis: Long = 2_500, condition: () -> Boolean) {
-        withTimeout(timeoutMillis) {
+    private suspend fun eventually(condition: () -> Boolean) {
+        withTimeout(TestWaits.ASYNC_MS) {
             while (!condition()) delay(20)
         }
     }
@@ -572,18 +572,6 @@ class PortP104IntegratedTest {
     )
 
     companion object {
-        /**
-         * A hang detector, not a latency budget. Reaching the protected route after a refused
-         * authority costs a reconnect backoff — Session doubles it 1s → 15s — plus real TLS
-         * handshakes against three MockWebServers on a shared CI runner. A window sized for a
-         * quiet laptop fails the run for being slow rather than for being wrong, which is what
-         * happened: one timeout in ~31 runs, on a tree whose android/ was byte-identical to a
-         * green main. eventually() returns the moment its condition holds, so a generous
-         * ceiling costs a passing run nothing — it only bounds how long we wait before calling
-         * it hung. The assertions after each wait are what still judge the routing.
-         */
-        const val FAILOVER_TIMEOUT_MS = 15_000L
-
         const val CONNECTION_ID = "p1-04-connection"
         const val DEVICE_ID = "p1-04-device"
         const val DEVICE_TOKEN = "seira_device_p1_04_secret"

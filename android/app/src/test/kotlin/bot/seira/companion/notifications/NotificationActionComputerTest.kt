@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import bot.seira.companion.R
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.ConnectionRegistry
 import bot.seira.companion.core.ConnectionRegistryRestore
@@ -112,7 +113,7 @@ class NotificationActionComputerTest {
         val sent = NotificationActionHandler(session, poster).reply(request, "On my way")
 
         assertTrue(sent)
-        assertNotNull(alphaAnswers.answers.poll(5, TimeUnit.SECONDS))
+        assertNotNull(alphaAnswers.answers.poll(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
         assertEquals(0, betaAnswers.answers.size)
         assertEquals(alpha.id, session.connection.value?.id)
     }
@@ -130,7 +131,7 @@ class NotificationActionComputerTest {
         val approved = NotificationActionHandler(session, poster).approve(request)
 
         assertTrue(approved)
-        assertNotNull(alphaAnswers.answers.poll(5, TimeUnit.SECONDS))
+        assertNotNull(alphaAnswers.answers.poll(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
         assertEquals(0, betaAnswers.answers.size)
     }
 

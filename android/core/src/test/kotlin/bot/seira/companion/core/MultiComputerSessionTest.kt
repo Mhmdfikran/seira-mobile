@@ -245,7 +245,7 @@ class MultiComputerSessionTest {
         runCurrent()
 
         val action = async { session.interrupt(sampleBot) }
-        assertTrue(withContext(Dispatchers.IO) { started.await(5, TimeUnit.SECONDS) })
+        assertTrue(withContext(Dispatchers.IO) { started.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS) })
         session.switchComputer(pro.id)
         runCurrent()
         assertEquals(pro, session.connection.value)
@@ -334,7 +334,7 @@ class MultiComputerSessionTest {
             val release = CountDownLatch(1)
             val http = OkHttpClient.Builder().addInterceptor { chain ->
                 started.countDown()
-                check(release.await(5, TimeUnit.SECONDS)) { "overview request was never released" }
+                check(release.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)) { "overview request was never released" }
                 Response.Builder()
                     .request(chain.request())
                     .protocol(Protocol.HTTP_1_1)
@@ -357,7 +357,7 @@ class MultiComputerSessionTest {
 
             val result = async { session.loadOverview("bot-1") }
             try {
-                assertTrue(withContext(Dispatchers.IO) { started.await(5, TimeUnit.SECONDS) })
+                assertTrue(withContext(Dispatchers.IO) { started.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS) })
                 session.switchComputer(pro.id)
                 runCurrent()
                 assertEquals(pro, session.connection.value)
@@ -390,7 +390,7 @@ class MultiComputerSessionTest {
     ): OkHttpClient = OkHttpClient.Builder().addInterceptor { chain ->
         if (parkOnce.compareAndSet(true, false)) {
             started.countDown()
-            check(release.await(5, TimeUnit.SECONDS)) { "timed out waiting to release parked 401" }
+            check(release.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)) { "timed out waiting to release parked 401" }
         }
         unauthorizedResponse(chain.request())
     }.build()

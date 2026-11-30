@@ -175,4 +175,27 @@ These rules come from Apple's app preview specifications and the
 - The poster frame is the frame at 5 seconds unless you pick another one in App Store Connect.
 - There is no Mac preview yet. The iPhone Duo set has no preview.
 
-The tools do not upload previews. Upload them in App Store Connect.
+### Upload
+
+Apple deprecated `appPreviewSets`. `asc-previews.mjs` uses the App Asset Library.
+Run `previews.mjs check` first. The env vars are the same as in section 3.
+
+```bash
+node ios/AppStore/tools/previews.mjs check
+node ios/AppStore/tools/asc-previews.mjs status
+node ios/AppStore/tools/asc-previews.mjs upload
+node ios/AppStore/tools/asc-previews.mjs submit
+node ios/AppStore/tools/asc-previews.mjs place
+node ios/AppStore/tools/asc-previews.mjs place --live
+```
+
+- `status` only reads. It shows the iOS versions, the uploaded videos, the open review submissions and the placements.
+- `upload` puts the videos in the App Asset Library. The poster frame is at 5 seconds.
+  It reuses a video with the same content. It changes no version.
+- `submit` sends the uploaded videos to App Review alone, without an app version.
+  Apple allows one such submission in review for each platform. The command stops until an open one is complete.
+- `place` puts the videos on the editable iOS version. They go to review with that version.
+  It refuses when no version is editable.
+- `place --live` puts `APPROVED` videos on the live version.
+  Run it again after a new version goes live, because placements belong to one version.
+- `--replace` changes a set that holds other previews. Without it the tools keep them.

@@ -36,12 +36,20 @@ export function planClips(meta) {
     if (!(b.at > a.at)) throw new Error(`clip ${clips.length + 1}: out is not after in`);
     const start = ms(a.at - meta.recordingStart);
     if (start < 0) throw new Error(`clip ${clips.length + 1}: starts before the recording`);
-    clips.push({ start, end: ms(b.at - meta.recordingStart) });
+    const clip = { start, end: ms(b.at - meta.recordingStart) };
+    if (b.hold !== undefined) {
+      if (!(Number.isFinite(b.hold) && b.hold > 0 && b.hold <= 3)) {
+        throw new Error(`clip ${clips.length + 1}: hold must be more than 0 and at most 3 seconds`);
+      }
+      clip.hold = ms(b.hold);
+    }
+    clips.push(clip);
   }
   return clips;
 }
 
-export const clipTotal = (clips) => ms(clips.reduce((sum, c) => sum + (c.end - c.start), 0));
+export const clipLength = (c) => ms(c.end - c.start + (c.hold ?? 0));
+export const clipTotal = (clips) => ms(clips.reduce((sum, c) => sum + clipLength(c), 0));
 
 export function buildEncodeArgs({ input, output, clips, width, height, bitrate }) {
   const n = clips.length;
@@ -49,7 +57,10 @@ export function buildEncodeArgs({ input, output, clips, width, height, bitrate }
   const base = "[0:v]tpad=stop_mode=clone:stop_duration=10,fps=30";
   const head = n === 1 ? `${base}[s0]` : `${base},split=${n}${labels}`;
   const trims = clips.map(
-    (c, k) => `[s${k}]trim=start=${c.start}:end=${c.end},setpts=PTS-STARTPTS[c${k}]`,
+    (c, k) =>
+      `[s${k}]trim=start=${c.start}:end=${c.end},setpts=PTS-STARTPTS` +
+      (c.hold ? `,tpad=stop_mode=clone:stop_duration=${c.hold}` : "") +
+      `[c${k}]`,
   );
   const joined = clips.map((_, k) => `[c${k}]`).join("");
   const tail =
@@ -222,7 +233,7 @@ function encode(rawDir, flags) {
       const mov = join(rawDir, meta.video ?? `${name}.mov`);
       if (!existsSync(mov)) throw new Error(`missing ${relative(rawDir, mov)}`);
       const clips = planClips(meta);
-      clips.forEach((c, k) => console.log(`${name} clip ${k + 1}: ${ms(c.end - c.start)}s`));
+      clips.forEach((c, k) => console.log(`${name} clip ${k + 1}: ${clipLength(c)}s${c.hold ? ` (hold ${c.hold}s)` : ""}`));
       const total = clipTotal(clips);
       console.log(`${name} total: ${total}s`);
       if (total < MIN_SECONDS || total > MAX_SECONDS) {

@@ -131,6 +131,10 @@ The job records the whole test run of each simulator with `simctl io recordVideo
 (the `demo` key) and marks the start and end of each clip. The JSON file holds the recording
 start and the marks in Unix seconds. To move a cut, change a mark in the JSON file and encode again.
 
+An `out` mark can have `hold` (more than 0, at most 3 seconds). The last frame of that clip then
+stays on screen for that time. Use it only to make a real frame readable, for example an approval
+card that the test tapped too soon. The id iPhone preview holds the card for 1.5 seconds.
+
 The recording has a variable frame rate. To find a cut time, use the ffprobe frame times or an ffmpeg
 `trim` filter. A fast seek (`-ss` before `-i`) moves the frames away from their real time.
 

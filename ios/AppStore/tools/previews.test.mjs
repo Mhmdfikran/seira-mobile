@@ -23,6 +23,16 @@ test("planClips rejects out before in and a start before the recording", () => {
   assert.throws(() => planClips(meta([m("in", 999), m("out", 1005)])), /before the recording/);
 });
 
+test("planClips keeps a hold on the out mark", () => {
+  const clips = planClips(meta([m("in", 1001), { name: "out", at: 1005, hold: 1.5 }, m("in", 1005), m("out", 1009)]));
+  assert.deepEqual(clips, [
+    { start: 1, end: 5, hold: 1.5 },
+    { start: 5, end: 9 },
+  ]);
+  assert.throws(() => planClips(meta([m("in", 1001), { name: "out", at: 1005, hold: 0 }])), /hold/);
+  assert.throws(() => planClips(meta([m("in", 1001), { name: "out", at: 1005, hold: 4 }])), /hold/);
+});
+
 test("planClips rejects an empty list", () => {
   assert.throws(() => planClips(meta([])), /no clip/);
 });
@@ -73,6 +83,14 @@ test("buildEncodeArgs picks the rate control", () => {
 
 test("buildEncodeArgs limits the output to the clip total", () => {
   assert.equal(at(args(), "-t"), "18.5");
+});
+
+test("buildEncodeArgs holds the last frame of a clip", () => {
+  const list = args({ clips: [{ start: 5.5, end: 14, hold: 1.5 }, { start: 14, end: 20 }] });
+  const filter = at(list, "-filter_complex");
+  assert.ok(filter.includes("[s0]trim=start=5.5:end=14,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1.5[c0]"));
+  assert.ok(filter.includes("[s1]trim=start=14:end=20,setpts=PTS-STARTPTS[c1]"));
+  assert.equal(at(list, "-t"), "16");
 });
 
 const good = () => ({

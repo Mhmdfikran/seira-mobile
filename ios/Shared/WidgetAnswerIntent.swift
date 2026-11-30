@@ -77,7 +77,9 @@ struct WidgetAnswerIntent: AppIntent {
                 token: token,
                 replay: .onlyWhenUndelivered
             ) { client in
-                try await client.respond(
+                try await client.answer(
+                    option: choice,
+                    isPermission: card.isPermission,
                     threadId: threadId,
                     requestId: requestId,
                     behavior: card.responseBehavior(for: choice)

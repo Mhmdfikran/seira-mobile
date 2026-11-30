@@ -142,4 +142,72 @@ final class ApprovalClientTests: XCTestCase {
         _ = try await client.setActiveBranch(botId: "bot-1", messageId: "message-a", threadId: "thread-a")
         try assertTarget("/api/bots/bot-1/active-branch")
     }
+
+    // MARK: - The option a person taps
+
+    private func sentAnswer() throws -> [String: String] {
+        let body = try XCTUnwrap(ApprovalRequestStub.capturedBody)
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+    }
+
+    /// In Indonesian the buttons read Izinkan and Tolak. Each button still
+    /// holds the card's own option, and the computer gets "allow" or "deny".
+    func testATranslatedPermissionButtonSendsTheCardsOwnAnswer() async throws {
+        var card = OptionCard(title: "Approval needed", subtitle: "Send the reminder email", options: ["Allow", "Deny"])
+        card.requestId = "request-permission"
+        card.tool = "send_email"
+        card.requestType = "permission"
+        let expected: [(option: String, label: OptionCard.PermissionLabel, behavior: String)] = [
+            ("Allow", .allow, "allow"),
+            ("Deny", .deny, "deny")
+        ]
+
+        for (option, label, behavior) in expected {
+            XCTAssertEqual(OptionCard.permissionLabel(for: option, isPermission: card.isPermission), label)
+            try await client.answer(
+                option: option,
+                isPermission: card.isPermission,
+                threadId: "thread-1",
+                requestId: "request-permission",
+                behavior: card.responseBehavior(for: option)
+            )
+            XCTAssertEqual(ApprovalRequestStub.capturedRequest?.url?.path, "/api/threads/thread-1/respond")
+            XCTAssertEqual(try sentAnswer(), ["requestId": "request-permission", "behavior": behavior])
+        }
+    }
+
+    /// A question can offer the words "Allow" and "Deny". They are the bot's
+    /// own text: the buttons show them as sent, and the answer is that text.
+    func testAQuestionsAllowAndDenyAnswerWithTheirOwnWords() async throws {
+        var card = OptionCard(title: "Your bot has a question", subtitle: "Which rule should the filter use?", options: ["Allow", "Deny"])
+        card.requestId = "request-question"
+        card.requestType = "question"
+
+        for option in card.options {
+            XCTAssertNil(OptionCard.permissionLabel(for: option, isPermission: card.isPermission), "\(option) shows as sent")
+            try await client.answer(
+                option: option,
+                isPermission: card.isPermission,
+                threadId: "thread-1",
+                requestId: "request-question",
+                behavior: card.responseBehavior(for: option)
+            )
+            XCTAssertEqual(try sentAnswer(), ["requestId": "request-question", "behavior": "answer", "message": option])
+        }
+    }
+
+    /// A Live Activity button has only the ids and the option, not the card.
+    /// It sends the same answers as the chat.
+    func testALiveActivityAnswerSendsWhatTheChatSends() async throws {
+        let hash = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+
+        try await client.answer(option: "Allow", isPermission: true, threadId: "thread-1", requestId: "request-1", reviewedSha256: hash)
+        XCTAssertEqual(try sentAnswer(), ["requestId": "request-1", "behavior": "allow", "reviewedSha256": hash])
+
+        try await client.answer(option: "Deny", isPermission: true, threadId: "thread-1", requestId: "request-1", reviewedSha256: hash)
+        XCTAssertEqual(try sentAnswer(), ["requestId": "request-1", "behavior": "deny"])
+
+        try await client.answer(option: "Allow", isPermission: false, threadId: "thread-1", requestId: "request-2")
+        XCTAssertEqual(try sentAnswer(), ["requestId": "request-2", "behavior": "answer", "message": "Allow"])
+    }
 }

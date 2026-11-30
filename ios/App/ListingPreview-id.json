@@ -122,10 +122,12 @@
             "title": "Perlu persetujuan",
             "subtitle": "Kirim email pengingat ke Dina Pratama",
             "options": [
-              "Izinkan",
-              "Tolak"
+              "Allow",
+              "Deny"
             ],
-            "requestId": "listing-request"
+            "requestId": "listing-request",
+            "requestType": "permission",
+            "tool": "send_email"
           }
         }
       ],

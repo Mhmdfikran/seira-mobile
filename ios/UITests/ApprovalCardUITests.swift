@@ -92,7 +92,7 @@ final class ApprovalCardUITests: XCTestCase {
             "-companion.onboarding.notificationsSeen", "YES"
         ]
         app.launch()
-        if app.buttons["Connect computer"].exists {
+        if app.buttons[language == "id" ? "Hubungkan komputer" : "Connect computer"].exists {
             app.terminate()
             app.launch()
         }

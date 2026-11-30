@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.*
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -89,7 +90,7 @@ class GeneratedImageWiringTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(5_000) { wiring.session.state.value.bot(fixture.id) != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { wiring.session.state.value.bot(fixture.id) != null }
         val imageNode = compose.onNodeWithContentDescription("Image attachment: screenshot.png. Tap to preview.")
         imageNode.assertDoesNotExist()
         compose.runOnIdle {
@@ -98,12 +99,12 @@ class GeneratedImageWiringTest {
         }
         imageNode.assertIsDisplayed()
         if (failFirst) {
-            compose.waitUntil(5_000) { requests.size == 1 }
+            compose.waitUntil(TestWaits.ASYNC_MS) { requests.size == 1 }
             compose.waitForIdle()
             compose.onNodeWithText("Image unavailable").assertIsDisplayed()
             compose.onNodeWithText("Retry").performClick()
         }
-        compose.waitUntil(10_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             imageNode.performClick()
             opened != null
         }

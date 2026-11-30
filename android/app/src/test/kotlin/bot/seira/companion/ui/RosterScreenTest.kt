@@ -55,6 +55,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.BotTask
 import bot.seira.companion.core.ChatTarget
@@ -238,7 +239,7 @@ class RosterScreenTest {
         val release = CountDownLatch(1)
         answerCreate = {
             // held until the row has shown its progress
-            release.await(5, TimeUnit.SECONDS)
+            release.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)
             createdAtlasResponse()
         }
         val navigator = mount()
@@ -255,7 +256,7 @@ class RosterScreenTest {
             .assert(hasContentDescription("Creating a thread"))
             .assert(!hasText(stamp("roster-atlas-plan")))
         release.countDown()
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             (navigator.current as? Destination.Chat)?.target == ChatTarget.Bot(RosterFixture.CHIEF, "roster-atlas-new")
         }
         assertEquals(1, requests.count { it.method == "POST" && it.path == "/api/bots/${RosterFixture.CHIEF}/tasks" })
@@ -266,7 +267,7 @@ class RosterScreenTest {
         answerCreate = { createdAtlasResponse() }
         val navigator = mount()
         compose.onNodeWithTag("chat-row.${RosterFixture.CHIEF}").performCustomAccessibilityActionWithLabel("New thread")
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             (navigator.current as? Destination.Chat)?.target == ChatTarget.Bot(RosterFixture.CHIEF, "roster-atlas-new")
         }
         assertEquals(1, requests.count { it.method == "POST" && it.path == "/api/bots/${RosterFixture.CHIEF}/tasks" })
@@ -351,16 +352,16 @@ class RosterScreenTest {
 
         val pepper = checkNotNull(scene.session.state.value.bot(RosterFixture.THREE_THREADS))
         val down = pepper.copy(tasks = pepper.tasks.orEmpty().filter { it.threadId == "roster-pepper-gmail" })
-        compose.waitUntil(5_000) { frames.subscriptionCount.value > 0 }
+        compose.waitUntil(TestWaits.ASYNC_MS) { frames.subscriptionCount.value > 0 }
         compose.runOnIdle { frames.tryEmit(StreamFrame(Frame.Bot(down), seq = 2)) }
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             compose.onAllNodesWithTag("threads-toggle.${RosterFixture.THREE_THREADS}").fetchSemanticsNodes().isEmpty()
         }
         compose.onNodeWithTag("thread.roster-pepper-gmail").assertDoesNotExist()
 
         // The threads come back: the count returns, closed, as nobody opened it.
         compose.runOnIdle { frames.tryEmit(StreamFrame(Frame.Bot(pepper), seq = 3)) }
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             compose.onAllNodesWithTag("threads-toggle.${RosterFixture.THREE_THREADS}").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("threads-toggle.${RosterFixture.THREE_THREADS}")
@@ -668,7 +669,7 @@ class RosterScreenTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             if (fleet.bots.isEmpty()) scene.session.status.value == Session.Status.Live else scene.session.state.value.bots.isNotEmpty()
         }
         compose.waitForIdle()

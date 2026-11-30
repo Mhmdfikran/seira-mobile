@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.CODEX_USAGE_LIMIT_REACHED
 import bot.seira.companion.core.Chat
@@ -98,7 +99,7 @@ class FailedTurnActionRowTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(bot.id) != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(bot.id) != null }
         compose.waitForIdle()
     }
 
@@ -113,7 +114,7 @@ class FailedTurnActionRowTest {
     fun noModelListHidesSwitchModelAndAsksTheOwner() {
         modelListStatus = 403
         show(overloaded)
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Ask the owner of this workspace to add another AI."))
                 .fetchSemanticsNodes().isNotEmpty()
         }

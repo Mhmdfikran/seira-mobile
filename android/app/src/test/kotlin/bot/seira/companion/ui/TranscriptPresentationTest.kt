@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.lifecycleScope
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.ActivityDetail
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.CompanionJson
@@ -116,12 +117,12 @@ class TranscriptPresentationTest {
         compose.onNodeWithText("<pasted-text", substring = true).assertDoesNotExist()
         compose.onNodeWithText("I'll do it myself").assertIsDisplayed()
         compose.onNodeWithText("Update Claude for me").performClick()
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             compose.onAllNodesWithText("Wait for the running Claude task.").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("claude update").assertIsDisplayed()
         compose.onNodeWithText("Try updating again").performClick()
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             compose.onAllNodesWithText("Claude updated — 2.1.280 (Claude Code). Send your message again.").fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(2, updates.get())
@@ -260,7 +261,7 @@ class TranscriptPresentationTest {
                 ))
             }
         }
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             compose.onAllNodesWithText(targetText).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText(targetText).assertIsDisplayed()
@@ -291,12 +292,12 @@ class TranscriptPresentationTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(fixture.id) != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(fixture.id) != null }
         // The live reasoning rides one stream batch window after the hello, on
         // the main looper's clock, which only moves when told to.
         if (reasoning) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_BATCH_WINDOW_MILLIS + 1))
-            compose.waitUntil(5_000) { scene.session.state.value.reasoning[fixture.threadId] != null }
+            compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.reasoning[fixture.threadId] != null }
         }
         compose.waitForIdle()
     }

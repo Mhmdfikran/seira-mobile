@@ -67,11 +67,11 @@ class SessionLiveCallTest {
                 return when (request.path) {
                     "/api/live/call" -> json(liveCallCode, liveCallBody)
                     "/api/live/session" -> {
-                        startGate?.await(5, TimeUnit.SECONDS)
+                        startGate?.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)
                         json(startCode, startBody)
                     }
                     "/api/live/call/end" -> {
-                        endGate?.await(5, TimeUnit.SECONDS)
+                        endGate?.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)
                         json(endCode, endBody)
                     }
                     else -> MockResponse().setResponseCode(404)
@@ -95,7 +95,7 @@ class SessionLiveCallTest {
         val session = session()
         try {
             session.connect()
-            withTimeout(5_000) { session.state.first { it.liveCall?.callId == "c1" } }
+            withTimeout(TestWaits.ASYNC_MS) { session.state.first { it.liveCall?.callId == "c1" } }
             assertEquals(1, requests.count { it.path == "/api/live/call" })
         } finally {
             session.disconnect()
@@ -109,8 +109,8 @@ class SessionLiveCallTest {
         val session = session()
         try {
             session.connect()
-            withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
-            withTimeout(5_000) { while (requests.none { it.path == "/api/live/call" }) delay(20) }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
+            withTimeout(TestWaits.ASYNC_MS) { while (requests.none { it.path == "/api/live/call" }) delay(20) }
             delay(100)
             assertNull(session.state.value.liveCall)
         } finally {
@@ -135,11 +135,11 @@ class SessionLiveCallTest {
         )
         try {
             session.connect()
-            withTimeout(5_000) { while (reads.get() < 1) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { while (reads.get() < 1) delay(10) }
             // A stream restart (a screen watcher here; a switch of computer
             // bumps the same generation) reads again, and finds no call.
             session.watchScreen("b1")
-            withTimeout(5_000) { while (reads.get() < 2) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { while (reads.get() < 2) delay(10) }
             delay(100)
 
             firstAnswer.complete(Unit)
@@ -155,10 +155,10 @@ class SessionLiveCallTest {
         val session = session()
         try {
             session.connect()
-            withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
             val refused = assertFailsWith<APIError.Status> { session.startLiveCall("b1", "t1", "v=0\r\n") }
             assertEquals(401, refused.code)
-            withTimeout(5_000) { session.status.first { it is Session.Status.Unauthorized } }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Unauthorized } }
         } finally {
             session.disconnect()
         }
@@ -183,9 +183,9 @@ class SessionLiveCallTest {
         )
         try {
             session.connect()
-            withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
             assertFailsWith<APIError.Status> { session.startLiveCall("b1", "t1", "v=0\r\n") }
-            withTimeout(5_000) { session.status.first { it is Session.Status.Unauthorized } }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Unauthorized } }
             drop.complete(Unit)
             delay(1_800)
             assertEquals(Session.Status.Unauthorized, session.status.value)
@@ -212,11 +212,11 @@ class SessionLiveCallTest {
         startBody = """{"call":$running,"transport":{"type":"webrtc","sdp":"answer"}}"""
         try {
             session.connect()
-            withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
             val pending = async { runCatching { session.startLiveCall("b1", "t1", "offer") } }
-            withTimeout(5_000) { while (requests.none { it.path == "/api/live/session" }) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { while (requests.none { it.path == "/api/live/session" }) delay(10) }
             session.switchComputer("other")
-            withTimeout(5_000) { session.connection.first { it?.id == "other" } }
+            withTimeout(TestWaits.ASYNC_MS) { session.connection.first { it?.id == "other" } }
             gate.countDown()
             assertEquals(true, pending.await().isFailure, "a previous computer's call must not become this one's call")
             assertEquals(1, requests.count { it.path == "/api/live/call/end" })
@@ -233,8 +233,8 @@ class SessionLiveCallTest {
         val session = session()
         try {
             session.connect()
-            withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
-            withTimeout(5_000) { while (requests.none { it.path == "/api/live/call" }) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
+            withTimeout(TestWaits.ASYNC_MS) { while (requests.none { it.path == "/api/live/call" }) delay(10) }
             val lookups = requests.count { it.path == "/api/live/call" }
             assertNull(session.endLiveCall("gone"))
             assertNull(session.actionErrorFlow.value)
@@ -260,11 +260,11 @@ class SessionLiveCallTest {
         )
         try {
             session.connect()
-            withTimeout(5_000) { lookupOut.await() }
-            withTimeout(5_000) { while (frames.subscriptionCount.value == 0) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { lookupOut.await() }
+            withTimeout(TestWaits.ASYNC_MS) { while (frames.subscriptionCount.value == 0) delay(10) }
             // A call starts while the lookup is out: its frame is newer than the lookup's answer.
             frames.emit(StreamFrame(Frame.LiveCall("b1", "t1", call), seq = 2))
-            withTimeout(5_000) { session.state.first { it.liveCall?.callId == "c1" } }
+            withTimeout(TestWaits.ASYNC_MS) { session.state.first { it.liveCall?.callId == "c1" } }
 
             answer.complete(Unit)
             delay(300)
@@ -282,20 +282,20 @@ class SessionLiveCallTest {
         val session = session(frames = frames)
         try {
             session.connect()
-            withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
-            withTimeout(5_000) { while (requests.none { it.path == "/api/live/call" }) delay(10) }
-            withTimeout(5_000) { while (frames.subscriptionCount.value == 0) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
+            withTimeout(TestWaits.ASYNC_MS) { while (requests.none { it.path == "/api/live/call" }) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { while (frames.subscriptionCount.value == 0) delay(10) }
             frames.emit(StreamFrame(Frame.LiveCall("b1", "t1", first), seq = 2))
-            withTimeout(5_000) { session.state.first { it.liveCall?.callId == "c1" } }
+            withTimeout(TestWaits.ASYNC_MS) { session.state.first { it.liveCall?.callId == "c1" } }
 
             endCode = 200
             endBody = """{"call":{"callId":"c1","botId":"b1","threadId":"t1","client":"desktop","voice":"marin","startedAt":1,"status":"ended","endReason":"hung-up"}}"""
             val gate = CountDownLatch(1).also { endGate = it }
             val hangUp = async { session.endLiveCall("c1") }
-            withTimeout(5_000) { while (requests.none { it.path == "/api/live/call/end" }) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { while (requests.none { it.path == "/api/live/call/end" }) delay(10) }
             // While the answer is on its way, c1 ends and another device starts c2.
             frames.emit(StreamFrame(Frame.LiveCall("b1", "t1", second), seq = 3))
-            withTimeout(5_000) { session.state.first { it.liveCall?.callId == "c2" } }
+            withTimeout(TestWaits.ASYNC_MS) { session.state.first { it.liveCall?.callId == "c2" } }
             gate.countDown()
 
             assertEquals("c1", hangUp.await()?.callId)
@@ -313,11 +313,11 @@ class SessionLiveCallTest {
         val session = session(frames = frames)
         try {
             session.connect()
-            withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
-            withTimeout(5_000) { while (requests.none { it.path == "/api/live/call" }) delay(10) }
-            withTimeout(5_000) { while (frames.subscriptionCount.value == 0) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
+            withTimeout(TestWaits.ASYNC_MS) { while (requests.none { it.path == "/api/live/call" }) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { while (frames.subscriptionCount.value == 0) delay(10) }
             frames.emit(StreamFrame(Frame.LiveCall("b1", "t1", running), seq = 2))
-            withTimeout(5_000) { session.state.first { it.liveCall?.callId == "c1" } }
+            withTimeout(TestWaits.ASYNC_MS) { session.state.first { it.liveCall?.callId == "c1" } }
             val lookups = requests.count { it.path == "/api/live/call" }
 
             // The frame that ended c1 was missed: the computer answers 404.

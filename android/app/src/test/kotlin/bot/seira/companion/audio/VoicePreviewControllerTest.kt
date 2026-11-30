@@ -1,5 +1,6 @@
 package bot.seira.companion.audio
 
+import bot.seira.companion.TestWaits
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -229,7 +230,7 @@ class VoicePreviewControllerTest {
                 done.countDown()
             }.start()
         }
-        assertTrue(done.await(5, TimeUnit.SECONDS))
+        assertTrue(done.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS))
         assertEquals(threads, engines.size)
         assertEquals(
             1,

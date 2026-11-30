@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.CompanionEndpoint
@@ -133,7 +134,7 @@ class SecretCardTest {
             }
         }
         wiring.session.connect()
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             if (live) wiring.session.status.value is Session.Status.Live else wiring.session.connection.value != null
         }
         compose.waitForIdle()
@@ -252,7 +253,7 @@ class SecretCardTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.path?.endsWith("/provide") != true) return MockResponse().setResponseCode(404)
                 provides.incrementAndGet()
-                answer.await(10, TimeUnit.SECONDS)
+                answer.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)
                 return MockResponse()
                     .setHeader("Content-Type", "application/json")
                     .setBody("""{"provided":true,"resumed":false}""")
@@ -268,12 +269,12 @@ class SecretCardTest {
             val wiring = show(tailnet(port = server.port), http)
             compose.onNodeWithTag(CREDENTIAL_FIELD_TAG).performTextInput("sk-test")
             compose.onNodeWithTag(CREDENTIAL_SAVE_TAG).performClick()
-            compose.waitUntil(5_000) { provides.get() == 1 }
+            compose.waitUntil(TestWaits.ASYNC_MS) { provides.get() == 1 }
 
             shown = false
             compose.waitForIdle()
             answer.countDown()
-            compose.waitUntil(5_000) {
+            compose.waitUntil(TestWaits.ASYNC_MS) {
                 shadowOf(Looper.getMainLooper()).idle()
                 wiring.session.credentialSends.value.values.none { it == CredentialSend.Sending }
             }

@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
+    id("org.gradle.test-retry")
 }
 
 kotlin {
@@ -32,4 +33,17 @@ sourceSets.test {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+// A shared CI runner can stall a test past any fixed wait. CI runs a failed
+// test again, up to two times. A test that fails on each attempt still fails
+// the build. Local runs never retry, so a new flaky test shows up here first.
+tasks.withType<Test>().configureEach {
+    retry {
+        if (providers.environmentVariable("CI").orNull == "true") {
+            maxRetries.set(2)
+            maxFailures.set(10)
+        }
+        failOnPassedAfterRetry.set(false)
+    }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import bot.seira.companion.TestWaits
 import bot.seira.companion.audio.LiveCallPhase
 import bot.seira.companion.audio.LiveCallTransport
 import bot.seira.companion.audio.MicrophoneAccess
@@ -112,7 +113,7 @@ class LiveCallChatWiringTest {
                     request.method == "POST" && request.path == "/api/live/session" ->
                         json(201, """{"call":${call("connecting")},"transport":{"type":"webrtc","sdp":"v=0\r\nanswer\r\n"}}""")
                     request.method == "POST" && request.path == "/api/live/call/end" -> {
-                        endGate?.await(5, TimeUnit.SECONDS)
+                        endGate?.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)
                         json(200, """{"call":${call("ended")}}""")
                     }
                     request.path == "/api/live/call" -> json(200, """{"call":null}""")
@@ -137,10 +138,10 @@ class LiveCallChatWiringTest {
         compose.onNodeWithText("via call").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Talk with Scout").performClick()
-        compose.waitUntil(10_000) { requests.any { it.path == "/api/live/session" } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.any { it.path == "/api/live/session" } }
         compose.onNodeWithText("Connecting…").assertIsDisplayed()
         attach()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Live with Scout", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("Live with Scout", substring = true).fetchSemanticsNodes().isNotEmpty() }
 
         val start = requests.first { it.path == "/api/live/session" }
         val body = CompanionJson.parseToJsonElement(start.body.readUtf8()).jsonObject
@@ -150,8 +151,8 @@ class LiveCallChatWiringTest {
         assertEquals("v=0\r\nanswer\r\n", transport.accepted)
 
         compose.onNodeWithContentDescription("Hang up").performClick()
-        compose.waitUntil(5_000) { requests.any { it.path == "/api/live/call/end" } }
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Live call").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.any { it.path == "/api/live/call/end" } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithContentDescription("Live call").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription("Talk with Scout").assertIsEnabled()
         assertEquals(1, transport.closeSent)
     }
@@ -160,7 +161,7 @@ class LiveCallChatWiringTest {
     fun `a request from outside the chat starts the call the same way the button does`() {
         mount { chatScreen() }
         compose.runOnIdle { scene.environment.callUi.request(fixture.id) }
-        compose.waitUntil(10_000) { requests.any { it.path == "/api/live/session" } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.any { it.path == "/api/live/session" } }
         compose.onNodeWithText("Connecting…").assertIsDisplayed()
     }
 
@@ -184,15 +185,15 @@ class LiveCallChatWiringTest {
         compose.onNodeWithContentDescription("Talk with Scout").performClick()
         compose.onNodeWithText(LiveCallRules.DISCLOSURE).assertIsDisplayed()
         compose.onNodeWithText(LiveCallRules.START_CALL).performClick()
-        compose.waitUntil(10_000) { requests.any { it.path == "/api/live/session" } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.any { it.path == "/api/live/session" } }
         compose.onAllNodesWithText(LiveCallRules.DISCLOSURE).assertCountEquals(0)
 
         compose.onNodeWithContentDescription("Hang up").performClick()
-        compose.waitUntil(5_000) { requests.any { it.path == "/api/live/call/end" } }
-        compose.waitUntil(5_000) { compose.runOnIdle { !scene.environment.liveCalls.state.value.active } }
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Talk with Scout").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.any { it.path == "/api/live/call/end" } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.runOnIdle { !scene.environment.liveCalls.state.value.active } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithContentDescription("Talk with Scout").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Talk with Scout").performClick()
-        compose.waitUntil(10_000) { requests.count { it.path == "/api/live/session" } == 2 }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.count { it.path == "/api/live/session" } == 2 }
         compose.onAllNodesWithText(LiveCallRules.DISCLOSURE).assertCountEquals(0)
     }
 
@@ -200,7 +201,7 @@ class LiveCallChatWiringTest {
     fun `a call from the Mac shows as a remote bar with Hang up`() {
         mount { chatScreen() }
         // A replay-0 flow drops what is emitted before the stream subscribes.
-        compose.waitUntil(5_000) { frames.subscriptionCount.value > 0 }
+        compose.waitUntil(TestWaits.ASYNC_MS) { frames.subscriptionCount.value > 0 }
         compose.runOnIdle {
             frames.tryEmit(
                 StreamFrame(
@@ -212,13 +213,13 @@ class LiveCallChatWiringTest {
                 ),
             )
         }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("From your computer").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("From your computer").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithContentDescription("Mute").assertCountEquals(0)
         // The line is busy: a call from here would only be refused.
         compose.onNodeWithContentDescription("Talk with Scout").assertDoesNotExist()
 
         compose.onNodeWithText("Hang up").performClick()
-        compose.waitUntil(5_000) { requests.any { it.path == "/api/live/call/end" } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.any { it.path == "/api/live/call/end" } }
         val end = requests.first { it.path == "/api/live/call/end" }
         assertEquals("c7", CompanionJson.parseToJsonElement(end.body.readUtf8()).jsonObject.getValue("callId").jsonPrimitive.content)
         assertEquals(0, transport.offers, "another device's call never touches this phone's media")
@@ -234,25 +235,25 @@ class LiveCallChatWiringTest {
     @Config(qualifiers = "w411dp-h891dp")
     fun `the newest message stays above the bar as the bar grows and shrinks`() {
         mount(bots = listOf(longChat)) { chatScreen(longChat) }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(NEWEST, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText(NEWEST, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNodeWithContentDescription("Talk with Scout").performClick()
-        compose.waitUntil(10_000) { requests.any { it.path == "/api/live/session" } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.any { it.path == "/api/live/session" } }
         compose.onNodeWithText("Connecting…").assertIsDisplayed()
         assertNewestAbove("Live call")
 
         attach()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Live with Scout", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("Live with Scout", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.runOnIdle { transport.say("""{"type":"session.output_transcript.delta","delta":"Three things are left."}""") }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Three things are left.").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("Three things are left.").fetchSemanticsNodes().isNotEmpty() }
         assertNewestAbove("Live call")
 
         endGate = CountDownLatch(1)
         compose.onNodeWithContentDescription("Hang up").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Hanging up…").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("Hanging up…").fetchSemanticsNodes().isNotEmpty() }
         assertNewestAbove("Live call")
         endGate?.countDown()
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Live call").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithContentDescription("Live call").fetchSemanticsNodes().isEmpty() }
 
         compose.runOnIdle {
             frames.tryEmit(
@@ -265,7 +266,7 @@ class LiveCallChatWiringTest {
                 ),
             )
         }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("From your computer").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("From your computer").fetchSemanticsNodes().isNotEmpty() }
         assertNewestAbove("Live call on another device")
     }
 
@@ -276,11 +277,11 @@ class LiveCallChatWiringTest {
         val dictation = scene.environment.dictation
         // The call runs on Scout's chat; the person has since opened Nova's.
         compose.runOnIdle { liveCalls.start(fixture.id, fixture.threadId, fixture.name, MicrophoneAccess { it(true) }) }
-        compose.waitUntil(10_000) { requests.any { it.path == "/api/live/session" } }
+        compose.waitUntil(TestWaits.ASYNC_MS) { requests.any { it.path == "/api/live/session" } }
         attach()
         // Reads through runOnIdle: the 201 lands on the main looper, which only
         // an idle sync drains here (no node query in the condition would).
-        compose.waitUntil(10_000) { compose.runOnIdle { liveCalls.state.value.phase } == LiveCallPhase.LIVE }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.runOnIdle { liveCalls.state.value.phase } == LiveCallPhase.LIVE }
         compose.onNodeWithContentDescription("Talk with Scout").assertDoesNotExist()
 
         compose.onNodeWithContentDescription("Start dictation").performClick()
@@ -293,14 +294,14 @@ class LiveCallChatWiringTest {
         // Once the call is over, the same tap reaches dictation (which the
         // scene denies the microphone, so it settles on the denied notice).
         compose.runOnIdle { liveCalls.hangUp() }
-        compose.waitUntil(5_000) { compose.runOnIdle { liveCalls.state.value.phase } == LiveCallPhase.IDLE }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.runOnIdle { liveCalls.state.value.phase } == LiveCallPhase.IDLE }
         compose.onNodeWithContentDescription("Start dictation").performClick()
-        compose.waitUntil(5_000) { compose.runOnIdle { dictation.error.value } != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.runOnIdle { dictation.error.value } != null }
     }
 
     /** The computer's `live` frame for this phone's call, once its sideband has attached. */
     private fun attach() {
-        compose.waitUntil(5_000) { frames.subscriptionCount.value > 0 }
+        compose.waitUntil(TestWaits.ASYNC_MS) { frames.subscriptionCount.value > 0 }
         compose.runOnIdle {
             frames.tryEmit(
                 StreamFrame(
@@ -361,7 +362,7 @@ class LiveCallChatWiringTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(fixture.id) != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(fixture.id) != null }
         compose.waitForIdle()
     }
 

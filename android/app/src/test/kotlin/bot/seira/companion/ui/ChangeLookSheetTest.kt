@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.CompanionJson
 import bot.seira.companion.core.Connection
@@ -108,7 +109,7 @@ class ChangeLookSheetTest {
         var closed = false
         showSheet { closed = true }
         pickBlueAndSave()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTextCount("Couldn't save. Try again.") > 0 }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithTextCount("Couldn't save. Try again.") > 0 }
         compose.onNodeWithText("Couldn't save. Try again.").assertIsDisplayed()
         compose.onNodeWithText("Avatar").assertIsDisplayed()
         assertEquals(false, closed)
@@ -121,7 +122,7 @@ class ChangeLookSheetTest {
         var closed = false
         showSheet { closed = true }
         pickBlueAndSave()
-        compose.waitUntil(10_000) { closed }
+        compose.waitUntil(TestWaits.ASYNC_MS) { closed }
         assertEquals(1, patches.size)
         val body = CompanionJson.parseToJsonElement(patches.single().body.readUtf8()) as JsonObject
         assertEquals(setOf("color"), body.keys)
@@ -138,7 +139,7 @@ class ChangeLookSheetTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(10_000) { wiring.session.status.value is Session.Status.Live }
+        compose.waitUntil(TestWaits.ASYNC_MS) { wiring.session.status.value is Session.Status.Live }
         compose.onNodeWithText("Colour").performClick()
         compose.onNodeWithContentDescription("Blue").performClick()
         compose.onNodeWithContentDescription("Blue").assertIsSelected()
@@ -178,7 +179,7 @@ class ChangeLookSheetTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(10_000) { wiring.session.status.value is Session.Status.Live }
+        compose.waitUntil(TestWaits.ASYNC_MS) { wiring.session.status.value is Session.Status.Live }
     }
 
     private fun pickBlueAndSave() {

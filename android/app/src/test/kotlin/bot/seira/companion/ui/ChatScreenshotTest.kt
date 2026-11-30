@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.ActivityDetail
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.ChatTarget
@@ -153,7 +154,7 @@ class ChatScreenshotTest {
             ),
         )
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(scout.id) != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(scout.id) != null }
         compose.waitForIdle()
         if (sheet) {
             compose.onNodeWithContentDescription("More").performClick()

@@ -76,7 +76,7 @@ class SessionPhoneSecretTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.path?.endsWith("/provide") != true) return MockResponse().setResponseCode(404)
                 provides.add(request)
-                holdProvides?.await(10, TimeUnit.SECONDS)
+                holdProvides?.await(TestWaits.ASYNC_MS, TimeUnit.MILLISECONDS)
                 return answers.poll() ?: MockResponse().setResponseCode(500)
             }
         }
@@ -155,12 +155,12 @@ class SessionPhoneSecretTest {
         try {
             val prepared = session.prepareCredential("sk-voice-secret", chat, card())
             session.sendCredential(prepared)
-            val failed = withTimeout(5_000) { session.credentialSends.first { it[prepared] is CredentialSend.Failed } }
+            val failed = withTimeout(TestWaits.ASYNC_MS) { session.credentialSends.first { it[prepared] is CredentialSend.Failed } }
             assertEquals("The computer could not save it yet.", (failed[prepared] as CredentialSend.Failed).error.message)
             assertSame(prepared, session.preparedCredential(chat, card()), "a failed send keeps its envelope")
 
             session.sendCredential(prepared)
-            val sent = withTimeout(5_000) { session.credentialSends.first { it[prepared] is CredentialSend.Sent } }
+            val sent = withTimeout(TestWaits.ASYNC_MS) { session.credentialSends.first { it[prepared] is CredentialSend.Sent } }
             assertEquals(CredentialSend.Sent(CredentialProvided(provided = true, resumed = true)), sent[prepared])
 
             val (first, second) = provides.toList()
@@ -179,7 +179,7 @@ class SessionPhoneSecretTest {
         try {
             val prepared = session.prepareCredential("sk-voice-secret", chat, card())
             session.sendCredential(prepared)
-            withTimeout(5_000) { while (provides.isEmpty()) delay(10) }
+            withTimeout(TestWaits.ASYNC_MS) { while (provides.isEmpty()) delay(10) }
             assertEquals(CredentialSend.Sending, session.credentialSends.value[prepared])
 
             session.disconnect()
@@ -189,9 +189,9 @@ class SessionPhoneSecretTest {
             holdProvides = null
             hold.countDown()
             session.connect()
-            withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
             session.sendCredential(prepared)
-            withTimeout(5_000) { session.credentialSends.first { it[prepared] is CredentialSend.Sent } }
+            withTimeout(TestWaits.ASYNC_MS) { session.credentialSends.first { it[prepared] is CredentialSend.Sent } }
 
             val (first, second) = provides.toList()
             assertContentEquals(first.body.readByteArray(), second.body.readByteArray())
@@ -249,7 +249,7 @@ class SessionPhoneSecretTest {
         try {
             val prepared = session.prepareCredential("sk-voice-secret", chat, card())
             assertFailsWith<APIError.Status> { session.provideCredential(prepared) }
-            withTimeout(5_000) { session.status.first { it is Session.Status.Unauthorized } }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Unauthorized } }
         } finally {
             session.disconnect()
         }
@@ -261,12 +261,12 @@ class SessionPhoneSecretTest {
         try {
             val prepared = session.prepareCredential("sk-voice-secret", chat, card())
             session.sendCredential(prepared)
-            withTimeout(5_000) { session.credentialSends.first { it[prepared] is CredentialSend.Failed } }
+            withTimeout(TestWaits.ASYNC_MS) { session.credentialSends.first { it[prepared] is CredentialSend.Failed } }
             val generation = session.credentialResetGeneration.value
             assertEquals(1, session.preparedCredentialCount)
 
             session.switchComputer("other")
-            withTimeout(5_000) { session.connection.first { it?.id == "other" } }
+            withTimeout(TestWaits.ASYNC_MS) { session.connection.first { it?.id == "other" } }
 
             assertEquals(0, session.preparedCredentialCount)
             assertTrue(session.credentialSends.value.isEmpty(), "the old computer's sends are forgotten")
@@ -283,12 +283,12 @@ class SessionPhoneSecretTest {
             session.prepareCredential("sk-voice-secret", chat, card())
 
             session.forgetConnection("other")
-            withTimeout(5_000) { session.connections.first { it.size == 1 } }
+            withTimeout(TestWaits.ASYNC_MS) { session.connections.first { it.size == 1 } }
             assertEquals(1, session.preparedCredentialCount, "another computer's removal keeps this one's envelope")
 
             val generation = session.credentialResetGeneration.value
             session.forgetConnection("fixture")
-            withTimeout(5_000) { session.status.first { it is Session.Status.Unpaired } }
+            withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Unpaired } }
             assertEquals(0, session.preparedCredentialCount)
             assertTrue(session.credentialResetGeneration.value > generation)
         } finally {
@@ -358,7 +358,7 @@ class SessionPhoneSecretTest {
     private suspend fun live(vararg saved: Connection): Session {
         val session = session(*saved)
         session.connect()
-        withTimeout(5_000) { session.status.first { it is Session.Status.Live } }
+        withTimeout(TestWaits.ASYNC_MS) { session.status.first { it is Session.Status.Live } }
         return session
     }
 

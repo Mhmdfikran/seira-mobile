@@ -3,11 +3,13 @@ package bot.seira.companion.routine
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Fleet
 import bot.seira.companion.notifications.NotificationFixture
 import bot.seira.companion.notifications.NotificationFixture.liveSession
 import bot.seira.companion.notifications.NotificationFixture.unpairedSession
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -187,7 +189,7 @@ class RoutineCountdownObserverTest {
     }
 
     private fun TestScope.settle(done: () -> Boolean) {
-        val deadline = System.nanoTime() + 10_000_000_000L
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(TestWaits.ASYNC_MS)
         while (System.nanoTime() < deadline) {
             shadowOf(android.os.Looper.getMainLooper()).idle()
             runCurrent()

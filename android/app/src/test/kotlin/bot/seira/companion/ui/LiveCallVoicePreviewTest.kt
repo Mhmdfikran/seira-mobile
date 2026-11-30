@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import bot.seira.companion.TestWaits
 import bot.seira.companion.audio.LiveCallPhase
 import bot.seira.companion.audio.LiveCallTransport
 import bot.seira.companion.audio.MicrophoneAccess
@@ -104,12 +105,12 @@ class LiveCallVoicePreviewTest {
         mount()
         val liveCalls = scene.environment.liveCalls
         val previewable = hasText("Preview voice") and isEnabled()
-        compose.waitUntil(5_000) { compose.onAllNodes(previewable).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodes(previewable).fetchSemanticsNodes().isNotEmpty() }
 
         compose.runOnIdle { liveCalls.start(fixture.id, fixture.threadId, fixture.name, MicrophoneAccess { it(true) }) }
-        compose.waitUntil(10_000) { compose.runOnIdle { liveCalls.state.value.phase } == LiveCallPhase.LIVE }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.runOnIdle { liveCalls.state.value.phase } == LiveCallPhase.LIVE }
         // The manager's transition can precede collectAsState and recomposition.
-        compose.waitUntil(5_000) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             compose.onAllNodesWithText(LiveCallRules.PREVIEW_DURING_CALL).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText(LiveCallRules.PREVIEW_DURING_CALL).assertExists()
@@ -118,12 +119,12 @@ class LiveCallVoicePreviewTest {
         // which runs even on a disabled row: the sheet must refuse it itself.
         compose.onNodeWithText("Preview voice").performSemanticsAction(SemanticsActions.OnClick)
         // A preview starts by fetching its audio; give a fetch time to reach the server.
-        val fetched = runCatching { compose.waitUntil(1_000) { requests.any { it.path == "/api/tts/speak" } } }.isSuccess
+        val fetched = runCatching { compose.waitUntil(TestWaits.QUIET_MS) { requests.any { it.path == "/api/tts/speak" } } }.isSuccess
         assertFalse(fetched, "no preview is fetched, so none can take the audio")
         assertEquals(LiveCallPhase.LIVE, liveCalls.state.value.phase)
 
         compose.runOnIdle { liveCalls.hangUp() }
-        compose.waitUntil(5_000) { compose.onAllNodes(previewable).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodes(previewable).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(LiveCallRules.PREVIEW_DURING_CALL).assertCountEquals(0)
     }
 
@@ -148,7 +149,7 @@ class LiveCallVoicePreviewTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(fixture.id) != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(fixture.id) != null }
         compose.waitForIdle()
     }
 

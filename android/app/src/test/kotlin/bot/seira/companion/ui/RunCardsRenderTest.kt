@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import bot.seira.companion.R
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.BurstCard
 import bot.seira.companion.core.CallRecord
@@ -117,7 +118,7 @@ class RunCardsRenderTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(bot.id) != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(bot.id) != null }
         compose.waitForIdle()
     }
 
@@ -151,7 +152,7 @@ class RunCardsRenderTest {
 
     // The task list comes over a real socket, so the main looper needs a turn after each poll.
     private fun awaitText(text: String) {
-        compose.waitUntil(TASKS_LOAD_MS) {
+        compose.waitUntil(TestWaits.ASYNC_MS) {
             Thread.sleep(25)
             shadowOf(Looper.getMainLooper()).idle()
             compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
@@ -285,10 +286,6 @@ class RunCardsRenderTest {
         ).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.call_record_nothing)).assertIsDisplayed()
-    }
-
-    private companion object {
-        const val TASKS_LOAD_MS = 20_000L
     }
 
     private fun json(body: String, code: Int = 200): MockResponse = MockResponse()

@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import bot.seira.companion.R
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.CompanionEndpointKind
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Profile
@@ -68,7 +69,7 @@ class SettingsDesignTest {
                 }
             }
         }
-        compose.waitUntil(5_000) { scene.session.connection.value != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.connection.value != null }
         compose.waitForIdle()
         compose.onNodeWithText("Dina's MacBook").assertExists()
     }

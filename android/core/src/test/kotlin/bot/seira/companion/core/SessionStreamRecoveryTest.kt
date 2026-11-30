@@ -51,7 +51,7 @@ class SessionStreamRecoveryTest {
                 try {
                     session.awaitRestored()
                     session.connect()
-                    withTimeout(5_000) { session.state.first { it.cursor == "stream:5" } }
+                    withTimeout(TestWaits.ASYNC_MS) { session.state.first { it.cursor == "stream:5" } }
                     assertEquals("primary.fixture.ts.net:${primary.port}", primary.takeRequest().getHeader("Host"))
                     val recovered = backup.takeRequest()
                     assertEquals("/api/events?screens=off", recovered.path)

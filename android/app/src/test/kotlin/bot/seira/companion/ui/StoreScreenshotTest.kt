@@ -18,6 +18,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.core.app.ApplicationProvider
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.ActivityDetail
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.ChatTarget
@@ -247,7 +248,7 @@ class StoreScreenshotTest {
         )
         scene.environment.chatPreferences.setRosterDensity(RosterDensity.COMPACT)
         scene.session.connect()
-        val deadline = System.currentTimeMillis() + 10_000
+        val deadline = System.currentTimeMillis() + TestWaits.ASYNC_MS
         while (scene.session.state.value.bots.isEmpty() && System.currentTimeMillis() < deadline) {
             Thread.sleep(50)
         }
@@ -255,7 +256,7 @@ class StoreScreenshotTest {
             name,
             mode,
             beforeCapture = {
-                compose.waitUntil(10_000) {
+                compose.waitUntil(TestWaits.ASYNC_MS) {
                     compose.onAllNodesWithTag("roster-list").fetchSemanticsNodes().isNotEmpty()
                 }
             },
@@ -301,7 +302,7 @@ class StoreScreenshotTest {
         scene.environment.chatPreferences.setActivityDetail(ActivityDetail.REDUCED)
         scene.environment.chatPreferences.setQuickReplies(replies)
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(5_000) { scene.session.state.value.bot(scout.id) != null }
+        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(scout.id) != null }
         compose.waitForIdle()
         assertTrue(compose.captureWindow(name, mode).length() > 0)
     }

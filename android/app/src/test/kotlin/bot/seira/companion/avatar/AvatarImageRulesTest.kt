@@ -1,5 +1,6 @@
 package bot.seira.companion.avatar
 
+import bot.seira.companion.TestWaits
 import bot.seira.companion.core.AvatarCrop
 import java.io.ByteArrayInputStream
 import java.io.InputStream
@@ -121,14 +122,14 @@ class AvatarImageRulesTest {
         val job = launch(Dispatchers.Default) {
             AvatarImageRules.prepare(stream)
         }
-        withTimeout(2_000) {
+        withTimeout(TestWaits.ASYNC_MS) {
             while (stream.reads < 3) {
                 Thread.sleep(1)
             }
         }
         val readsAtCancel = stream.reads
         job.cancel()
-        withTimeout(2_000) { job.join() }
+        withTimeout(TestWaits.ASYNC_MS) { job.join() }
         assertTrue(job.isCancelled)
         assertTrue(
             stream.reads < AvatarImageRules.MAX_BYTES / 1024,

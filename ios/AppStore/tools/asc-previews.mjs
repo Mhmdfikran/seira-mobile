@@ -151,13 +151,12 @@ async function openSubmissions(client, appId) {
   for (const s of list) {
     const items = await client.listAll(`/v1/reviewSubmissions/${s.id}/items?include=appStoreVersion,appAssetLibraryVideo&limit=50`);
     const info = { id: s.id, state: s.attributes.state, hasVersion: false, videoIds: [], other: false };
+    // Apple fills only the included relationships, so an image or event item shows no data (checked 2026-11-30).
     for (const item of items) {
-      for (const [key, rel] of Object.entries(item.relationships ?? {})) {
-        if (!rel?.data) continue;
-        if (key === "appStoreVersion") info.hasVersion = true;
-        else if (key === "appAssetLibraryVideo") info.videoIds.push(rel.data.id);
-        else info.other = true;
-      }
+      const rels = item.relationships ?? {};
+      if (rels.appStoreVersion?.data) info.hasVersion = true;
+      else if (rels.appAssetLibraryVideo?.data) info.videoIds.push(rels.appAssetLibraryVideo.data.id);
+      else info.other = true;
     }
     out.push(info);
   }

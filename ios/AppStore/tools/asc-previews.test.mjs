@@ -425,6 +425,14 @@ test("submit never adds videos to another draft", async () => {
   seedVideos(other.state);
   await assert.rejects(() => submitPreviews(other.client, APP, entries, { log: () => {} }), /rs-img/);
   assert.deepEqual(wrote(other.state), []);
+
+  const hidden = fakeAsc({
+    submissions: [{ id: "rs-hidden", attributes: { platform: "IOS", state: "READY_FOR_REVIEW" } }],
+    items: { "rs-hidden": [{ appStoreVersion: { data: null }, appAssetLibraryVideo: { data: null } }] },
+  });
+  seedVideos(hidden.state);
+  await assert.rejects(() => submitPreviews(hidden.client, APP, entries, { log: () => {} }), /rs-hidden/);
+  assert.deepEqual(wrote(hidden.state), []);
 });
 
 test("submit reuses a draft that holds only repo videos", async () => {

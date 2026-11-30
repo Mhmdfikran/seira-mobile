@@ -58,6 +58,7 @@ env:
 jobs:
   build:
     name: Swift tests + iOS build
+    if: github.event_name != 'workflow_dispatch' || !inputs.mac_screenshots || inputs.ui_tests || inputs.store_screenshots
     runs-on: xcode-27
     # A hang guard. A clean build takes about 10 minutes.
     timeout-minutes: 30
@@ -139,6 +140,7 @@ jobs:
 
   catalyst:
     name: Mac Catalyst build
+    if: github.event_name != 'workflow_dispatch' || !inputs.mac_screenshots || inputs.ui_tests || inputs.store_screenshots
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -441,11 +443,11 @@ jobs:
     runs-on: ${{ inputs.store_runner }}
     timeout-minutes: 45
     env:
-      # Scene points of a 1440x900 pt macOS window: Mac Catalyst draws the iPad idiom at 77 %.
-      # The app shrinks the window to fit a smaller screen.
-      STORE_WINDOW: "1870x1169"
-      # The smallest HiDPI mode, in points, that the job switches the display to.
-      MAC_HIDPI_MIN: "1280x800"
+      # The runner display has no HiDPI mode. The job switches it to its largest 1x mode.
+      MAC_DISPLAY: "1920x1080"
+      # A 1440x900 pt window in the middle of that display: x,y in screen points, width and
+      # height in scene points. Mac Catalyst draws the iPad idiom at 77 %.
+      STORE_WINDOW_FRAME: "240,90,1870,1169"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -467,54 +469,33 @@ jobs:
           xcodegen generate
 
       - name: Prepare the Mac display
-        # A Retina (HiDPI) mode gives a sharp window. The step only logs when the display has none.
         run: |
-          set -uo pipefail
+          set -euo pipefail
           sw_vers
           xcodebuild -version
-          system_profiler SPDisplaysDataType
           defaults write -g AppleInterfaceStyle Dark
           sudo -n automationmodetool enable-automationmode-without-authentication || true
-          automationmodetool || true
-          brew install displayplacer >/dev/null 2>&1 || brew install jakehilborn/jakehilborn/displayplacer >/dev/null 2>&1 || true
-          if ! command -v displayplacer >/dev/null; then
-            echo "displayplacer is not available. The display keeps its mode."
-            exit 0
-          fi
+          brew install displayplacer >/dev/null 2>&1 || brew install jakehilborn/jakehilborn/displayplacer >/dev/null
           displayplacer list | tee "$RUNNER_TEMP/displays.txt"
-          choice=$(python3 - "$RUNNER_TEMP/displays.txt" "$MAC_HIDPI_MIN" <<'PY'
-          import re, sys
-          text = open(sys.argv[1]).read()
-          min_w, min_h = (int(n) for n in sys.argv[2].split("x"))
-          screen = re.search(r"Persistent screen id: (\S+)", text)
-          modes = re.findall(r"mode (\d+): res:(\d+)x(\d+) hz:(\d+) color_depth:(\d+)( scaling:on)?(.*)", text)
-          if not screen or not modes:
-              raise SystemExit(0)
-          current = [m for m in modes if "current mode" in m[6]]
-          if current and current[0][5]:
-              print("keep", file=sys.stderr)
-              raise SystemExit(0)
-          hidpi = [m for m in modes if m[5] and int(m[1]) >= min_w and int(m[2]) >= min_h]
-          if not hidpi:
-              raise SystemExit(0)
-          best = max(hidpi, key=lambda m: (int(m[1]) * int(m[2]), int(m[3]), int(m[4])))
-          print(f"id:{screen.group(1)} res:{best[1]}x{best[2]} hz:{best[3]} color_depth:{best[4]} scaling:on")
-          PY
-          )
-          if [ -n "$choice" ]; then
-            echo "Switching the display to: $choice"
-            displayplacer "$choice" || echo "::warning::displayplacer could not switch the display"
-            sleep 5
-            system_profiler SPDisplaysDataType
-          else
-            echo "The display keeps its mode."
+          screen=$(sed -n 's/^Persistent screen id: //p' "$RUNNER_TEMP/displays.txt" | head -1)
+          if [ -z "$screen" ]; then
+            echo "::error::displayplacer found no display"
+            exit 1
+          fi
+          displayplacer "id:$screen res:$MAC_DISPLAY hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0" || true
+          sleep 5
+          now=$(displayplacer list | sed -n 's/^Resolution: //p' | head -1)
+          system_profiler SPDisplaysDataType
+          if [ "$now" != "$MAC_DISPLAY" ]; then
+            echo "::error::The display is $now, not $MAC_DISPLAY"
+            exit 1
           fi
 
       - name: Photograph the listing in the Mac Catalyst app
         # Ad-hoc signing with no entitlements: the preview fleet needs no keychain, App Group or push.
         env:
           STORE_TESTS: ${{ inputs.store_tests }}
-          TEST_RUNNER_STORE_WINDOW: ${{ env.STORE_WINDOW }}
+          TEST_RUNNER_STORE_WINDOW_FRAME: ${{ env.STORE_WINDOW_FRAME }}
         run: |
           set -uo pipefail
           only=()

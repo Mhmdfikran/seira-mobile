@@ -1,12 +1,15 @@
 import XCTest
 
 /// Photographs the Mac App Store listing in the Mac Catalyst app from the bundled ListingPreview
-/// fleets. The workflow sets STORE_WINDOW (`<width>x<height>` in scene points) through
-/// TEST_RUNNER_STORE_WINDOW. Each attachment is named `mac-<language>-<shot>` and holds the app
-/// window with its title bar.
+/// fleets. The workflow sets STORE_WINDOW_FRAME (`<x>,<y>,<width>,<height>`, see
+/// `-store-window-frame`) through TEST_RUNNER_STORE_WINDOW_FRAME. Each attachment is named
+/// `mac-<language>-<shot>` and holds the app window with its title bar.
+///
+/// The test does not click: on the 1x display of a CI Mac, XCUITest clicks did not reach the app
+/// (Xcode 27.1). Launch arguments open each screen.
 final class MacStoreScreenshotUITests: XCTestCase {
-    private var windowSize: String {
-        ProcessInfo.processInfo.environment["STORE_WINDOW"] ?? "1870x1169"
+    private var windowFrame: String {
+        ProcessInfo.processInfo.environment["STORE_WINDOW_FRAME"] ?? "240,90,1870,1169"
     }
 
     override func setUp() {
@@ -27,30 +30,31 @@ final class MacStoreScreenshotUITests: XCTestCase {
         add(screen)
         home.terminate()
 
-        let approval = launchFleet(language: language, advanced: true)
-        openChat("Scout", in: approval)
-        selectThread("preview-thread-scout", in: approval)
-        _ = approval.buttons["Allow"].waitForExistence(timeout: 10)
-        pause(1)
+        let approval = launchFleet(language: language, advanced: true, route: ["-open-thread", "preview-thread-scout"])
+        XCTAssertTrue(approval.buttons["Allow"].waitForExistence(timeout: 15), "Scout's approval card is open")
+        pause(2)
         capture("02-approval", language: language, in: approval)
-
-        if selectThread("preview-thread-invoices", in: approval) {
-            _ = approval.staticTexts.containing(NSPredicate(format: "label CONTAINS 'INV-1042'")).firstMatch
-                .waitForExistence(timeout: 10)
-            pause(2)
-            capture("04-live", language: language, in: approval)
-        }
         approval.terminate()
 
-        let look = launchFleet(language: language)
-        openChangeLook("Scout", in: look)
+        let live = launchFleet(language: language, advanced: true, route: ["-open-thread", "preview-thread-invoices"])
+        XCTAssertTrue(
+            live.staticTexts.containing(NSPredicate(format: "label CONTAINS 'INV-1042'")).firstMatch
+                .waitForExistence(timeout: 15),
+            "The invoices thread is open"
+        )
+        pause(2)
+        capture("04-live", language: language, in: live)
+        live.terminate()
+
+        let look = launchFleet(language: language, route: ["-open-change-look", "preview-scout"])
+        XCTAssertTrue(look.buttons["Hair"].waitForExistence(timeout: 15), "Change look is open on Hair")
         pause(2)
         capture("05-look", language: language, in: look)
         look.terminate()
     }
 
     @MainActor
-    private func launchFleet(language: String, advanced: Bool = false) -> XCUIApplication {
+    private func launchFleet(language: String, advanced: Bool = false, route: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
         var arguments = [
@@ -62,76 +66,16 @@ final class MacStoreScreenshotUITests: XCTestCase {
             "-companion.onboarding.welcomeSeen", "YES",
             "-companion.onboarding.notificationsSeen", "YES",
             "-store-preview", "-listing-preview", "-store-no-activities",
-            "-store-window-size", windowSize
+            "-store-window-frame", windowFrame
         ]
         if advanced { arguments += ["-companion.prefs.advancedMode", "YES"] }
         if language == "id" { arguments.append("-listing-id") }
-        app.launchArguments = arguments
+        app.launchArguments = arguments + route
         app.launch()
         app.activate()
-        XCTAssertTrue(app.buttons["chat-row.preview-scout"].waitForExistence(timeout: 30), "Scout is on the roster")
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 30), "The app has a window")
         pause(6)
         return app
-    }
-
-    @MainActor
-    private func openChat(_ name: String, in app: XCUIApplication) {
-        let input = app.descendants(matching: .any)["message-input"]
-        let row = app.buttons["chat-row.preview-\(name.lowercased())"]
-        for _ in 0..<3 where !input.exists {
-            if row.exists { row.tap() }
-            _ = input.waitForExistence(timeout: 4)
-        }
-        XCTAssertTrue(input.exists, "\(name)'s chat opened")
-    }
-
-    /// The chat has no thread switcher: go Home, open Scout's threads from the
-    /// chevron of its Advanced row, then open the thread.
-    @MainActor @discardableResult
-    private func selectThread(_ id: String, in app: XCUIApplication) -> Bool {
-        let thread = app.buttons["thread.\(id)"]
-        let toggle = app.buttons["row-threads-toggle.preview-scout"]
-        if !toggle.exists, app.buttons["Back"].waitForExistence(timeout: 10) {
-            app.buttons["Back"].tap()
-        }
-        guard toggle.waitForExistence(timeout: 10) else {
-            XCTFail("Scout has no threads chevron")
-            return false
-        }
-        if !thread.exists { toggle.tap() }
-        guard thread.waitForExistence(timeout: 5) else {
-            XCTFail("\(id) is not in the thread list")
-            return false
-        }
-        thread.tap()
-        pause(2)
-        return true
-    }
-
-    /// On a Mac the context menu of a home tile opens with a secondary click, as a menu.
-    @MainActor
-    private func openChangeLook(_ name: String, in app: XCUIApplication) {
-        let tile = app.buttons["chat-row.preview-\(name.lowercased())"]
-        guard tile.waitForExistence(timeout: 10) else {
-            XCTFail("\(name) is not on the home list")
-            return
-        }
-        let menuItem = app.menuItems["Change look"]
-        let button = app.buttons["Change look"]
-        for _ in 0..<3 where !menuItem.exists && !button.exists {
-            tile.rightClick()
-            _ = menuItem.waitForExistence(timeout: 5)
-        }
-        if menuItem.exists {
-            menuItem.click()
-        } else if button.exists {
-            button.tap()
-        } else {
-            XCTFail("The context menu has no Change look")
-            return
-        }
-        let hair = app.buttons["Hair"]
-        if hair.waitForExistence(timeout: 5) { hair.tap() }
     }
 
     private func pause(_ seconds: TimeInterval) {

@@ -51,6 +51,9 @@ struct CompanionApp: App {
                     // on the App, not here, so the connection survives.
                     .id(language)
                     .onAppear {
+                        #if DEBUG && targetEnvironment(macCatalyst)
+                        StoreWindowSize.apply()
+                        #endif
                         SeiraSharedInbox.removeDirectories(olderThan: 60 * 60)
                         session.connect()
                         liveActivities.attach(to: session)

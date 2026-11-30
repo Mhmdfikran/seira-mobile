@@ -27,6 +27,12 @@ screenshots in the search results card. Both show on iOS and iPadOS 27 or later.
    - shot: `01-home`, `02-approval`, `03-glance-island` (iPhone only), `03-glance-lock`,
      `04-live`, `05-look`, `06-pair`
 
+For the Mac set, run the same workflow with `mac_screenshots` set to `true`. The job runs the
+Mac Catalyst app with the demo fleet and photographs its window, title bar included. Download
+the artifact `mac-store-screenshots` and copy `mac-<lang>-<shot>.png` (shots `01-home`,
+`02-approval`, `04-live`, `05-look`) to `ios/AppStore/raw/`. The `debug/` folder holds one
+full-screen picture per language, for a check of the display only.
+
 The iPhone Duo simulator photographs the outer display at 1398x2034. The app uses the left
 1146 pixels, and the status bar sits in a strip on the right. The Duo layout keeps only the app area.
 The Duo lock screen shot shows the home screen, so the Duo set has no glance frame.
@@ -77,9 +83,9 @@ They apply to every image in `frames/`.
 
 ### Mac screenshots
 
-The layout `mac` in `frames/shots.json` places an iPad raw screen in a plain macOS window.
-It reads the same raw files as the iPad layout (`ipad-<lang>-<shot>.png`). `cropY` and `cropH` pick the part of the screen to show.
-Draw only these frames with `render-store.sh __mac`.
+The layout `mac` in `frames/shots.json` places the window of the Mac Catalyst app (`mac-<lang>-<shot>.png`).
+The window brings its own title bar, so the page draws none. `radius` clips the desktop at the window corners.
+Draw only these frames with `render-store.sh __mac`. That filter needs only the Mac raw files.
 
 ## 3. Upload
 

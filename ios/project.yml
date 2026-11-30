@@ -56,6 +56,17 @@ schemes:
       config: Debug
       targets:
         - SeiraCompanionUITests
+  # Mac App Store screenshots. The iOS UI tests use iPhone-only APIs, so the
+  # Mac Catalyst test bundle has its own target and scheme.
+  SeiraCompanionMacStore:
+    build:
+      targets:
+        SeiraCompanion: all
+        SeiraCompanionMacUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - SeiraCompanionMacUITests
 
 targets:
   SeiraCompanion:
@@ -196,6 +207,24 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: bot.seira.app.uitests
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: SeiraCompanion
+
+  SeiraCompanionMacUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITestsMac
+    dependencies:
+      - target: SeiraCompanion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: bot.seira.app.macuitests
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: YES
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: SeiraCompanion
 

@@ -112,6 +112,20 @@ struct ChatListView: View {
                    let first = rosterSummaries(previews: false).first(where: { if case .bot = $0.chat { return true } else { return false } }) {
                     path.append(first.chat)
                 }
+                // On the 1x display of a CI Mac, XCUITest clicks did not reach the Mac Catalyst app
+                // (Xcode 27.1), so the Mac screenshot test opens its screens with these arguments.
+                let arguments = ProcessInfo.processInfo.arguments
+                func value(after flag: String) -> String? {
+                    guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
+                    return arguments[index + 1]
+                }
+                if let threadId = value(after: "-open-thread"), path.isEmpty,
+                   let chat = session.state.chat(forThread: threadId) {
+                    path.append(chat)
+                }
+                if let botId = value(after: "-open-change-look"), let bot = session.state.bot(botId) {
+                    changingLook = bot
+                }
             }
 #endif
             .sheet(item: $changingLook) { bot in

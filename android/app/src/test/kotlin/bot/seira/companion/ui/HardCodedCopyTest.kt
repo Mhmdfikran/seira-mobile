@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import bot.seira.companion.R
-import bot.seira.companion.composeRule
 import bot.seira.companion.core.Message
 import java.io.File
 import kotlin.test.assertEquals
@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class HardCodedCopyTest {
-    @get:Rule val compose = composeRule()
+    @get:Rule val compose = createComposeRule()
 
     private val root = File("src/main/kotlin/bot/seira/companion/ui").takeIf(File::isDirectory)
         ?: File("app/src/main/kotlin/bot/seira/companion/ui")

@@ -1,7 +1,7 @@
 package bot.seira.companion.ui
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import bot.seira.companion.audio.LiveCallPhase
-import bot.seira.companion.composeRule
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.ModelSelection
 import bot.seira.companion.ui.theme.ThemeMode
@@ -17,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LiveCallScreenshotTest {
-    @get:Rule val compose = composeRule()
+    @get:Rule val compose = createComposeRule()
     private val bot = Bot(
         id = "b1", threadId = "t1", name = "Seira", title = "", description = "", notifications = true,
         color = "pink", unread = false, modelSelection = ModelSelection("instance", "model"), createdAt = 1.0,

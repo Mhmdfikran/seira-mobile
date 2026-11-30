@@ -1,14 +1,15 @@
 package bot.seira.companion.ui
 
 import android.provider.Settings
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.ModelSelection
 import kotlin.test.assertEquals
@@ -24,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChangeLookSheetMotionTest {
-    @get:Rule val compose = activityComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val bot = Bot(
         id = "b1",

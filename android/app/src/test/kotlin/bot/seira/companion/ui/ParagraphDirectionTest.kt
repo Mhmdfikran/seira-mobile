@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
@@ -18,7 +19,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import bot.seira.companion.composeRule
 import bot.seira.companion.core.TranscriptCard
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -65,7 +65,7 @@ import org.robolectric.annotation.GraphicsMode
 class ParagraphDirectionTest {
 
     @get:Rule
-    val compose = composeRule()
+    val compose = createComposeRule()
 
     /** Mounts [content] the way an Arabic phone mounts the app. */
     private fun inRtlLocale(content: @Composable () -> Unit) {

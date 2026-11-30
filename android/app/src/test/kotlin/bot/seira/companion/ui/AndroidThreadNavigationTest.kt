@@ -1,10 +1,12 @@
 package bot.seira.companion.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,7 +22,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.BotTask
 import bot.seira.companion.core.Chat
@@ -61,11 +63,11 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 class AndroidThreadNavigationTest {
     @get:Rule
-    val compose = activityComposeRule(
+    val compose = createAndroidComposeRule<ComponentActivity>(
         // The header mascot normally requests frames continuously. Exercise
         // its native reduce-motion path so autoAdvance can reach idle without
         // generating an unbounded Robolectric trace queue.
-        reducedMotion = true,
+        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
     )
 
     private lateinit var server: MockWebServer

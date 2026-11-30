@@ -1,14 +1,15 @@
 package bot.seira.companion.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.LiveSettings
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -28,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LiveCallSettingsFormTest {
-    @get:Rule val compose = activityComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val changes = mutableListOf<String>()
 
     private fun mount(settings: LiveSettings?, speaker: Boolean = true) {

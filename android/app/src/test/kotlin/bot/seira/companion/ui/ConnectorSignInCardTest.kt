@@ -1,5 +1,6 @@
 package bot.seira.companion.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,11 +13,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.APIError
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.Chat
@@ -78,7 +79,7 @@ private class FakeCardApi : ConnectorCardApi {
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ConnectorSignInCardTest {
-    @get:Rule val compose = activityComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val bot: Bot = bot()
     private val chat = Chat.BotChat(bot)

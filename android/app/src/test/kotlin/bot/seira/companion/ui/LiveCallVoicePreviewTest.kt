@@ -1,19 +1,21 @@
 package bot.seira.companion.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import bot.seira.companion.TestWaits
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.audio.LiveCallPhase
 import bot.seira.companion.audio.LiveCallTransport
 import bot.seira.companion.audio.MicrophoneAccess
@@ -28,6 +30,7 @@ import kotlin.test.assertFalse
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -47,7 +50,11 @@ import org.robolectric.annotation.GraphicsMode
  * took the audio", so the sheet keeps the preview off until the call is over
  * (as the chat keeps dictation off).
  *
- * Under the rule's main-thread effects `performScrollTo` on the sheet never
+ * The sheet reads its voice settings in a `LaunchedEffect`. Compose's default
+ * test dispatcher is unconfined, so that effect would resume on OkHttp's
+ * thread, where its state writes intermittently never reach the screen (about
+ * one run in two, measured). A [StandardTestDispatcher] resumes it on the main
+ * thread, as production does. Under it `performScrollTo` on the sheet never
  * settles, so the row is tapped through its click action instead.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -56,7 +63,9 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 class LiveCallVoicePreviewTest {
     @get:Rule
-    val compose = activityComposeRule(reducedMotion = true)
+    val compose = createAndroidComposeRule<ComponentActivity>(
+        effectContext = StandardTestDispatcher() + object : MotionDurationScale { override val scaleFactor = 0f },
+    )
 
     private lateinit var server: MockWebServer
     private lateinit var scene: WiringScene

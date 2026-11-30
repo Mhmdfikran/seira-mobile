@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
-import bot.seira.companion.composeRule
 import bot.seira.companion.core.ApprovalMode
 import bot.seira.companion.ui.chat.composer.ApprovalLadder
 import bot.seira.companion.ui.settings.GroupCard
@@ -36,7 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ControlsScreenshotTest {
-    @get:Rule val compose = composeRule()
+    @get:Rule val compose = createComposeRule()
 
     @Test
     fun lightSettingsControlsAreWritten() {

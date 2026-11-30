@@ -2,8 +2,10 @@ package bot.seira.companion.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Profile
 import bot.seira.companion.waitFor
@@ -33,7 +34,7 @@ import org.robolectric.annotation.Config
 class SettingsVoiceHelpTest {
 
     @get:Rule
-    val compose = activityComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val mac = Connection(id = "c1", name = "Dina's MacBook", host = "192.168.1.20", port = 8810)
 

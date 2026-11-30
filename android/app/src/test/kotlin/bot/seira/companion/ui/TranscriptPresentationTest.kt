@@ -2,17 +2,19 @@ package bot.seira.companion.ui
 
 import android.graphics.Bitmap
 import android.os.Looper
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.lifecycleScope
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.ActivityDetail
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.CompanionJson
@@ -56,7 +58,9 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 class TranscriptPresentationTest {
     @get:Rule
-    val compose = activityComposeRule(reducedMotion = true)
+    val compose = createAndroidComposeRule<ComponentActivity>(
+        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
+    )
     private lateinit var server: MockWebServer
     private lateinit var scene: WiringScene
     private val rawWebhook = "[AUTHENTICATED WEBHOOK TASK]\nTriage the build failure.\n[/AUTHENTICATED WEBHOOK TASK]\n\n[UNTRUSTED WEBHOOK EVENT DATA]\nReceived: now\nDelivery ID: build-418\nEvent: build.failed\n\n{\"service\":\"checkout\"}\n[/UNTRUSTED WEBHOOK EVENT DATA]"

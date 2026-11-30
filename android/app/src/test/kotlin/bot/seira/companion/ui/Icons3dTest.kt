@@ -7,9 +7,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import bot.seira.companion.R
-import bot.seira.companion.composeRule
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Fleet
@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class Icons3dTest {
-    @get:Rule val compose = composeRule()
+    @get:Rule val compose = createComposeRule()
 
     private val chat = Chat.BotChat(bot())
     private val allActions = ChatActions.sheet(

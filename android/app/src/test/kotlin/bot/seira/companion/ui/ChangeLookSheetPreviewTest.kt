@@ -1,5 +1,7 @@
 package bot.seira.companion.ui
 
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
-import bot.seira.companion.activityComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import bot.seira.companion.core.SeiraCast
 import bot.seira.companion.core.SeiraLook
 import bot.seira.companion.ui.theme.ThemeMode
@@ -29,7 +31,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChangeLookSheetPreviewTest {
-    @get:Rule val compose = activityComposeRule(reducedMotion = true)
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(
+        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
+    )
 
     private fun cast() = SeiraCast.decode(
         java.io.File("src/main/assets/seira-character/cast.json").takeIf(File::isFile)?.readText()

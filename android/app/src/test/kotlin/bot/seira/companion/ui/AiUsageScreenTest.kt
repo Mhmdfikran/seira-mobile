@@ -1,9 +1,10 @@
 package bot.seira.companion.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.ContextUsage
 import bot.seira.companion.core.EngineLimit
 import bot.seira.companion.core.LimitWindowUsage
@@ -21,7 +22,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class AiUsageScreenTest {
     @get:Rule
-    val compose = activityComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val now = Instant.parse("2026-11-21T08:00:00Z")
 

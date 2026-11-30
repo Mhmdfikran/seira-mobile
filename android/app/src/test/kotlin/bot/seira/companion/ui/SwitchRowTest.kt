@@ -11,8 +11,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
-import bot.seira.companion.composeRule
 import bot.seira.companion.ui.theme.SeiraIcons
 import androidx.compose.ui.graphics.Color
 import bot.seira.companion.ui.chat.composer.heatAt
@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SwitchRowTest {
-    @get:Rule val compose = composeRule()
+    @get:Rule val compose = createComposeRule()
 
     private val isSwitch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)
 

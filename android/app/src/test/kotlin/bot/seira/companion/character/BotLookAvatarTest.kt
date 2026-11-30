@@ -5,10 +5,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.ModelSelection
 import bot.seira.companion.core.SeiraLook
@@ -32,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BotLookAvatarTest {
     @get:Rule
-    val rule = activityComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val bot = Bot(
         id = "b1",

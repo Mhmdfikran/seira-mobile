@@ -11,12 +11,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
-import bot.seira.companion.composeRule
 import bot.seira.companion.core.TranscriptCard
 import kotlin.math.abs
 import kotlin.test.assertEquals
@@ -44,7 +44,7 @@ import org.robolectric.annotation.Config
 class TableReadingOrderTest {
 
     @get:Rule
-    val compose = composeRule()
+    val compose = createComposeRule()
 
     private val languages = TranscriptCard.Table(
         headers = listOf("language", "year"),

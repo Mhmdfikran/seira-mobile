@@ -1,12 +1,12 @@
 package bot.seira.companion.widget
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import bot.seira.companion.R
-import bot.seira.companion.composeRule
 import bot.seira.companion.ui.CompanionTheme
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class BotChooserTest {
     @get:Rule
-    val rule = composeRule()
+    val rule = createComposeRule()
 
     private fun s(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 

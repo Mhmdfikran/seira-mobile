@@ -1,13 +1,14 @@
 package bot.seira.companion.ui
 
 import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.*
 import bot.seira.companion.waitFor
 import java.io.ByteArrayOutputStream
@@ -35,7 +36,7 @@ import kotlin.test.assertNotNull
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GeneratedImageWiringTest {
-    @get:Rule val compose = activityComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val server = MockWebServer()
     private val requests = ConcurrentLinkedQueue<RecordedRequest>()
     private var scene: WiringScene? = null

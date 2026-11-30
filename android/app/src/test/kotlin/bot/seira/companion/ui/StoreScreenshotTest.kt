@@ -2,6 +2,7 @@ package bot.seira.companion.ui
 
 import android.content.Context
 import android.provider.Settings
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,11 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.core.app.ApplicationProvider
 import bot.seira.companion.TestWaits
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.ActivityDetail
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.ChatTarget
@@ -66,7 +68,9 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 class StoreScreenshotTest {
     @get:Rule
-    val compose = activityComposeRule(reducedMotion = true)
+    val compose = createAndroidComposeRule<ComponentActivity>(
+        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
+    )
 
     private lateinit var server: MockWebServer
     private lateinit var scene: WiringScene

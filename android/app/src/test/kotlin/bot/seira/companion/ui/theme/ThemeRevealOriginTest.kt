@@ -10,8 +10,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
-import bot.seira.companion.composeRule
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import org.junit.Rule
@@ -25,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ThemeRevealOriginTest {
-    @get:Rule val compose = composeRule()
+    @get:Rule val compose = createComposeRule()
 
     @Test
     fun `the circle starts at the centre of the tapped orb, measured from the reveal surface`() {

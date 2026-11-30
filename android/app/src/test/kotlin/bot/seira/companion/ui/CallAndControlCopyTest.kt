@@ -3,8 +3,8 @@ package bot.seira.companion.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import bot.seira.companion.composeRule
 import java.io.File
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class CallAndControlCopyTest {
-    @get:Rule val compose = composeRule()
+    @get:Rule val compose = createComposeRule()
 
     private val screens = listOf(
         "LiveCallBar.kt",

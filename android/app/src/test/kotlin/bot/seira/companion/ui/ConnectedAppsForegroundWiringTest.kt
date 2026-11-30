@@ -1,11 +1,13 @@
 package bot.seira.companion.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import bot.seira.companion.activityComposeRule
 import bot.seira.companion.core.Connection
 import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentHashMap
@@ -13,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.assertEquals
+import kotlinx.coroutines.test.StandardTestDispatcher
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -36,13 +39,19 @@ import org.robolectric.annotation.Config
  * a real socket, and this counts what arrived at `/api/connectors/connected`. A
  * screen that lost its resume effect, or one that fired it on entry as well,
  * changes that number.
+ *
+ * Compose UI test 1.9.4 resumes effects on an unconfined dispatcher. The
+ * screen's effects would then resume on the HTTP client's thread, and a state
+ * write there can leave the screen's derived state stale. A
+ * [StandardTestDispatcher] resumes them on the main thread, as the app does.
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ConnectedAppsForegroundWiringTest {
 
     @get:Rule
-    val compose = activityComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>(effectContext = StandardTestDispatcher())
 
     private lateinit var server: MockWebServer
     private val hits = ConcurrentHashMap<String, AtomicInteger>()

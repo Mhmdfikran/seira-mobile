@@ -1,12 +1,12 @@
 package bot.seira.companion.ui.chat.composer
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.center
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.up
-import bot.seira.companion.composeRule
 import bot.seira.companion.core.ApprovalMode
 import bot.seira.companion.core.ApprovalModeResult
 import bot.seira.companion.ui.bot
@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ApprovalLadderTest {
-    @get:Rule val compose = composeRule()
+    @get:Rule val compose = createComposeRule()
 
     private val requests = mutableListOf<ApprovalMode>()
 

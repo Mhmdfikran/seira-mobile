@@ -4,9 +4,9 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import bot.seira.companion.composeRule
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 class MarkdownTablesTest {
 
     @get:Rule
-    val compose = composeRule()
+    val compose = createComposeRule()
 
     private val reply = """
         Dina Pratama menunggu dua pembayaran.

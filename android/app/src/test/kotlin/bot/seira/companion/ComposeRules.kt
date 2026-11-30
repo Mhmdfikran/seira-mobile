@@ -2,6 +2,7 @@ package bot.seira.companion
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -23,12 +24,14 @@ import kotlinx.coroutines.test.StandardTestDispatcher
  * [reducedMotion] sets the animation scale to zero, so a screen with spinners
  * or looping animations can reach idle.
  */
+@OptIn(ExperimentalTestApi::class)
 fun activityComposeRule(
     reducedMotion: Boolean = false,
 ): AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity> =
     createAndroidComposeRule<ComponentActivity>(effectContext = mainThreadEffects(reducedMotion))
 
 /** As [activityComposeRule], for a test that does not need the activity. */
+@OptIn(ExperimentalTestApi::class)
 fun composeRule(reducedMotion: Boolean = false): ComposeContentTestRule =
     createComposeRule(effectContext = mainThreadEffects(reducedMotion))
 

@@ -4,7 +4,7 @@ name: Apple release
 # Then it puts each build on its App Store version and sends the version to App Review.
 #   tag ios-vX.Y.Z   build and release both apps. X.Y.Z must equal MARKETING_VERSION in ios/project.yml.
 #   by hand          choose the platforms. Set submit to false to upload to TestFlight only.
-#   every day        send the builds of the newest ios-v* tag that are not yet in review or live.
+#   every day 03:00 UTC (10:00 WIB) send the builds of the newest ios-v* tag that are not yet in review or live.
 # The repository variable APPLE_AUTO_SUBMIT=false stops every submission.
 # The secrets MAC_INSTALLER_P12_BASE64 and MAC_INSTALLER_P12_PASSWORD are optional.
 # See ios/AppStore/RELEASE.md.
@@ -27,7 +27,7 @@ on:
         type: boolean
         default: true
   schedule:
-    - cron: "17 1 * * *"
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read

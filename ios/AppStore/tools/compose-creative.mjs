@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Writes one HTML page for each App Store creative asset (product page header, search results).
-// Usage: node compose-creative.mjs <out-dir> [--safe]
+// Usage: node compose-creative.mjs <out-dir> [filter] [--safe]
+// A filter writes only the pages whose name (<locale>__creative__<asset>) holds it.
 // Input: ../frames/creatives.json and the raw iPhone screenshots in ../raw/.
 // The look is shared with the screenshot frames, so the night plates, the cast heads and Geist
 // come from ../../../android/PlayStore/. tools/render-store.sh draws each page.
@@ -17,6 +18,7 @@ const root = resolve(here, "..");
 const play = resolve(root, "..", "..", "android", "PlayStore");
 const out = resolve(process.argv[2] ?? join(root, ".build", "pages"));
 const showSafe = process.argv.includes("--safe");
+const filter = process.argv.slice(3).find((a) => !a.startsWith("--")) ?? "";
 mkdirSync(out, { recursive: true });
 
 const spec = JSON.parse(readFileSync(join(root, "frames", "creatives.json"), "utf8"));
@@ -104,6 +106,8 @@ const pages = [];
 for (const asset of spec.assets) {
   const [W, H] = asset.size;
   for (const [loc, lang] of Object.entries(spec.locales)) {
+    const name = `${loc}__creative__${asset.id}`;
+    if (!name.includes(filter)) continue;
     const parts = [
       `<img class="plate" src="${url(play, "graphics", "source", "bg", asset.plate + ".jpg")}" alt="">`,
       `<div class="glow" style="background:${glows(asset.glows)}"></div>`,
@@ -131,7 +135,6 @@ for (const asset of spec.assets) {
       const [x, y, w, h] = asset.safe;
       parts.push(`<div class="safe" style="inset:auto;left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>`);
     }
-    const name = `${loc}__creative__${asset.id}`;
     const html = `<!doctype html>
 <html><head><meta charset="utf-8"><style>${css(W, H)}</style></head><body>
 ${parts.join("\n")}

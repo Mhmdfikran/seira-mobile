@@ -2,8 +2,9 @@
 // Writes one HTML page for each App Store screenshot.
 // Usage: node compose.mjs <out-dir> [filter]
 // A filter writes only the pages whose name (<locale>__<layout>__<shot>) holds it.
-// Input: ../frames/shots.json and the raw simulator screenshots in ../raw/
-// (<device>-<lang>-<shot>.png). The look is shared with the Google Play frames,
+// Input: ../frames/shots.json and the raw screenshots in ../raw/
+// (<device>-<lang>-<shot>.png): simulator screens, and Mac Catalyst windows with
+// their own title bar for the mac layout. The look is shared with the Google Play frames,
 // so the night plates, the cast heads and Geist come from ../../../android/PlayStore/.
 // tools/render-store.sh draws each page with headless Chromium.
 // The pages place real app screenshots. They never draw or change app UI.
@@ -62,10 +63,6 @@ body{position:relative;font-family:Geist,sans-serif;color:#fff;-webkit-font-smoo
 .tint{position:absolute;inset:0}
 .thread{position:absolute;left:0;top:0}
 .window,.card{position:absolute;overflow:hidden}
-.bar{position:absolute;left:0;top:0;right:0;display:flex;align-items:center;gap:var(--dot-gap);padding-left:var(--dot-gap);background:#26262b}
-.bar i{display:block;width:var(--dot);height:var(--dot);border-radius:50%;background:#ff5f57}
-.bar i:nth-child(2){background:#febc2e}
-.bar i:nth-child(3){background:#28c840}
 .window img,.card img{position:absolute;max-width:none}
 .ring{position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 .head{position:absolute}
@@ -109,7 +106,6 @@ const thread = (d, index, W, H) => {
 };
 
 const css = (L, k) => `
-.window{--dot:${L.chrome?.dot ?? 0}px;--dot-gap:${L.chrome?.gap ?? 0}px}
 .tint{background:radial-gradient(${900 * k}px ${700 * k}px at 50% ${180 * k}px,rgba(124,44,112,0.55),rgba(124,44,112,0) 70%),linear-gradient(180deg,rgba(20,10,22,0.35),rgba(20,10,22,0) 40%)}
 .caption{top:${L.caption.top}px;width:${L.caption.width}px;gap:${L.caption.gap}px}
 .title{width:${L.caption.width}px;font-size:${L.caption.title}px;font-weight:700;line-height:1.04;letter-spacing:-0.03em}
@@ -129,22 +125,21 @@ for (const [layoutName, L] of Object.entries(spec.layouts)) {
     for (const [loc, lang] of Object.entries(spec.locales)) {
       const name = `${loc}__${layoutName}__${shot.id}`;
       if (!name.includes(filter)) continue;
-      const rawFile = join(root, "raw", `${L.rawDevice ?? L.device}-${lang}-${shot.raw[L.device]}.png`);
+      const rawFile = join(root, "raw", `${L.device}-${lang}-${shot.raw[L.device]}.png`);
       const [rw, rh0] = pngSize(rawFile);
       const sc = { ...L.screen, ...(shot.screen?.[L.device] ?? {}) };
       const rh = sc.cropH ?? rh0;
       const s = sc.width / (sc.cropW ?? rw);
       const sx = Math.round((W - sc.width) / 2);
       const raw = url(rawFile);
-      const bar = L.chrome?.bar ?? 0;
-      const screenH = bar + Math.round(rh * s);
-      const top = bar - Math.round((sc.cropY ?? 0) * s);
+      const screenH = Math.round(rh * s);
+      const top = -Math.round((sc.cropY ?? 0) * s);
       const parts = [
         `<img class="plate" src="${url(play, "graphics", "source", "bg", shot.plate + ".jpg")}" alt="">`,
         `<div class="tint"></div>`,
         thread(spec.thread, i, W, H),
         `<div class="window" style="left:${sx}px;top:${sc.y}px;width:${sc.width}px;height:${screenH}px;border-radius:${sc.radius}px">
-  <img src="${raw}" alt="" style="left:0;top:${top}px;width:${Math.round(rw * s)}px">${bar ? `<div class="bar" style="height:${bar}px"><i></i><i></i><i></i></div>` : ""}<div class="ring"></div></div>`,
+  <img src="${raw}" alt="" style="left:0;top:${top}px;width:${Math.round(rw * s)}px"><div class="ring"></div></div>`,
       ];
       if (shot.card) {
         for (const c of [].concat(shot.card[L.device] ?? [])) {

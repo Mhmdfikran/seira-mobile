@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -99,8 +100,8 @@ class GeneratedImageWiringTest {
         }
         imageNode.assertIsDisplayed()
         if (failFirst) {
-            compose.waitFor { requests.size == 1 }
-            compose.waitForIdle()
+            compose.waitFor { compose.onAllNodesWithText("Image unavailable").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(1, requests.size)
             compose.onNodeWithText("Image unavailable").assertIsDisplayed()
             compose.onNodeWithText("Retry").performClick()
         }

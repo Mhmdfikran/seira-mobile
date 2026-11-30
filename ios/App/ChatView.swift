@@ -3691,18 +3691,18 @@ struct CardView: View {
         let blocked = answering
             || (card.skillRequest != nil && !refusal && card.skillRequest?.reviewedSha256 == nil)
         if leading && !refusal {
-            Button { choose(option, card: card) } label: { optionLabel(option, stacked: stacked) }
+            Button { choose(option, card: card) } label: { optionLabel(option, card: card, stacked: stacked) }
                 .buttonStyle(SeiraPrimaryButtonStyle(height: 44))
                 .disabled(blocked)
         } else {
-            Button { choose(option, card: card) } label: { optionLabel(option, stacked: stacked) }
+            Button { choose(option, card: card) } label: { optionLabel(option, card: card, stacked: stacked) }
                 .buttonStyle(SeiraControlButtonStyle(height: 44))
                 .disabled(blocked)
         }
     }
 
-    private func optionLabel(_ option: String, stacked: Bool) -> some View {
-        OptionTitle.text(option)
+    private func optionLabel(_ option: String, card: OptionCard, stacked: Bool) -> some View {
+        OptionTitle.text(option, isPermission: card.isPermission)
             .font(.seira(15, .semibold))
             .multilineTextAlignment(stacked ? .center : .leading)
             .fixedSize(horizontal: false, vertical: stacked)

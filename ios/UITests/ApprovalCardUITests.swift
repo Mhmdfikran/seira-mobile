@@ -53,14 +53,39 @@ final class ApprovalCardUITests: XCTestCase {
         screenshot("Question with stacked options", in: app)
     }
 
+    /// In Indonesian, a permission card's Allow and Deny read in the app's
+    /// language. The answer sent back stays the computer's word.
     @MainActor
-    private func launchPreview(bot: String = "Kiwi") -> XCUIApplication {
+    func testIndonesianTranslatesThePermissionAnswers() {
+        let app = launchPreview(language: "id")
+
+        XCTAssertTrue(app.buttons["Izinkan"].firstMatch.waitForExistence(timeout: 5), "Allow reads Izinkan")
+        XCTAssertTrue(app.buttons["Tolak"].firstMatch.exists, "Deny reads Tolak")
+        XCTAssertFalse(app.buttons["Allow"].exists)
+        XCTAssertFalse(app.buttons["Deny"].exists)
+        screenshot("Permission answers in Indonesian", in: app)
+    }
+
+    /// A question's options are the bot's own words: Indonesian leaves them as sent.
+    @MainActor
+    func testIndonesianKeepsAQuestionsAnswersAsSent() {
+        let app = launchPreview(bot: "Mochi", language: "id")
+
+        XCTAssertTrue(app.buttons["Yes, from your Gmail — I'll give subject and body"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Use a different address"].exists)
+        screenshot("Question answers as sent, in Indonesian", in: app)
+    }
+
+    @MainActor
+    private func launchPreview(bot: String = "Kiwi", language: String = "en") -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = [
+        let locale = language == "id"
+            ? ["-AppleLanguages", "(id)", "-AppleLocale", "id_ID"]
+            : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = locale + [
             "-store-preview", "-approval-preview",
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-companion.prefs.islandIntro", "never",
             "-companion.prefs.rosterDensity", "comfortable",
             "-companion.onboarding.welcomeSeen", "YES",
@@ -72,6 +97,11 @@ final class ApprovalCardUITests: XCTestCase {
             app.launch()
         }
         let input = app.descendants(matching: .any)["message-input"]
+        // A restored chat may be another bot's: go back to the roster first.
+        if language == "id", input.waitForExistence(timeout: 3), app.buttons["Kembali"].exists {
+            app.buttons["Kembali"].tap()
+            _ = input.waitForNonExistence(timeout: 3)
+        }
         if !input.waitForExistence(timeout: 3) {
             let row = app.buttons["chat-row.preview-\(bot.lowercased())"]
             XCTAssertTrue(row.waitForExistence(timeout: 10), "\(bot) on the roster")

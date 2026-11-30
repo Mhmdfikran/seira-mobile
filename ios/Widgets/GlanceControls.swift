@@ -174,7 +174,7 @@ private struct GlanceInteractiveAnswers: View {
                     Button(intent: GlanceAnswerIntent(
                         botId: content.botId, threadId: content.threadId, requestId: requestId, option: option
                     )) {
-                        GlanceNaturalPill(title: OptionTitle.text(option), fill: content.accent.opacity(0.9))
+                        GlanceNaturalPill(title: Text(verbatim: option), fill: content.accent.opacity(0.9))
                     }
                     .buttonStyle(.plain)
                 }

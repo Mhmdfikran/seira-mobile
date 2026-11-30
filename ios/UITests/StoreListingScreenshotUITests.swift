@@ -49,7 +49,8 @@ final class StoreListingScreenshotUITests: XCTestCase {
         let approval = launchFleet(language: language, advanced: true)
         openChat("Scout", in: approval)
         selectThread("preview-thread-scout", in: approval)
-        _ = approval.buttons[word("Allow")].waitForExistence(timeout: 10)
+        XCTAssertTrue(approval.buttons[word("Allow")].waitForExistence(timeout: 10), "the approval shows \(word("Allow"))")
+        XCTAssertTrue(approval.buttons[word("Deny")].exists, "the approval shows \(word("Deny"))")
         pause(1)
         capture("02-approval", language: language)
 

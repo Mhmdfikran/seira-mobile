@@ -152,7 +152,7 @@ struct NeedsYouIsland: View {
                                                     dismiss()
                                                 }
                                             } label: {
-                                                OptionTitle.text(option)
+                                                OptionTitle.text(option, isPermission: card.isPermission)
                                                     .font(.system(size: 15, weight: .semibold))
                                                     .foregroundStyle(.white)
                                                     .frame(maxWidth: .infinity)

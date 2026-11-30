@@ -122,8 +122,8 @@
             "title": "Perlu persetujuan",
             "subtitle": "Kirim email pengingat ke Dina Pratama",
             "options": [
-              "Allow",
-              "Deny"
+              "Izinkan",
+              "Tolak"
             ],
             "requestId": "listing-request"
           }

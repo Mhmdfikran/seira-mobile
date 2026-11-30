@@ -342,5 +342,33 @@ class ApprovalCardTest {
         }
         assertEquals(listOf("sent", "denied", "waiting", "proposal"), transcriptRows(messages, ActivityDetail.FULL).map { it.id })
     }
-}
 
+    /** Only a permission card's "Allow" and "Deny" get a translated label. A question's options are the bot's own words. */
+    @Test
+    fun onlyAPermissionCardsAllowAndDenyGetATranslatedLabel() {
+        assertEquals(OptionCard.PermissionLabel.ALLOW, OptionCard.permissionLabel("Allow", isPermission = true))
+        assertEquals(OptionCard.PermissionLabel.DENY, OptionCard.permissionLabel(" deny ", isPermission = true))
+        assertNull(OptionCard.permissionLabel("Allow once", isPermission = true))
+        assertNull(OptionCard.permissionLabel("Approve", isPermission = true))
+        assertNull(OptionCard.permissionLabel("Allow", isPermission = false))
+        assertNull(OptionCard.permissionLabel("Deny", isPermission = false))
+        assertNull(OptionCard.permissionLabel("Use a different address", isPermission = false))
+    }
+
+    /** The answer is the option as the computer sent it. A translated label sent back would refuse the request. */
+    @Test
+    fun theAnswerIsTheOptionNotItsTranslatedLabel() {
+        val permission = OptionCard(
+            title = "Approval needed",
+            subtitle = "git push origin main",
+            options = listOf("Allow", "Deny"),
+            tool = "Bash",
+        )
+        assertEquals("allow", permission.responseBehavior("Allow"))
+        assertEquals("deny", permission.responseBehavior("Deny"))
+        assertEquals("deny", permission.responseBehavior("Izinkan"))
+        assertEquals("allow", OptionCard.responseBehavior("Allow", isPermission = true))
+        assertEquals("deny", OptionCard.responseBehavior("Izinkan", isPermission = true))
+        assertEquals("answer", OptionCard.responseBehavior("Allow", isPermission = false))
+    }
+}

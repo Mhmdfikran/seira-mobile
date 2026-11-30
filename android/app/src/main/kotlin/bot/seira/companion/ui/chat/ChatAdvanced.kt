@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -111,6 +111,8 @@ internal object ChatAdvanced {
 internal const val RENAME_DIALOG_TAG = "chat-rename-dialog"
 internal const val RENAME_FIELD_TAG = "chat-rename-field"
 internal const val CONTEXT_SHEET_TAG = "chat-context-sheet"
+internal const val CONTEXT_METER_TAG = "chat-context-meter"
+internal const val CONTEXT_METER_FILL_TAG = "chat-context-meter-fill"
 internal const val CONTEXT_COMPACT_TAG = "chat-context-compact"
 internal const val SESSION_ALLOW_TAG = "approval-allow-session"
 
@@ -185,16 +187,17 @@ internal fun ContextSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 10.dp)
+                    .height(10.dp)
                     .background(colors.control, CircleShape)
+                    .testTag(CONTEXT_METER_TAG)
                     .semantics(mergeDescendants = true) { contentDescription = percentLabel },
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fill.value.coerceIn(0f, 1f))
-                        .heightIn(min = 10.dp)
                         .fillMaxHeight()
-                        .background(colors.primary, CircleShape),
+                        .background(colors.primary, CircleShape)
+                        .testTag(CONTEXT_METER_FILL_TAG),
                 )
             }
             Text(

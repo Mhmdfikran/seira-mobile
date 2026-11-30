@@ -1,5 +1,5 @@
 {
-  "note": "Layout and captions for the App Store screenshots. tools/compose.mjs reads this file. Screens come from ../raw/<device>-<lang>-<shot>.png, cast heads from the Play folder android/PlayStore/raw/cast/, night plates from android/PlayStore/graphics/source/bg/, and Geist from android/PlayStore/tools/fonts/. Sizes are canvas pixels. A box is [x, y, width, height] in raw pixels. Card boxes and screen crops are raw pixels. cropW and cropH keep only the left and top part of a raw screen. A shot with no raw for a device is left out of that layout. A card lifts one box out of the screen, or out of another raw when it has a src, at a larger scale. Title lines split on \\n, and the {hl} part takes the accent colour. A sub or title can hold one text per device when the devices differ. The mac layout puts an iPad raw screen in a plain macOS window: bar is the title bar height, cropY and cropH pick the slice of the raw screen that shows.",
+  "note": "Layout and captions for the App Store screenshots. tools/compose.mjs reads this file. Screens come from ../raw/<device>-<lang>-<shot>.png, cast heads from the Play folder android/PlayStore/raw/cast/, night plates from android/PlayStore/graphics/source/bg/, and Geist from android/PlayStore/tools/fonts/. Sizes are canvas pixels. A box is [x, y, width, height] in raw pixels. Card boxes and screen crops are raw pixels. cropW and cropH keep only the left and top part of a raw screen. A shot with no raw for a device is left out of that layout. A card lifts one box out of the screen, or out of another raw when it has a src, at a larger scale. Title lines split on \\n, and the {hl} part takes the accent colour. A sub or title can hold one text per device when the devices differ. The mac layout places the Mac Catalyst window capture (../raw/mac-<lang>-<shot>.png) with its own title bar. radius clips the desktop at the window corners.",
   "locales": {
     "en-US": "en",
     "id": "id"
@@ -96,7 +96,6 @@
     },
     "mac": {
       "device": "mac",
-      "rawDevice": "ipad",
       "textDevice": "mac",
       "size": [
         2880,
@@ -104,14 +103,8 @@
       ],
       "screen": {
         "y": 440,
-        "width": 2000,
-        "radius": 30,
-        "cropH": 1280
-      },
-      "chrome": {
-        "bar": 64,
-        "dot": 22,
-        "gap": 24
+        "width": 2080,
+        "radius": 30
       },
       "caption": {
         "top": 60,
@@ -167,9 +160,6 @@
       "screen": {
         "duo": {
           "cropW": 1180
-        },
-        "mac": {
-          "cropY": 64
         }
       }
     },
@@ -230,11 +220,6 @@
           ],
           "width": 1560,
           "radius": 101
-        }
-      },
-      "screen": {
-        "mac": {
-          "cropY": 1472
         }
       }
     },
@@ -331,11 +316,6 @@
           "y": 1460,
           "radius": 56
         }
-      },
-      "screen": {
-        "mac": {
-          "cropY": 1100
-        }
       }
     },
     {
@@ -359,11 +339,6 @@
         "iphone": {
           "width": 1000,
           "cropH": 2340
-        },
-        "mac": {
-          "cropY": 716,
-          "cropH": 1320,
-          "width": 1940
         }
       },
       "card": {

@@ -25,17 +25,21 @@ on:
         description: "Photograph the App Store listing on iPhone, iPad and iPhone Duo simulators"
         type: boolean
         default: false
+      mac_screenshots:
+        description: "Photograph the Mac App Store listing in the Mac Catalyst app"
+        type: boolean
+        default: false
       store_devices:
         description: "Devices to photograph. Pick one device while you fix a failure."
         type: choice
         options: [both, iphone, ipad, duo, all]
         default: both
       store_tests:
-        description: "Test methods of StoreListingScreenshotUITests, separated by spaces (for example testEnglishListing). Empty runs all of them."
+        description: "Test methods of StoreListingScreenshotUITests or MacStoreScreenshotUITests, separated by spaces (for example testEnglishListing). Empty runs all of them."
         type: string
         default: ""
       store_runner:
-        description: "Runner label for the store screenshots"
+        description: "Runner label for the store screenshots (iOS and Mac)"
         type: string
         default: "xcode-27"
 
@@ -54,6 +58,7 @@ env:
 jobs:
   build:
     name: Swift tests + iOS build
+    if: github.event_name != 'workflow_dispatch' || !inputs.mac_screenshots || inputs.ui_tests || inputs.store_screenshots
     runs-on: xcode-27
     # A hang guard. A clean build takes about 10 minutes.
     timeout-minutes: 30
@@ -135,6 +140,7 @@ jobs:
 
   catalyst:
     name: Mac Catalyst build
+    if: github.event_name != 'workflow_dispatch' || !inputs.mac_screenshots || inputs.ui_tests || inputs.store_screenshots
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -165,20 +171,21 @@ jobs:
           defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
           defaults write com.apple.dt.xcodebuild IDEBuildingContinueBuildingAfterErrors -bool YES
 
-      - name: Build the app for Mac Catalyst
+      - name: Build the app and the Mac UI test bundle for Mac Catalyst
         # No code signing. The scheme builds both extensions as app dependencies.
+        # build-for-testing also compiles the Mac screenshot tests, but runs nothing.
         run: |
           set -o pipefail
           cd ios
           xcodebuild \
             -project SeiraCompanion.xcodeproj \
-            -scheme SeiraCompanion \
+            -scheme SeiraCompanionMacStore \
             -configuration Debug \
             -destination 'generic/platform=macOS,variant=Mac Catalyst' \
             -derivedDataPath "$RUNNER_TEMP/derived-data" \
             -clonedSourcePackagesDirPath "$HOME/spm-packages" \
             CODE_SIGNING_ALLOWED=NO \
-            build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
+            build-for-testing > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
             || { grep -E '(error|fatal error):' "$RUNNER_TEMP/xcodebuild.log" | sed -E 's#^.*/ios/#ios/#' | sort -u | head -200; tail -40 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
           tail -5 "$RUNNER_TEMP/xcodebuild.log"
 
@@ -426,6 +433,146 @@ jobs:
         with:
           name: store-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/store-*.xcresult
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 7
+
+  mac-store-screenshots:
+    name: Mac App Store screenshots
+    if: github.event_name == 'workflow_dispatch' && inputs.mac_screenshots
+    runs-on: ${{ inputs.store_runner }}
+    timeout-minutes: 45
+    env:
+      # The runner display has no HiDPI mode. The job switches it to its largest 1x mode.
+      MAC_DISPLAY: "1920x1080"
+      # A 1440x900 pt window in the middle of that display: x,y in screen points, width and
+      # height in scene points. Mac Catalyst draws the iPad idiom at 77 %.
+      STORE_WINDOW_FRAME: "240,90,1870,1169"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore the Swift package cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/spm-packages
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/project.yml', 'ios/Package.swift') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+
+      - name: Prepare the Mac display
+        run: |
+          set -euo pipefail
+          sw_vers
+          xcodebuild -version
+          defaults write -g AppleInterfaceStyle Dark
+          sudo -n automationmodetool enable-automationmode-without-authentication || true
+          brew install displayplacer >/dev/null 2>&1 || brew install jakehilborn/jakehilborn/displayplacer >/dev/null
+          displayplacer list | tee "$RUNNER_TEMP/displays.txt"
+          screen=$(sed -n 's/^Persistent screen id: //p' "$RUNNER_TEMP/displays.txt" | head -1)
+          if [ -z "$screen" ]; then
+            echo "::error::displayplacer found no display"
+            exit 1
+          fi
+          displayplacer "id:$screen res:$MAC_DISPLAY hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0" || true
+          sleep 5
+          now=$(displayplacer list | sed -n 's/^Resolution: //p' | head -1)
+          system_profiler SPDisplaysDataType
+          if [ "$now" != "$MAC_DISPLAY" ]; then
+            echo "::error::The display is $now, not $MAC_DISPLAY"
+            exit 1
+          fi
+
+      - name: Photograph the listing in the Mac Catalyst app
+        # Ad-hoc signing with no entitlements: the preview fleet needs no keychain, App Group or push.
+        env:
+          STORE_TESTS: ${{ inputs.store_tests }}
+          TEST_RUNNER_STORE_WINDOW_FRAME: ${{ env.STORE_WINDOW_FRAME }}
+        run: |
+          set -uo pipefail
+          only=()
+          set -f
+          for name in $STORE_TESTS; do
+            case "$name" in
+              *[!A-Za-z0-9_]*) echo "::error::Not a test method name: $name"; exit 1 ;;
+            esac
+            only+=("-only-testing:SeiraCompanionMacUITests/MacStoreScreenshotUITests/$name")
+          done
+          set +f
+          if [ "${#only[@]}" -eq 0 ]; then
+            only=("-only-testing:SeiraCompanionMacUITests/MacStoreScreenshotUITests")
+          fi
+          cd ios
+          out="$RUNNER_TEMP/mac-store-screenshots"
+          bundle="$RUNNER_TEMP/mac-store.xcresult"
+          mkdir -p "$out/debug"
+          status=0
+          xcodebuild \
+            -project SeiraCompanion.xcodeproj \
+            -scheme SeiraCompanionMacStore \
+            -configuration Debug \
+            -destination 'platform=macOS,variant=Mac Catalyst' \
+            -derivedDataPath "$RUNNER_TEMP/derived-data" \
+            -clonedSourcePackagesDirPath "$HOME/spm-packages" \
+            -resultBundlePath "$bundle" \
+            -parallel-testing-enabled NO \
+            ${only[@]+"${only[@]}"} \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER= \
+            CODE_SIGN_ENTITLEMENTS= \
+            PROVISIONING_PROFILE_REQUIRED=NO \
+            test > "$RUNNER_TEMP/xcodebuild-mac.log" 2>&1 || status=$?
+          grep -E '(error|fatal error):' "$RUNNER_TEMP/xcodebuild-mac.log" | sed -E 's#^.*/ios/#ios/#' | sort -u | head -100 || true
+          grep -E '^mac-(en|id)-|Test Case .* (passed|failed)|XCTAssert|error:.*UITests' "$RUNNER_TEMP/xcodebuild-mac.log" | head -100 || true
+          tail -30 "$RUNNER_TEMP/xcodebuild-mac.log"
+          raw="$RUNNER_TEMP/mac-store-raw"
+          mkdir -p "$raw"
+          xcrun xcresulttool export attachments --path "$bundle" --output-path "$raw" || true
+          python3 - "$raw" "$out" <<'PY'
+          import json, os, re, shutil, sys
+          raw, out = sys.argv[1], sys.argv[2]
+          manifest = os.path.join(raw, "manifest.json")
+          if not os.path.exists(manifest):
+              raise SystemExit("No attachments were exported")
+          for test in json.load(open(manifest)):
+              for item in test.get("attachments", []):
+                  name = re.sub(r"_\d+_[0-9A-Fa-f-]{36}$", "", os.path.splitext(item["suggestedHumanReadableName"])[0])
+                  if re.match(r"mac-(en|id)-", name):
+                      shutil.copy(os.path.join(raw, item["exportedFileName"]), os.path.join(out, name + ".png"))
+                  elif name.startswith("debug-mac-"):
+                      shutil.copy(os.path.join(raw, item["exportedFileName"]), os.path.join(out, "debug", name + ".png"))
+          PY
+          ls -la "$out" "$out/debug"
+          sips -g pixelWidth -g pixelHeight "$out"/*.png "$out"/debug/*.png 2>/dev/null || true
+          exit "$status"
+
+      - name: Keep the Mac store screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-store-screenshots
+          path: ${{ runner.temp }}/mac-store-screenshots
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Keep the Mac result bundle and log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-store-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/mac-store.xcresult
+            ${{ runner.temp }}/xcodebuild-mac.log
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 7

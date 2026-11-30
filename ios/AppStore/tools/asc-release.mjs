@@ -12,6 +12,8 @@
 // in review or live. "pending" runs "submit" for both platforms with the builds that already
 // exist. "review-detail" copies the review details of the newest iOS version that has them.
 // On an update version, "submit" fills an empty What's New from <locale>/release_notes.txt.
+// Before it submits, "submit" puts the PNG files of frames/<locale>/ on the version. A set whose
+// screenshots already have the MD5 checksums of those files, in the same order, stays as it is.
 // "next-build" prints the next build number: higher than every build of the app, never below <N>.1.
 // The environment variable APPLE_AUTO_SUBMIT=false works like --no-submit.
 // It reads ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH and ASC_APP_ID, as asc-listing.mjs does.
@@ -19,6 +21,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { createClient, env } from "./asc-api.mjs";
+import { repoScreenshotSets, syncScreenshotSet, syncWords } from "./asc-listing.mjs";
 
 export const PLATFORMS = ["IOS", "MAC_OS"];
 export const DONE_STATES = new Set(["READY_FOR_SALE", "PENDING_DEVELOPER_RELEASE", "PROCESSING_FOR_APP_STORE"]);
@@ -208,6 +211,29 @@ async function getLocalizations(client, versionId) {
   return out;
 }
 
+// sets: entries of repoScreenshotSets. Returns one short note for each set, for the run summary.
+export async function syncReleaseScreenshots(client, platform, versionId, { sets, log, sleep }) {
+  if (!sets.length) {
+    log(`${platform}: the repo has no screenshots for this platform. The version keeps its screenshots.`);
+    return [];
+  }
+  const locs = await client.listAll(`/v1/appStoreVersions/${versionId}/appStoreVersionLocalizations?limit=50`);
+  const notes = [];
+  for (const entry of sets) {
+    const where = `${entry.locale} ${entry.folder}`;
+    const loc = locs.find((l) => l.attributes.locale === entry.locale);
+    if (!loc) {
+      log(`${platform}: ${where}: skipped, the version has no ${entry.locale} localization`);
+      notes.push(`${where} skipped`);
+      continue;
+    }
+    const { result, count } = await syncScreenshotSet(client, loc.id, entry, { wait: sleep });
+    log(`${platform}: ${where}: ${syncWords(result, count)}`);
+    notes.push(`${where} ${result === "same" ? "unchanged" : "uploaded"} (${count})`);
+  }
+  return notes;
+}
+
 async function submitVersion(client, appId, platform, version, log) {
   const open = openSubmission(await client.listAll(`/v1/apps/${appId}/reviewSubmissions?filter[platform]=${platform}&filter[state]=READY_FOR_REVIEW&limit=20`).then((r) => r.map((x) => ({ id: x.id, state: x.attributes.state }))));
   let submissionId = open?.id;
@@ -320,15 +346,18 @@ export async function runSubmit(client, opts, deps = {}) {
     }
   }
 
+  const shots = await syncReleaseScreenshots(client, platform, target.id, { sets: deps.screenshotSets ?? repoScreenshotSets(platform), log, sleep });
+  const shotNote = shots.length ? `; screenshots: ${shots.join(", ")}` : "";
+
   const problems = checkComplete(platform, await getLocalizations(client, target.id), { update });
   if (problems.length) throw new Error(`${platform}: the listing is not complete, nothing was submitted: ${problems.join("; ")}`);
 
   if (!submit) {
     log(`${platform}: version ${version} is ready. It was not submitted.`);
-    return { status: "ready", detail: `build ${found.build.number} attached, not submitted` };
+    return { status: "ready", detail: `build ${found.build.number} attached, not submitted${shotNote}` };
   }
   await submitVersion(client, appId, platform, target, log);
-  return { status: "submitted", detail: `build ${found.build.number} sent to App Review` };
+  return { status: "submitted", detail: `build ${found.build.number} sent to App Review${shotNote}` };
 }
 
 // ---- Plan ----

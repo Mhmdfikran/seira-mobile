@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import crypto from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
 import { createClient } from "./asc-api.mjs";
+import { sameScreenshots } from "./asc-listing.mjs";
 import {
   autoSubmitOff,
   checkComplete,
@@ -17,8 +22,11 @@ import {
 
 const APP = "app1";
 const SECRET = "s3cret-demo-value";
+const UPLOAD_HOST = "upload.test";
+const md5 = (bytes) => crypto.createHash("md5").update(bytes).digest("hex");
 
 // A small in-memory App Store Connect. It answers only the calls the script makes.
+// A localization seeds its screenshot sets as { <displayType>: count | [{ checksum, state }] }.
 function fakeAsc(seed = {}) {
   const state = {
     versions: seed.versions ?? [],
@@ -30,13 +38,33 @@ function fakeAsc(seed = {}) {
     calls: [],
     next: 100,
     onBuildPoll: seed.onBuildPoll,
+    uploadState: seed.uploadState ?? "COMPLETE",
   };
+  for (const list of Object.values(state.locs)) {
+    for (const l of list) {
+      l.shots = Object.fromEntries(
+        Object.entries(l.shots ?? {}).map(([type, v]) => [
+          type,
+          (typeof v === "number" ? Array.from({ length: v }, () => ({ checksum: `old${state.next}`, state: "COMPLETE" })) : v).map((s) => ({ id: `s${state.next++}`, ...s })),
+        ]),
+      );
+    }
+  }
   const ok = (data, extra = {}) => ({ status: 200, body: { data, links: {}, ...extra } });
+  const noContent = { status: 204 };
+  const locOf = (locale) => (state.locs[state.currentVersion] ?? state.locs.default).find((x) => x.locale === locale);
+  const allShots = () => Object.values(state.locs).flatMap((list) => list.flatMap((l) => Object.values(l.shots)));
+  const shotJson = (s) => ({ id: s.id, attributes: { fileName: s.fileName, sourceFileChecksum: s.checksum, assetDeliveryState: { state: s.state } } });
   const route = (method, url, body) => {
     const u = new URL(url);
     const path = u.pathname;
     const q = u.searchParams;
     let m;
+    if (u.host === UPLOAD_HOST) {
+      const shot = allShots().flat().find((s) => s.id === path.slice(1));
+      shot.uploadedMd5 = md5(body);
+      return { status: 200 };
+    }
     if (method === "GET" && path === `/v1/apps/${APP}/appStoreVersions`) {
       return ok(state.versions.filter((v) => v.attributes.platform === q.get("filter[platform]")));
     }
@@ -68,12 +96,42 @@ function fakeAsc(seed = {}) {
       return ok((state.locs[m[1]] ?? state.locs.default).map((l) => ({ id: `loc-${l.locale}`, attributes: { locale: l.locale, ...l.attributes } })));
     }
     if (method === "GET" && (m = path.match(/^\/v1\/appStoreVersionLocalizations\/loc-([\w-]+)\/appScreenshotSets$/))) {
-      const l = (state.locs[state.currentVersion] ?? state.locs.default).find((x) => x.locale === m[1]);
-      return ok(Object.keys(l.shots).map((t) => ({ id: `set-${m[1]}-${t}`, attributes: { screenshotDisplayType: t } })));
+      return ok(Object.keys(locOf(m[1]).shots).map((t) => ({ id: `set-${m[1]}-${t}`, attributes: { screenshotDisplayType: t } })));
+    }
+    if (method === "POST" && path === "/v1/appScreenshotSets") {
+      const locale = body.data.relationships.appStoreVersionLocalization.data.id.replace(/^loc-/, "");
+      const type = body.data.attributes.screenshotDisplayType;
+      locOf(locale).shots[type] = [];
+      return ok({ id: `set-${locale}-${type}`, attributes: { screenshotDisplayType: type } });
     }
     if (method === "GET" && (m = path.match(/^\/v1\/appScreenshotSets\/set-([\w-]+?)-(APP_\w+)\/appScreenshots$/))) {
-      const l = (state.locs[state.currentVersion] ?? state.locs.default).find((x) => x.locale === m[1]);
-      return ok(Array.from({ length: l.shots[m[2]] }, (_, i) => ({ id: `s${i}` })));
+      return ok(locOf(m[1]).shots[m[2]].map(shotJson));
+    }
+    if (method === "POST" && path === "/v1/appScreenshots") {
+      const [, locale, type] = body.data.relationships.appScreenshotSet.data.id.match(/^set-([\w-]+?)-(APP_\w+)$/);
+      const { fileName, fileSize } = body.data.attributes;
+      const shot = { id: `s${state.next++}`, fileName, checksum: null, state: "AWAITING_UPLOAD" };
+      locOf(locale).shots[type].push(shot);
+      const uploadOperations = [{ method: "PUT", url: `https://${UPLOAD_HOST}/${shot.id}`, offset: 0, length: fileSize, requestHeaders: [{ name: "Content-Type", value: "image/png" }] }];
+      return ok({ id: shot.id, attributes: { fileName, uploadOperations } });
+    }
+    if (method === "PATCH" && (m = path.match(/^\/v1\/appScreenshots\/(\w+)$/))) {
+      const shot = allShots().flat().find((s) => s.id === m[1]);
+      if (body.data.attributes.uploaded) Object.assign(shot, { checksum: body.data.attributes.sourceFileChecksum, state: state.uploadState });
+      return ok(shotJson(shot));
+    }
+    if (method === "DELETE" && (m = path.match(/^\/v1\/appScreenshots\/(\w+)$/))) {
+      for (const list of allShots()) {
+        const i = list.findIndex((s) => s.id === m[1]);
+        if (i >= 0) list.splice(i, 1);
+      }
+      return noContent;
+    }
+    if (method === "PATCH" && (m = path.match(/^\/v1\/appScreenshotSets\/set-([\w-]+?)-(APP_\w+)\/relationships\/appScreenshots$/))) {
+      const shots = locOf(m[1]).shots;
+      const order = body.data.map((x) => x.id);
+      shots[m[2]] = order.map((id) => shots[m[2]].find((s) => s.id === id));
+      return noContent;
     }
     if (method === "PATCH" && (m = path.match(/^\/v1\/appStoreVersionLocalizations\/loc-([\w-]+)$/))) {
       for (const list of Object.values(state.locs)) {
@@ -106,10 +164,11 @@ function fakeAsc(seed = {}) {
     return { status: 500, body: { errors: [{ code: "UNEXPECTED", title: `${method} ${path}` }] } };
   };
   const fetchImpl = async (url, init) => {
-    const body = init.body ? JSON.parse(init.body) : null;
+    const upload = new URL(url).host === UPLOAD_HOST;
+    const body = init.body && !upload ? JSON.parse(init.body) : (init.body ?? null);
     const res = route(init.method, url, body);
     state.calls.push(`${init.method} ${new URL(url).pathname}`);
-    return { ok: res.status < 400, status: res.status, text: async () => JSON.stringify(res.body) };
+    return { ok: res.status < 400, status: res.status, text: async () => (res.body === undefined ? "" : JSON.stringify(res.body)) };
   };
   return { state, client: createClient({ fetchImpl, getToken: () => "token" }) };
 }
@@ -130,7 +189,7 @@ const wrote = (state) => state.calls.filter((c) => !c.startsWith("GET"));
 const deps = () => {
   const lines = [];
   const sleeps = [];
-  return { lines, sleeps, log: (l) => lines.push(l), sleep: async (ms) => sleeps.push(ms) };
+  return { lines, sleeps, log: (l) => lines.push(l), sleep: async (ms) => sleeps.push(ms), screenshotSets: [] };
 };
 const opts = (over) => ({ appId: APP, platform: "MAC_OS", version: "1.2.2", build: "6.4", waitMinutes: 90, submit: true, ...over });
 
@@ -467,4 +526,155 @@ test("nextBuild numbers a build after the highest one", () => {
   assert.equal(nextBuild(["abc", "6.1"], 6), "6.2");
   assert.equal(nextBuild(["7"], 6), "7.1");
   assert.equal(nextBuild(["abc"], 6), "6.1");
+});
+
+const shotRoot = mkdtempSync(join(tmpdir(), "asc-release-test-"));
+after(() => rmSync(shotRoot, { recursive: true, force: true }));
+
+// Writes small stand-in PNG files and returns an entry in the shape of repoScreenshotSets.
+function repoSet(locale, folder, displayType, names) {
+  const dir = join(shotRoot, locale, folder);
+  mkdirSync(dir, { recursive: true });
+  const files = names.map((name) => {
+    const file = join(dir, name);
+    writeFileSync(file, `png ${locale} ${folder} ${name}`);
+    return file;
+  });
+  return { locale, folder, displayType, files };
+}
+const sums = (entry) => entry.files.map((f) => md5(readFileSync(f)));
+const listing = { description: "d", keywords: "k", supportUrl: "https://x.test", whatsNew: "Fixes." };
+const shotWrites = (state) => state.calls.filter((c) => /^(POST|PATCH|DELETE|PUT) \/(v1\/appScreenshot|s\d+$)/.test(c));
+const submitAt = (state) => state.calls.indexOf("POST /v1/reviewSubmissions");
+
+test("sameScreenshots needs the same checksums in the same order, and finished uploads", () => {
+  const s = (sourceFileChecksum, st = "COMPLETE") => ({ attributes: { sourceFileChecksum, assetDeliveryState: { state: st } } });
+  assert.equal(sameScreenshots([s("aa"), s("bb")], ["aa", "bb"]), true);
+  assert.equal(sameScreenshots([s("AA"), s("bb", "UPLOAD_COMPLETE")], ["aa", "bb"]), true);
+  assert.equal(sameScreenshots([s("bb"), s("aa")], ["aa", "bb"]), false);
+  assert.equal(sameScreenshots([s("aa")], ["aa", "bb"]), false);
+  assert.equal(sameScreenshots([s("aa"), s("bb"), s("cc")], ["aa", "bb"]), false);
+  assert.equal(sameScreenshots([s("aa"), s("bb", "FAILED")], ["aa", "bb"]), false);
+  assert.equal(sameScreenshots([s("aa"), s("bb", "AWAITING_UPLOAD")], ["aa", "bb"]), false);
+  assert.equal(sameScreenshots([s(null)], ["aa"]), false);
+});
+
+test("a new version gets the repo screenshots before it is sent to App Review", async () => {
+  const mac = repoSet("en-US", "mac", "APP_DESKTOP", ["01-home.png", "02-approval.png", "03-glance.png", "04-live.png"]);
+  const { state, client } = fakeAsc({
+    versions: [ver("i1", "IOS", "1.4.1", "READY_FOR_SALE"), ver("m0", "MAC_OS", "1.2.2", "READY_FOR_SALE")],
+    builds: [build("b1", "MAC_OS", "1.2.3", "6.12", "VALID")],
+    details: { i1: detail },
+    locs: { default: [{ locale: "en-US", attributes: listing, shots: { APP_DESKTOP: 5 } }] },
+  });
+  state.currentVersion = "default";
+  const old = state.locs.default[0].shots.APP_DESKTOP.map((s) => s.id);
+  const d = deps();
+  const r = await runSubmit(client, opts({ version: "1.2.3", build: "6.12" }), { ...d, screenshotSets: [mac] });
+
+  assert.equal(r.status, "submitted");
+  assert.ok(state.calls.includes("POST /v1/appStoreVersions"));
+  const now = state.locs.default[0].shots.APP_DESKTOP;
+  assert.deepEqual(now.map((s) => s.fileName), ["01-home.png", "02-approval.png", "03-glance.png", "04-live.png"]);
+  assert.deepEqual(now.map((s) => s.checksum), sums(mac));
+  assert.deepEqual(now.map((s) => s.uploadedMd5), sums(mac));
+  for (const id of old) assert.ok(state.calls.includes(`DELETE /v1/appScreenshots/${id}`), id);
+  const lastShotWrite = state.calls.lastIndexOf(shotWrites(state).at(-1));
+  assert.ok(lastShotWrite >= 0 && lastShotWrite < submitAt(state), "screenshots before the submission");
+  assert.match(d.lines.join("\n"), /MAC_OS: en-US mac: 4 screenshot\(s\) uploaded/);
+  assert.equal(r.detail, "build 6.12 sent to App Review; screenshots: en-US mac uploaded (4)");
+});
+
+test("a set that already has the repo checksums is not uploaded again", async () => {
+  const iphone = repoSet("en-US", "iphone-6.9", "APP_IPHONE_67", ["01.png", "02.png", "03.png"]);
+  const ipad = repoSet("en-US", "ipad-13", "APP_IPAD_PRO_3GEN_129", ["01.png", "02.png", "03.png"]);
+  const { state, client } = fakeAsc({
+    ...iosSeed(true, []),
+    locs: {
+      default: [
+        {
+          locale: "en-US",
+          attributes: listing,
+          shots: { APP_IPHONE_67: sums(iphone).map((checksum) => ({ checksum, state: "COMPLETE" })), APP_IPAD_PRO_3GEN_129: 3 },
+        },
+      ],
+    },
+  });
+  state.currentVersion = "default";
+  const iphoneIds = state.locs.default[0].shots.APP_IPHONE_67.map((s) => s.id);
+  const d = deps();
+  const r = await runSubmit(client, iosOpts(), { ...d, screenshotSets: [iphone, ipad] });
+
+  assert.equal(r.status, "submitted");
+  assert.deepEqual(state.locs.default[0].shots.APP_IPHONE_67.map((s) => s.id), iphoneIds);
+  assert.ok(!state.calls.some((c) => iphoneIds.some((id) => c.endsWith(`/${id}`))));
+  assert.equal(state.calls.filter((c) => c === "POST /v1/appScreenshots").length, 3);
+  assert.deepEqual(state.locs.default[0].shots.APP_IPAD_PRO_3GEN_129.map((s) => s.checksum), sums(ipad));
+  const log = d.lines.join("\n");
+  assert.match(log, /IOS: en-US iphone-6\.9: 3 screenshot\(s\) already match the repo/);
+  assert.match(log, /IOS: en-US ipad-13: 3 screenshot\(s\) uploaded/);
+  assert.match(r.detail, /screenshots: en-US iphone-6\.9 unchanged \(3\), en-US ipad-13 uploaded \(3\)$/);
+});
+
+test("when every set matches the repo, the release writes no screenshot", async () => {
+  const mac = repoSet("en-US", "mac", "APP_DESKTOP", ["01.png", "02.png", "03.png"]);
+  const { state, client } = fakeAsc({
+    versions: [ver("m1", "MAC_OS", "1.2.2", "PREPARE_FOR_SUBMISSION")],
+    builds: [build("b1", "MAC_OS", "1.2.2", "6.4", "VALID")],
+    details: { m1: detail },
+    locs: { default: [{ locale: "en-US", attributes: listing, shots: { APP_DESKTOP: sums(mac).map((checksum) => ({ checksum, state: "COMPLETE" })) } }] },
+  });
+  state.currentVersion = "default";
+  const r = await runSubmit(client, opts(), { ...deps(), screenshotSets: [mac] });
+  assert.equal(r.status, "submitted");
+  assert.deepEqual(shotWrites(state), []);
+});
+
+test("a repo locale with no localization on the version is skipped", async () => {
+  const en = repoSet("en-US", "mac", "APP_DESKTOP", ["01.png", "02.png", "03.png"]);
+  const id = repoSet("id", "mac", "APP_DESKTOP", ["01.png", "02.png", "03.png"]);
+  const { state, client } = fakeAsc({
+    versions: [ver("m1", "MAC_OS", "1.2.2", "PREPARE_FOR_SUBMISSION")],
+    builds: [build("b1", "MAC_OS", "1.2.2", "6.4", "VALID")],
+    details: { m1: detail },
+    locs: { default: [{ locale: "en-US", attributes: listing, shots: {} }] },
+  });
+  state.currentVersion = "default";
+  const d = deps();
+  const r = await runSubmit(client, opts(), { ...d, screenshotSets: [en, id] });
+  assert.equal(r.status, "submitted");
+  assert.ok(state.calls.includes("POST /v1/appScreenshotSets"));
+  assert.deepEqual(state.locs.default[0].shots.APP_DESKTOP.map((s) => s.checksum), sums(en));
+  assert.match(d.lines.join("\n"), /MAC_OS: id mac: skipped, the version has no id localization/);
+  assert.match(r.detail, /en-US mac uploaded \(3\), id mac skipped$/);
+});
+
+test("a failed screenshot upload stops the run before the submission", async () => {
+  const mac = repoSet("en-US", "mac", "APP_DESKTOP", ["01.png", "02.png", "03.png"]);
+  const { state, client } = fakeAsc({
+    versions: [ver("m1", "MAC_OS", "1.2.2", "PREPARE_FOR_SUBMISSION")],
+    builds: [build("b1", "MAC_OS", "1.2.2", "6.4", "VALID")],
+    details: { m1: detail },
+    locs: { default: [{ locale: "en-US", attributes: listing, shots: { APP_DESKTOP: 3 } }] },
+    uploadState: "FAILED",
+  });
+  state.currentVersion = "default";
+  await assert.rejects(runSubmit(client, opts(), { ...deps(), screenshotSets: [mac] }), /en-US mac: an upload FAILED/);
+  assert.ok(!state.calls.some((c) => c.includes("reviewSubmission")));
+});
+
+test("screenshots that stay unprocessed stop the run before the submission", async () => {
+  const mac = repoSet("en-US", "mac", "APP_DESKTOP", ["01.png", "02.png", "03.png"]);
+  const { state, client } = fakeAsc({
+    versions: [ver("m1", "MAC_OS", "1.2.2", "PREPARE_FOR_SUBMISSION")],
+    builds: [build("b1", "MAC_OS", "1.2.2", "6.4", "VALID")],
+    details: { m1: detail },
+    locs: { default: [{ locale: "en-US", attributes: listing, shots: { APP_DESKTOP: 3 } }] },
+    uploadState: "UPLOAD_COMPLETE",
+  });
+  state.currentVersion = "default";
+  const d = deps();
+  await assert.rejects(runSubmit(client, opts(), { ...d, screenshotSets: [mac] }), /en-US mac: the screenshots are not processed after 40 checks/);
+  assert.equal(d.sleeps.length, 39);
+  assert.ok(!state.calls.some((c) => c.includes("reviewSubmission")));
 });

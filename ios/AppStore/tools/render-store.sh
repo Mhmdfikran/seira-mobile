@@ -19,7 +19,7 @@ if [ -n "$SAFE" ]; then
   echo "[]" > "$work/pages/pages.json"
 else
   node tools/compose.mjs "$work/pages" "$FILTER" >/dev/null
-  node tools/compose-creative.mjs "$work/pages" >/dev/null
+  node tools/compose-creative.mjs "$work/pages" "$FILTER" >/dev/null
 fi
 python3 -I - "$work" "$CHROMIUM" "$FILTER" "$SAFE" <<'PY'
 import json, os, subprocess, sys

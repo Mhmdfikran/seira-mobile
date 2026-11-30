@@ -154,7 +154,7 @@
       "tasks": [
         {
           "threadId": "preview-thread-pepper",
-          "title": "Triage Gmail",
+          "title": "Sort the inbox",
           "createdAt": 1787028800000,
           "modelSelection": {
             "instanceId": "preview",
@@ -171,7 +171,7 @@
           "role": "user",
           "kind": "text",
           "at": 1787028800000,
-          "text": "Triage my Gmail."
+          "text": "Sort my inbox."
         },
         {
           "id": "pepper-reply",

@@ -154,7 +154,7 @@
       "tasks": [
         {
           "threadId": "preview-thread-pepper",
-          "title": "Pilah Gmail",
+          "title": "Pilah kotak masuk",
           "createdAt": 1787028800000,
           "modelSelection": {
             "instanceId": "preview",
@@ -171,7 +171,7 @@
           "role": "user",
           "kind": "text",
           "at": 1787028800000,
-          "text": "Pilah Gmail-ku."
+          "text": "Pilah kotak masukku."
         },
         {
           "id": "pepper-reply",

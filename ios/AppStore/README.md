@@ -7,7 +7,7 @@ Each set exists in two locales (`en-US`, `id`).
 |------------------------------|------|-------|-------------|
 | `iphone-6.9/` | 1320x2868 | 5 | `screenshots` |
 | `ipad-13/` | 2064x2752 | 5 | `screenshots` |
-| `mac/` | 2880x1800 | 5 | `screenshots --platform MAC_OS` |
+| `mac/` | 2880x1800 | 4 | `screenshots --platform MAC_OS` |
 | `iphone-duo/` | 2007x2853 | 4 | `assets`, then `place` |
 | `creative/header.png` | 3840x1646 | 1 | `assets`, then `place` |
 | `creative/search-results.png` | 3840x2560 | 1 | `assets`, then `place` |
@@ -58,8 +58,22 @@ systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 bash ios/AppSto
 - The script prints `ok` or `FAIL` for each image and exits 1 if one fails.
 - If the title of a caption is too wide, the page shrinks the font. Change the words only in the JSON files.
 
-Apple rules for the header and the search results image: a short phrase is allowed, but no price,
-URL, copyright sign, unproven claim, other platform logo or Apple badge.
+### Apple content rules
+
+These rules come from Apple's
+[App Store asset best practices](https://developer.apple.com/app-store/asset-best-practices/), read 2026-11-30.
+They apply to every image in `frames/`.
+
+- Show the current app in use. Capture new raw screenshots after a UI change.
+- Use a short phrase that adds to the picture. Translate it for each locale.
+- Do not show a price, a discount, a URL, a copyright sign, an award, a "#1" or "best" claim,
+  an Apple badge, or the name or logo of another platform or store.
+- Use demo data with no third-party product names.
+- Give the header and the search results image one clear idea. Keep the key art and the text inside the Apple art safe area.
+- Say only what the device in the picture can do. The Mac set has no Lock Screen or Dynamic Island frame.
+
+`asc-listing.mjs check` fails on a caption or title that breaks the text rules.
+`compose-creative.mjs` fails when a key-art layer or a title leaves the safe area. A layer with `dim` is background and can go outside.
 
 ### Mac screenshots
 

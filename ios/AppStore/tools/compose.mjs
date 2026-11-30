@@ -139,6 +139,7 @@ for (const [layoutName, L] of Object.entries(spec.layouts)) {
       const bar = L.chrome?.bar ?? 0;
       const screenH = bar + Math.round(rh * s);
       const top = bar - Math.round((sc.cropY ?? 0) * s);
+      const boxes = [[sx, sc.y, sc.width, screenH]];
       const parts = [
         `<img class="plate" src="${url(play, "graphics", "source", "bg", shot.plate + ".jpg")}" alt="">`,
         `<div class="tint"></div>`,
@@ -157,6 +158,7 @@ for (const [layoutName, L] of Object.entries(spec.layouts)) {
           const height = Math.round(bh * kc);
           const x = c.width ? Math.round((W - width) / 2) : Math.round(Math.min(Math.max(sx + (bx + bw / 2) * s - width / 2, 40 * k), W - 40 * k - width));
           const y = c.y ?? Math.round(sc.y + (by + bh / 2) * s + (c.dy ?? 0) - height / 2);
+          boxes.push([x, y, width, height]);
           parts.push(`<div class="card" style="left:${x}px;top:${y}px;width:${width}px;height:${height}px;border-radius:${c.radius ?? L.card.radius}px">
   <img src="${url(cFile)}" alt="" style="left:${Math.round(-bx * kc)}px;top:${Math.round(-by * kc)}px;width:${Math.round(cw * kc)}px"><div class="ring"></div></div>`);
         }
@@ -166,7 +168,7 @@ for (const [layoutName, L] of Object.entries(spec.layouts)) {
       }
       parts.push(`<div class="caption"><div class="title">${title(text(shot.title, L.textDevice ?? L.device, loc))}</div><div class="sub">${esc(text(shot.sub, L.textDevice ?? L.device, loc))}</div></div>`);
       writeFileSync(join(out, name + ".html"), page(W, H, css(L, k), parts.join("\n"), fitTitle.toString()));
-      pages.push({ name, width: W, height: H, target: `frames/${loc}/${layoutName}/${shot.id}.png` });
+      pages.push({ name, width: W, height: H, target: `frames/${loc}/${layoutName}/${shot.id}.png`, boxes });
     }
   });
 }

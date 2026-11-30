@@ -23,7 +23,7 @@ else
 fi
 python3 -I - "$work" "$CHROMIUM" "$FILTER" "$SAFE" <<'PY'
 import json, os, subprocess, sys
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 
 work, chromium, only, safe = sys.argv[1:5]
 pages = []
@@ -37,14 +37,27 @@ if not pages:
     print("FAIL no page matches the filter")
     sys.exit(1)
 BACKDROP = (20, 10, 22)
+WINDOW = (17, 17, 19)
 
 
-def holes(im):
-    # Headless Chromium can skip a raster tile, which leaves the page backdrop in a flat block.
+def exact(im, colour):
+    r, g, b = ImageChops.difference(im, Image.new("RGB", im.size, colour)).split()
+    return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v == 0 else 0)
+
+
+def holes(im, boxes):
+    # Headless Chromium can skip a raster tile and fill it with the background of its layer.
     # The night plate covers the whole page, so a 16x16 block of pure backdrop is a skipped tile.
-    same = ImageChops.difference(im, Image.new("RGB", im.size, BACKDROP)).convert("L")
-    same = same.point(lambda v: 255 if v == 0 else 0)
-    return max(same.reduce(16).getdata()) == 255
+    # The .window layer also spans the window shadow. Outside every window and card box,
+    # a 16x16 block of pure window background is a skipped tile of that layer.
+    masks = [exact(im, BACKDROP)]
+    if boxes is not None:
+        window = exact(im, WINDOW)
+        draw = ImageDraw.Draw(window)
+        for x, y, w, h in boxes:
+            draw.rectangle([x, y, x + w - 1, y + h - 1], fill=0)
+        masks.append(window)
+    return any(max(m.reduce(16).getdata()) == 255 for m in masks)
 
 
 failed = False
@@ -64,12 +77,12 @@ for p in pages:
             # App Store Connect wants a PNG with no alpha channel.
             flat = Image.new("RGB", im.size, BACKDROP)
             flat.paste(im, mask=im.split()[-1])
-            if not holes(flat):
+            if not holes(flat, p.get("boxes")):
                 break
         os.makedirs(os.path.dirname(p["target"]), exist_ok=True)
         flat.save(p["target"], optimize=True)
         size = os.path.getsize(p["target"])
-        whole = not holes(flat)
+        whole = not holes(flat, p.get("boxes"))
         ok = flat.size == (p["width"], p["height"]) and flat.mode == "RGB" and whole
         detail = f"{flat.size[0]}x{flat.size[1]} {flat.mode} {size // 1024} KB" + ("" if whole else " has unpainted tiles")
     except Exception as e:

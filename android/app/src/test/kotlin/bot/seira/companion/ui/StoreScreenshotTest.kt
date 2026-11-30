@@ -37,6 +37,7 @@ import bot.seira.companion.ui.home.HomeShell
 import bot.seira.companion.storage.ChatPreferences
 import bot.seira.companion.ui.theme.Seira
 import bot.seira.companion.ui.theme.ThemeMode
+import bot.seira.companion.waitFor
 import java.io.File
 import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
@@ -256,7 +257,7 @@ class StoreScreenshotTest {
             name,
             mode,
             beforeCapture = {
-                compose.waitUntil(TestWaits.ASYNC_MS) {
+                compose.waitFor {
                     compose.onAllNodesWithTag("roster-list").fetchSemanticsNodes().isNotEmpty()
                 }
             },
@@ -302,7 +303,7 @@ class StoreScreenshotTest {
         scene.environment.chatPreferences.setActivityDetail(ActivityDetail.REDUCED)
         scene.environment.chatPreferences.setQuickReplies(replies)
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(scout.id) != null }
+        compose.waitFor { scene.session.state.value.bot(scout.id) != null }
         compose.waitForIdle()
         assertTrue(compose.captureWindow(name, mode).length() > 0)
     }

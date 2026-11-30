@@ -31,7 +31,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.BotTask
 import bot.seira.companion.core.ChatTarget
@@ -41,6 +40,7 @@ import bot.seira.companion.core.Fleet
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.storage.ChatPreferences
+import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -107,14 +107,14 @@ class HomeScreenTest {
     @Test
     fun `the greeting follows the hour and names the person by first name`() {
         mount(hour = 8)
-        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("Good morning, Dina").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor { compose.onAllNodesWithText("Good morning, Dina").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("home-profile").assert(hasContentDescription("Settings")).assert(hasText("DP"))
     }
 
     @Test
     fun `the greeting is afternoon until six`() {
         mount(hour = 17)
-        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("Good afternoon, Dina").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor { compose.onAllNodesWithText("Good afternoon, Dina").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -215,7 +215,7 @@ class HomeScreenTest {
         compose.onNodeWithTag("new-chat-group").assertIsDisplayed()
         compose.onNodeWithTag("new-chat-with.${RosterFixture.WORKING}").assertExists()
         compose.onNodeWithTag("new-chat-with.${RosterFixture.CHIEF}").performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             (navigator.current as? Destination.Chat)?.target == ChatTarget.Bot(RosterFixture.CHIEF, "roster-atlas-new")
         }
         assertEquals(1, requests.count { it.method == "POST" && it.path == "/api/bots/${RosterFixture.CHIEF}/tasks" })
@@ -260,10 +260,10 @@ class HomeScreenTest {
 
         compose.onNodeWithTag("computer-switch.second").performClick()
 
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.connection.value?.id == "second" }
+        compose.waitFor { scene.session.connection.value?.id == "second" }
         assertEquals(Destination.Roster, navigator.current)
-        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithTag("computer-switch-sheet").fetchSemanticsNodes().isEmpty() }
-        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("Studio PC").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor { compose.onAllNodesWithTag("computer-switch-sheet").fetchSemanticsNodes().isEmpty() }
+        compose.waitFor { compose.onAllNodesWithText("Studio PC").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -271,7 +271,7 @@ class HomeScreenTest {
         mount()
         computerChip().performClick()
         compose.onNodeWithTag("computer-switch-pair").assert(hasText("Pair another computer")).performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.pairingRequested.value }
+        compose.waitFor { scene.session.pairingRequested.value }
     }
 
     @Test
@@ -279,7 +279,7 @@ class HomeScreenTest {
         mount()
         compose.onNodeWithTag("roster-list").performScrollToNode(hasTestTag("home-add-computer"))
         compose.onNodeWithTag("home-add-computer").assert(hasContentDescription("Add a computer")).performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.pairingRequested.value }
+        compose.waitFor { scene.session.pairingRequested.value }
         assertEquals(0, compose.onAllNodesWithTag("computer-switch-sheet").fetchSemanticsNodes().size)
     }
 
@@ -316,7 +316,7 @@ class HomeScreenTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bots.isNotEmpty() }
+        compose.waitFor { scene.session.state.value.bots.isNotEmpty() }
         compose.waitForIdle()
         return navigator
     }

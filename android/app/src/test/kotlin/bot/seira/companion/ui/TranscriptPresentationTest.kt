@@ -15,7 +15,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.lifecycleScope
-import bot.seira.companion.TestWaits
 import bot.seira.companion.core.ActivityDetail
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.CompanionJson
@@ -29,6 +28,7 @@ import bot.seira.companion.core.RuntimeEvent
 import bot.seira.companion.core.SearchHit
 import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.core.target
+import bot.seira.companion.waitFor
 import java.io.File
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
@@ -117,12 +117,12 @@ class TranscriptPresentationTest {
         compose.onNodeWithText("<pasted-text", substring = true).assertDoesNotExist()
         compose.onNodeWithText("I'll do it myself").assertIsDisplayed()
         compose.onNodeWithText("Update Claude for me").performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             compose.onAllNodesWithText("Wait for the running Claude task.").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("claude update").assertIsDisplayed()
         compose.onNodeWithText("Try updating again").performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             compose.onAllNodesWithText("Claude updated — 2.1.280 (Claude Code). Send your message again.").fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(2, updates.get())
@@ -261,7 +261,7 @@ class TranscriptPresentationTest {
                 ))
             }
         }
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             compose.onAllNodesWithText(targetText).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText(targetText).assertIsDisplayed()
@@ -292,12 +292,12 @@ class TranscriptPresentationTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.bot(fixture.id) != null }
+        compose.waitFor { scene.session.state.value.bot(fixture.id) != null }
         // The live reasoning rides one stream batch window after the hello, on
         // the main looper's clock, which only moves when told to.
         if (reasoning) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_BATCH_WINDOW_MILLIS + 1))
-            compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.state.value.reasoning[fixture.threadId] != null }
+            compose.waitFor { scene.session.state.value.reasoning[fixture.threadId] != null }
         }
         compose.waitForIdle()
     }

@@ -20,11 +20,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
-import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Fleet
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.StreamFrame
+import bot.seira.companion.waitFor
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
@@ -118,26 +118,26 @@ class BrowserControlWiringTest {
             }
         }
         compose.runOnIdle { scene.session.connect() }
-        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("https://fixture.test").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor { compose.onAllNodesWithText("https://fixture.test").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("https://fixture.test").assertIsNotEnabled()
         takeControl()
         waitForHandBack()
         compose.onNodeWithContentDescription("${fixture.name}'s browser").performTouchInput { click(center) }
-        compose.waitUntil(TestWaits.ASYNC_MS) { actions.any { it["eventType"]?.jsonPrimitive?.content == "mouseReleased" } }
+        compose.waitFor { actions.any { it["eventType"]?.jsonPrimitive?.content == "mouseReleased" } }
         val tap = actions.first { it["eventType"]?.jsonPrimitive?.content == "mouseReleased" }
         assertEquals(640.0, tap["x"]?.jsonPrimitive?.content?.toDouble())
         assertEquals(360.0, tap["y"]?.jsonPrimitive?.content?.toDouble())
         compose.onNode(hasSetTextAction() and hasText("Type into the page")).performTextInput("Ada")
-        compose.waitUntil(TestWaits.ASYNC_MS) { actions.any { it["text"]?.jsonPrimitive?.content == "Ada" } }
+        compose.waitFor { actions.any { it["text"]?.jsonPrimitive?.content == "Ada" } }
         compose.onNodeWithText("Hand back").performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) { releases.get() == 1 }
+        compose.waitFor { releases.get() == 1 }
         compose.onNodeWithText("https://fixture.test").assertIsNotEnabled()
         takeControl()
         waitForHandBack()
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        compose.waitUntil(TestWaits.ASYNC_MS) { releases.get() == 2 }
+        compose.waitFor { releases.get() == 2 }
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        compose.waitUntil(TestWaits.ASYNC_MS) { streams.size == 2 }
+        compose.waitFor { streams.size == 2 }
         // Resume renders the watch button before its new stream is ready.
         // A click here is ignored; wait for readiness instead of label presence.
         compose.onNodeWithText("Take control").assertIsNotEnabled()
@@ -147,19 +147,19 @@ class BrowserControlWiringTest {
         waitForHandBack()
         val takenViewer = actions.last { it["type"]?.jsonPrimitive?.content == "take" }["viewerId"]
         compose.runOnIdle { shown = false }
-        compose.waitUntil(TestWaits.ASYNC_MS) { releases.get() == 3 }
+        compose.waitFor { releases.get() == 3 }
         assertEquals(takenViewer, actions.last { it["type"]?.jsonPrimitive?.content == "release" }["viewerId"])
         assertTrue(actions.all { it["viewerId"] != null })
     }
 
     private fun takeControl() {
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             compose.onAllNodes(hasText("Take control") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Take control").assertIsEnabled().performClick()
     }
 
-    private fun waitForHandBack() = compose.waitUntil(TestWaits.ASYNC_MS) {
+    private fun waitForHandBack() = compose.waitFor {
         compose.onAllNodesWithText("Hand back").fetchSemanticsNodes().isNotEmpty()
     }
 

@@ -14,8 +14,8 @@ import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.dp
-import bot.seira.companion.TestWaits
 import bot.seira.companion.core.*
+import bot.seira.companion.waitFor
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.awaitCancellation
@@ -95,8 +95,8 @@ class SharedImageFitTest {
             }
         }
         compose.runOnIdle { wiring.session.connect() }
-        compose.waitUntil(TestWaits.ASYNC_MS) { served.get() == shapes.size }
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor { served.get() == shapes.size }
+        compose.waitFor {
             compose.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
         }
 

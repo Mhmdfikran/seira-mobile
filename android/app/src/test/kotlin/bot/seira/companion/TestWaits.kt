@@ -1,5 +1,9 @@
 package bot.seira.companion
 
+import android.os.Looper
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import org.robolectric.Shadows.shadowOf
+
 /**
  * Wall-clock limits for test waits on real threads, I/O and composition.
  *
@@ -13,4 +17,19 @@ object TestWaits {
 
     /** Window for a check that something does not happen. */
     const val QUIET_MS = 1_000L
+}
+
+/**
+ * Waits until [condition] holds, for at most [timeoutMillis].
+ *
+ * Robolectric keeps the main looper paused. Work posted to the main thread,
+ * such as a coroutine that resumes there after a network reply, runs only when
+ * the looper is idled. [ComposeTestRule.waitUntil] idles it only through a node
+ * read, so this wait idles it before each check.
+ */
+fun ComposeTestRule.waitFor(timeoutMillis: Long = TestWaits.ASYNC_MS, condition: () -> Boolean) {
+    waitUntil(timeoutMillis) {
+        shadowOf(Looper.getMainLooper()).idle()
+        condition()
+    }
 }

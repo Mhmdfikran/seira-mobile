@@ -23,6 +23,7 @@ import bot.seira.companion.core.StreamFrame
 import bot.seira.companion.ui.home.HomeShell
 import bot.seira.companion.storage.ChatPreferences
 import bot.seira.companion.ui.theme.ThemeMode
+import bot.seira.companion.waitFor
 import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -122,7 +123,7 @@ class HomeScreenshotTest {
             mode,
             beforeCapture = {
                 // Same state in both modes: the chat list is on screen.
-                compose.waitUntil(TestWaits.ASYNC_MS) {
+                compose.waitFor {
                     compose.onAllNodesWithTag("roster-list").fetchSemanticsNodes().isNotEmpty()
                 }
                 // The comfortable rows start under Needs attention: bring them up.

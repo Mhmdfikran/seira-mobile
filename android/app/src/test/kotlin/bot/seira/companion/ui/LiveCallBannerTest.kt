@@ -8,7 +8,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import bot.seira.companion.TestWaits
 import bot.seira.companion.audio.LiveCallApi
 import bot.seira.companion.audio.LiveCallLink
 import bot.seira.companion.audio.LiveCallPhase
@@ -18,6 +17,7 @@ import bot.seira.companion.core.ChatTarget
 import bot.seira.companion.core.LiveCallStart
 import bot.seira.companion.core.LiveCallState
 import bot.seira.companion.core.LiveCallStatus
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -90,7 +90,7 @@ class LiveCallBannerTest {
         compose.onNodeWithText("Connecting…").assertIsDisplayed()
         // The computer attaches its side; the transport opened its channel with the answer.
         compose.runOnIdle { api.serverCall.value = api.call(LiveCallStatus.LIVE) }
-        compose.waitUntil(TestWaits.ASYNC_MS) { compose.runOnIdle { liveCalls.state.value.phase } == LiveCallPhase.LIVE }
+        compose.waitFor { compose.runOnIdle { liveCalls.state.value.phase } == LiveCallPhase.LIVE }
         // The clock counts from the moment the call went live, not from when this screen appeared.
         compose.onNodeWithText("Live with Ada · 1:", substring = true).assertIsDisplayed().performClick()
         assertEquals(chat, navigator.current, "tapping it opens the call's chat")

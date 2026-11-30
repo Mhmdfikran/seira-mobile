@@ -10,11 +10,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Connection
 import bot.seira.companion.core.Frame
 import bot.seira.companion.core.Session
 import bot.seira.companion.core.StreamFrame
+import bot.seira.companion.waitFor
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -67,18 +67,18 @@ class SettingsReconnectWiringTest {
                 }
             }
         }
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.connection.value != null }
+        compose.waitFor { scene.session.connection.value != null }
         compose.waitForIdle()
         assertEquals(0, scene.streamStarts.get(), "mounting Settings must not dial anything")
 
         compose.onNodeWithText(reconnect).performScrollTo().assertIsEnabled().performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.streamStarts.get() == 1 }
+        compose.waitFor { scene.streamStarts.get() == 1 }
 
         compose.onNodeWithText(reconnect).assertIsNotEnabled()
 
         hello.complete(Unit)
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.status.value == Session.Status.Live }
-        compose.waitUntil(TestWaits.ASYNC_MS) { reconnectEnabled() }
+        compose.waitFor { scene.session.status.value == Session.Status.Live }
+        compose.waitFor { reconnectEnabled() }
         assertEquals(1, scene.streamStarts.get(), "one tap, one reconnect")
     }
 

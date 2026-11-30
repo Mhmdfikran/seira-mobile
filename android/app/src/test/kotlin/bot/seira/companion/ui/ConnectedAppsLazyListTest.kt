@@ -7,8 +7,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
-import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Connection
+import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
@@ -81,7 +81,7 @@ class ConnectedAppsLazyListTest {
                 }
             }
         }
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             compose.onAllNodesWithTag(CONNECTOR_CARD_TAG).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()

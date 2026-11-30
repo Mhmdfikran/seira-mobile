@@ -7,8 +7,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import bot.seira.companion.TestWaits
 import bot.seira.companion.core.Connection
+import bot.seira.companion.waitFor
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
@@ -93,7 +93,7 @@ class ConnectedAppsForegroundWiringTest {
             }
         }
 
-        compose.waitUntil(TestWaits.ASYNC_MS) { asked("/api/connectors/connected") == 1 }
+        compose.waitFor { asked("/api/connectors/connected") == 1 }
         compose.waitForIdle()
         assertEquals(
             1,
@@ -105,7 +105,7 @@ class ConnectedAppsForegroundWiringTest {
         owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
 
-        compose.waitUntil(TestWaits.ASYNC_MS) { asked("/api/connectors/connected") == 2 }
+        compose.waitFor { asked("/api/connectors/connected") == 2 }
         assertEquals(
             1,
             asked("/api/connectors/catalog"),

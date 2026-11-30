@@ -2,7 +2,7 @@ package bot.seira.companion.ui
 
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
-import bot.seira.companion.TestWaits
+import bot.seira.companion.waitFor
 import java.io.File
 import org.robolectric.annotation.GraphicsMode
 import androidx.compose.runtime.CompositionLocalProvider
@@ -104,7 +104,7 @@ class ServerPairingScreenTest {
         compose.onAllNodes(hasSetTextAction())[0]
             .performTextInput(server.url("/pair#code=ABCD-EFGH-JKLM").toString())
         compose.onNodeWithText("Continue").performScrollTo().performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             compose.onAllNodesWithText("Pair with this computer").fetchSemanticsNodes().isNotEmpty()
         }
         // The link carried the code, so this is the scanner's confirmation, not a code to type.
@@ -140,8 +140,8 @@ class ServerPairingScreenTest {
         failFirstPair = true
         acceptScan()
         compose.onNodeWithText("Pair with this computer").performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.actionError == null && requests.any { it.path == "/api/auth/pair" } }
-        compose.waitUntil(TestWaits.ASYNC_MS) { compose.onAllNodesWithText("Could not finish connecting to the server. Try again with the same code.").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitFor { scene.session.actionError == null && requests.any { it.path == "/api/auth/pair" } }
+        compose.waitFor { compose.onAllNodesWithText("Could not finish connecting to the server. Try again with the same code.").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Pair with this computer").performScrollTo().performClick()
         awaitPairing()
         val posts = requests.filter { it.path == "/api/auth/pair" }.map { it.body.readUtf8() }
@@ -174,7 +174,7 @@ class ServerPairingScreenTest {
             "Pair with this computer"
         }
         compose.onNodeWithText(button).performScrollTo().performClick()
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             compose.onAllNodesWithText("temporarily unavailable").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText(button).performScrollTo().performClick()
@@ -201,7 +201,7 @@ class ServerPairingScreenTest {
     }
 
     private fun awaitPairing() {
-        compose.waitUntil(TestWaits.ASYNC_MS) { scene.session.connection.value?.serverEnvironmentId == "env-fixture" }
+        compose.waitFor { scene.session.connection.value?.serverEnvironmentId == "env-fixture" }
         assertEquals("Headless test server", scene.session.connection.value?.name)
     }
 }

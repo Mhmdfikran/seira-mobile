@@ -1,6 +1,5 @@
 package bot.seira.companion.ui
 
-import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -41,6 +40,7 @@ import bot.seira.companion.core.ModelSelection
 import bot.seira.companion.core.SecretRequestCardData
 import bot.seira.companion.core.Session
 import bot.seira.companion.core.StreamFrame
+import bot.seira.companion.waitFor
 import java.io.File
 import java.net.InetAddress
 import java.util.concurrent.CountDownLatch
@@ -62,7 +62,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -134,7 +133,7 @@ class SecretCardTest {
             }
         }
         wiring.session.connect()
-        compose.waitUntil(TestWaits.ASYNC_MS) {
+        compose.waitFor {
             if (live) wiring.session.status.value is Session.Status.Live else wiring.session.connection.value != null
         }
         compose.waitForIdle()
@@ -269,13 +268,12 @@ class SecretCardTest {
             val wiring = show(tailnet(port = server.port), http)
             compose.onNodeWithTag(CREDENTIAL_FIELD_TAG).performTextInput("sk-test")
             compose.onNodeWithTag(CREDENTIAL_SAVE_TAG).performClick()
-            compose.waitUntil(TestWaits.ASYNC_MS) { provides.get() == 1 }
+            compose.waitFor { provides.get() == 1 }
 
             shown = false
             compose.waitForIdle()
             answer.countDown()
-            compose.waitUntil(TestWaits.ASYNC_MS) {
-                shadowOf(Looper.getMainLooper()).idle()
+            compose.waitFor {
                 wiring.session.credentialSends.value.values.none { it == CredentialSend.Sending }
             }
             val outcome = wiring.session.credentialSends.value.values.single()

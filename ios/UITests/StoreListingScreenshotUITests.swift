@@ -42,7 +42,7 @@ final class StoreListingScreenshotUITests: XCTestCase {
     @MainActor
     private func photographListing(language: String) {
         self.language = language
-        let home = launchFleet(language: language)
+        let home = launchFleet(language: language, advanced: true)
         capture("01-home", language: language)
         home.terminate()
 

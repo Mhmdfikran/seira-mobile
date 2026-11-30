@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Checks and uploads the App Store listing text, screenshots and creative assets in ios/AppStore.
+// "check" also tests every caption against the Apple asset text rules in asset-rules.mjs.
 //
 //   node ios/AppStore/tools/asc-listing.mjs check
 //   node ios/AppStore/tools/asc-listing.mjs status [--platform IOS|MAC_OS]
@@ -24,6 +25,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { api, env, listAll } from "./asc-api.mjs";
+import { captionTexts, textProblems } from "./asset-rules.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = readdirSync(root).filter((d) => /^[a-z]{2}(-[A-Z]{2})?$/.test(d) && statSync(join(root, d)).isDirectory());
@@ -136,6 +138,10 @@ function check() {
       if (!spec.fits(w, h)) problems.push(`frames/${locale}/${rel}.png is ${w}x${h}, needs ${spec.sizeText}`);
       if (alpha) problems.push(`frames/${locale}/${rel}.png has an alpha channel`);
     }
+  }
+  const frameSpec = (name) => JSON.parse(readFileSync(join(root, "frames", name), "utf8"));
+  for (const { where, text } of captionTexts(frameSpec("shots.json"), frameSpec("creatives.json"))) {
+    for (const rule of textProblems(text)) problems.push(`${where} breaks ${rule}: ${text}`);
   }
   for (const p of problems) console.log(`FAIL ${p}`);
   console.log(problems.length ? `${problems.length} problem(s)` : `ok: ${LOCALES.join(", ")}`);

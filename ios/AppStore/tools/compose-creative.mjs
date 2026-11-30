@@ -5,10 +5,12 @@
 // The look is shared with the screenshot frames, so the night plates, the cast heads and Geist
 // come from ../../../android/PlayStore/. tools/render-store.sh draws each page.
 // The pages place crops of real app screenshots. They never draw or change app UI.
+// It stops with exit code 1 when key art or the title sits outside the Apple art safe area.
 // --safe draws the Apple art safe area on each page, for a visual check only.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { safeAreaProblems } from "./asset-rules.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -89,6 +91,15 @@ const thread = (d, W, H) => {
 </svg>`;
 };
 
+let unsafe = 0;
+for (const asset of spec.assets) {
+  for (const problem of safeAreaProblems(asset, spec.crops, (name) => join(play, "raw", "cast", name + ".png"))) {
+    console.log(`FAIL ${asset.id}: ${problem}`);
+    unsafe++;
+  }
+}
+if (unsafe) process.exit(1);
+
 const pages = [];
 for (const asset of spec.assets) {
   const [W, H] = asset.size;
@@ -104,7 +115,7 @@ for (const asset of spec.assets) {
       if (layer.crop) {
         const c = spec.crops[layer.crop];
         const file = join(root, "raw", `iphone-${lang}-${c.src}.png`);
-        const [bx, by, bw, bh] = c.box;
+        const [bx, by, bw, bh] = Array.isArray(c.box) ? c.box : c.box[loc];
         const k = layer.width / bw;
         parts.push(`<div class="card${dim}" style="left:${layer.x}px;top:${layer.y}px;width:${layer.width}px;height:${Math.round(bh * k)}px;border-radius:${Math.round(c.radius * k)}px">
   <img src="${url(file)}" alt="" style="left:${Math.round(-bx * k)}px;top:${Math.round(-by * k)}px;width:${Math.round(pngWidth(file) * k)}px"><div class="ring"></div></div>`);

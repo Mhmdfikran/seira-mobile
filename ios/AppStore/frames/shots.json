@@ -154,13 +154,13 @@
       "card": {
         "ipad": {
           "box": [
-            380,
-            420,
-            1330,
-            760
+            340,
+            290,
+            1384,
+            896
           ],
           "width": 1800,
-          "y": 1180,
+          "y": 1000,
           "radius": 56
         }
       },
@@ -169,7 +169,7 @@
           "cropW": 1180
         },
         "mac": {
-          "cropY": 0
+          "cropY": 64
         }
       }
     },
@@ -192,36 +192,44 @@
       },
       "card": {
         "iphone": {
-          "box": [
-            40,
-            1740,
-            1240,
-            715
-          ],
+          "box": {
+            "en-US": [
+              48,
+              1512,
+              1224,
+              699
+            ],
+            "id": [
+              48,
+              1476,
+              1224,
+              699
+            ]
+          },
           "width": 1040,
           "y": 1040,
-          "radius": 48
+          "radius": 58
         },
         "ipad": {
           "box": [
-            297,
-            2030,
-            1470,
-            478
+            304,
+            1852,
+            1456,
+            466
           ],
           "width": 1900,
           "y": 1500,
-          "radius": 56
+          "radius": 57
         },
         "duo": {
           "box": [
-            40,
-            955,
-            1066,
-            690
+            48,
+            678,
+            1050,
+            699
           ],
           "width": 1560,
-          "radius": 80
+          "radius": 101
         }
       },
       "screen": {
@@ -235,8 +243,7 @@
       "plate": "night-b",
       "raw": {
         "iphone": "01-home",
-        "ipad": "01-home",
-        "mac": "01-home"
+        "ipad": "01-home"
       },
       "title": {
         "en-US": "See who {needs you}\nat a glance",
@@ -250,10 +257,6 @@
         "ipad": {
           "en-US": "While Seira runs, the Lock Screen shows the bot that needs you.",
           "id": "Selama Seira berjalan, Lock Screen menampilkan bot yang perlu kamu."
-        },
-        "mac": {
-          "en-US": "While Seira runs, the Lock Screen shows the bot that needs you.",
-          "id": "Selama Seira berjalan, Lock Screen menampilkan bot yang perlu kamu."
         }
       },
       "card": {
@@ -261,47 +264,42 @@
           {
             "src": "03-glance-island",
             "box": [
-              30,
-              30,
-              1260,
-              352
+              42,
+              42,
+              1236,
+              480
             ],
             "width": 1000,
             "y": 900,
-            "radius": 96
+            "radius": 116
           },
           {
             "src": "03-glance-lock",
             "box": [
-              38,
-              2234,
-              1244,
-              230
+              40,
+              2040,
+              1238,
+              415
             ],
             "width": 1000,
-            "y": 1700,
-            "radius": 56
+            "y": 1660,
+            "radius": 58
           }
         ],
         "ipad": [
           {
             "src": "03-glance-lock",
             "box": [
-              528,
-              2400,
-              1010,
-              156
+              532,
+              2272,
+              1000,
+              276
             ],
             "width": 1651,
             "y": 1700,
-            "radius": 64
+            "radius": 73
           }
         ]
-      },
-      "screen": {
-        "mac": {
-          "cropY": 1472
-        }
       }
     },
     {
@@ -325,18 +323,18 @@
         "ipad": {
           "box": [
             258,
-            1806,
+            1340,
             1500,
-            394
+            432
           ],
           "width": 1900,
-          "y": 1500,
+          "y": 1460,
           "radius": 56
         }
       },
       "screen": {
         "mac": {
-          "cropY": 1160
+          "cropY": 1100
         }
       }
     },
@@ -363,20 +361,22 @@
           "cropH": 2340
         },
         "mac": {
-          "cropY": 600
+          "cropY": 716,
+          "cropH": 1320,
+          "width": 1940
         }
       },
       "card": {
         "ipad": {
           "box": [
-            458,
-            712,
-            1140,
-            1325
+            468,
+            732,
+            1128,
+            1288
           ],
           "width": 1500,
           "y": 820,
-          "radius": 56
+          "radius": 90
         }
       }
     }

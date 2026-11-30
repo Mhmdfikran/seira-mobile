@@ -227,7 +227,16 @@ android {
             // Composition tests render real frames, and the conversation screen
             // in particular drives enough of them that the Gradle default heap
             // runs out before the swipe being tested can land.
-            all { test -> test.maxHeapSize = "2g" }
+            all { test ->
+                test.maxHeapSize = "2g"
+                // Robolectric 4.16.1 downloads android-all with its own client,
+                // outside Gradle. Point it at the mirror that settings.gradle.kts uses.
+                test.systemProperty("robolectric.dependency.repo.id", "central-mirror")
+                test.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2/",
+                )
+            }
         }
     }
 }

@@ -5,10 +5,12 @@
 // The look is shared with the screenshot frames, so the night plates, the cast heads and Geist
 // come from ../../../android/PlayStore/. tools/render-store.sh draws each page.
 // The pages place crops of real app screenshots. They never draw or change app UI.
+// It stops with exit code 1 when key art or the title sits outside the Apple art safe area.
 // --safe draws the Apple art safe area on each page, for a visual check only.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { safeAreaProblems } from "./asset-rules.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -88,6 +90,15 @@ const thread = (d, W, H) => {
   <path d="${d}" fill="none" stroke="${ACCENT}" stroke-width="${6 * u}" stroke-linecap="round"/>
 </svg>`;
 };
+
+let unsafe = 0;
+for (const asset of spec.assets) {
+  for (const problem of safeAreaProblems(asset, spec.crops, (name) => join(play, "raw", "cast", name + ".png"))) {
+    console.log(`FAIL ${asset.id}: ${problem}`);
+    unsafe++;
+  }
+}
+if (unsafe) process.exit(1);
 
 const pages = [];
 for (const asset of spec.assets) {

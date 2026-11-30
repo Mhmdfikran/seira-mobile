@@ -235,8 +235,7 @@
       "plate": "night-b",
       "raw": {
         "iphone": "01-home",
-        "ipad": "01-home",
-        "mac": "01-home"
+        "ipad": "01-home"
       },
       "title": {
         "en-US": "See who {needs you}\nat a glance",
@@ -248,10 +247,6 @@
           "id": "Selama Seira berjalan, Dynamic Island dan Lock Screen menampilkan bot yang perlu kamu."
         },
         "ipad": {
-          "en-US": "While Seira runs, the Lock Screen shows the bot that needs you.",
-          "id": "Selama Seira berjalan, Lock Screen menampilkan bot yang perlu kamu."
-        },
-        "mac": {
           "en-US": "While Seira runs, the Lock Screen shows the bot that needs you.",
           "id": "Selama Seira berjalan, Lock Screen menampilkan bot yang perlu kamu."
         }
@@ -297,11 +292,6 @@
             "radius": 64
           }
         ]
-      },
-      "screen": {
-        "mac": {
-          "cropY": 1472
-        }
       }
     },
     {

@@ -3702,7 +3702,7 @@ struct CardView: View {
     }
 
     private func optionLabel(_ option: String, stacked: Bool) -> some View {
-        Text(option)
+        OptionTitle.text(option)
             .font(.seira(15, .semibold))
             .multilineTextAlignment(stacked ? .center : .leading)
             .fixedSize(horizontal: false, vertical: stacked)

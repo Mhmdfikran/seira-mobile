@@ -8,6 +8,21 @@ final class StoreListingScreenshotUITests: XCTestCase {
         ProcessInfo.processInfo.environment["STORE_DEVICE"] ?? "iphone"
     }
 
+    private var language = "en"
+
+    private static let indonesian = [
+        "Allow": "Izinkan",
+        "Back": "Kembali",
+        "Change look": "Ganti tampilan",
+        "Connect computer": "Hubungkan komputer",
+        "Deny": "Tolak",
+        "Hair": "Rambut"
+    ]
+
+    private func word(_ english: String) -> String {
+        language == "id" ? Self.indonesian[english] ?? english : english
+    }
+
     override func setUp() {
         continueAfterFailure = true
         XCUIDevice.shared.orientation = .portrait
@@ -26,6 +41,7 @@ final class StoreListingScreenshotUITests: XCTestCase {
 
     @MainActor
     private func photographListing(language: String) {
+        self.language = language
         let home = launchFleet(language: language)
         capture("01-home", language: language)
         home.terminate()
@@ -33,7 +49,7 @@ final class StoreListingScreenshotUITests: XCTestCase {
         let approval = launchFleet(language: language, advanced: true)
         openChat("Scout", in: approval)
         selectThread("preview-thread-scout", in: approval)
-        _ = approval.buttons["Allow"].waitForExistence(timeout: 10)
+        _ = approval.buttons[word("Allow")].waitForExistence(timeout: 10)
         pause(1)
         capture("02-approval", language: language)
 
@@ -100,7 +116,7 @@ final class StoreListingScreenshotUITests: XCTestCase {
         app.terminate()
         app.launchArguments = baseArguments(language: language) + ["-store-no-activities"]
         app.launch()
-        let connect = app.buttons["Connect computer"]
+        let connect = app.buttons[word("Connect computer")]
         if connect.waitForExistence(timeout: 15) {
             connect.tap()
             pause(3)
@@ -124,13 +140,13 @@ final class StoreListingScreenshotUITests: XCTestCase {
         if language == "id" { arguments.append("-listing-id") }
         app.launchArguments = arguments
         app.launch()
-        if app.buttons["Connect computer"].exists {
+        if app.buttons[word("Connect computer")].exists {
             app.terminate()
             app.launch()
         }
         XCTAssertTrue(app.buttons["chat-row.preview-scout"].waitForExistence(timeout: 20), "Scout is on the roster")
         pause(6)
-        if isCompact(app) && app.buttons["Deny"].exists {
+        if isCompact(app) && app.buttons[word("Deny")].exists {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap()
             pause(2)
         }
@@ -142,8 +158,10 @@ final class StoreListingScreenshotUITests: XCTestCase {
     }
 
     private func baseArguments(language: String) -> [String] {
-        [
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        let locale = language == "id"
+            ? ["-AppleLanguages", "(id)", "-AppleLocale", "id_ID"]
+            : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        return locale + [
             "-companion.prefs.islandIntro", "never",
             "-companion.onboarding.welcomeSeen", "YES",
             "-companion.onboarding.notificationsSeen", "YES"
@@ -167,8 +185,8 @@ final class StoreListingScreenshotUITests: XCTestCase {
     private func selectThread(_ id: String, in app: XCUIApplication) -> Bool {
         let thread = app.buttons["thread.\(id)"]
         let toggle = app.buttons["row-threads-toggle.preview-scout"]
-        if !toggle.exists, app.buttons["Back"].waitForExistence(timeout: 10) {
-            app.buttons["Back"].tap()
+        if !toggle.exists, app.buttons[word("Back")].waitForExistence(timeout: 10) {
+            app.buttons[word("Back")].tap()
         }
         guard toggle.waitForExistence(timeout: 10) else {
             XCTFail("Scout has no threads chevron")
@@ -195,14 +213,14 @@ final class StoreListingScreenshotUITests: XCTestCase {
         }
         // A long press can be lost on a busy simulator: press again until
         // the menu shows, at most three times.
-        let change = app.buttons["Change look"]
+        let change = app.buttons[word("Change look")]
         for _ in 0..<3 where !change.exists {
             item.press(forDuration: 1.2)
             _ = change.waitForExistence(timeout: 5)
         }
         if change.exists {
             change.tap()
-            let hair = app.buttons["Hair"]
+            let hair = app.buttons[word("Hair")]
             if hair.waitForExistence(timeout: 5) { hair.tap() }
         } else {
             XCTFail("The context menu has no Change look")

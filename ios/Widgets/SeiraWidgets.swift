@@ -163,7 +163,7 @@ private struct AnswerButtons: View {
                     choice: option,
                     isPermission: context.state.isPermission
                 )) {
-                    Text(option)
+                    OptionTitle.text(option)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)

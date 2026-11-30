@@ -1090,6 +1090,33 @@ class CompanionClient(
         }
     }
 
+    /**
+     * Answers a card with the option a person tapped.
+     *
+     * [option] is one of the card's own options, never its button label: a
+     * permission's "Allow" can read "Izinkan", and the computer still gets
+     * "allow". A question's option goes back as the answer's text.
+     * [behavior] replaces the label rules when the card knows better, as a
+     * settings card does.
+     */
+    suspend fun answer(
+        option: String,
+        isPermission: Boolean,
+        threadId: String,
+        requestId: String,
+        behavior: String? = null,
+        reviewedSha256: String? = null,
+    ): String? {
+        val resolved = behavior ?: OptionCard.responseBehavior(option, isPermission)
+        return respond(
+            threadId = threadId,
+            requestId = requestId,
+            behavior = resolved,
+            message = option.takeIf { resolved == "answer" },
+            reviewedSha256 = reviewedSha256.takeIf { resolved == "allow" },
+        )
+    }
+
     /** Summarizes the older messages of a bot's thread. The computer answers 202 and works in the background. */
     suspend fun compact(botId: String, threadId: String? = null) {
         sendUnit(makeRequest("POST", "/api/bots/${segment(botId)}/compact", body = jsonBody("threadId" to threadId)))

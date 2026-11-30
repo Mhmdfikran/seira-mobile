@@ -2062,13 +2062,13 @@ class Session(
     ): String? {
         var outcome: String? = null
         perform {
-            val behavior = behavior ?: OptionCard.responseBehavior(choice, isPermission)
-            outcome = it.respond(
+            outcome = it.answer(
+                option = choice,
+                isPermission = isPermission,
                 threadId = threadId,
                 requestId = requestId,
                 behavior = behavior,
-                message = choice.takeIf { behavior == "answer" },
-                reviewedSha256 = reviewedSha256.takeIf { behavior == "allow" },
+                reviewedSha256 = reviewedSha256,
             )
         }
         return outcome

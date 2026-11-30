@@ -174,6 +174,25 @@ public struct OptionCard: Codable, Hashable, Sendable {
         refusals.contains(normalized(choice))
     }
 
+    /// A permission answer whose button label follows the app's language.
+    public enum PermissionLabel: Sendable {
+        case allow, deny
+    }
+
+    /// The translated label for an answer button, or nil when the button
+    /// shows `option` as sent. Only a permission card's "Allow" and "Deny"
+    /// are the computer's fixed words; a question's options are the bot's
+    /// own text. The answer sent back is always `option` itself, because
+    /// `isApproval` reads a translated label as "deny".
+    public static func permissionLabel(for option: String, isPermission: Bool) -> PermissionLabel? {
+        guard isPermission else { return nil }
+        switch normalized(option) {
+        case "allow": return .allow
+        case "deny": return .deny
+        default: return nil
+        }
+    }
+
     /// A provider may include the standing grant as an option of its own.
     /// Only remember it when the server supplied the narrow grant key.
     public func shouldRememberPermission(for choice: String) -> Bool {

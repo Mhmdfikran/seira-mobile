@@ -3,7 +3,8 @@ import XCTest
 /// Runs against the bundled QuestionPreview fleet. Mochi waits on a flat
 /// question with nothing to pick, under an earlier one already answered; Pip
 /// on a flat question with options; Juniper on a structured question with no
-/// options. No paired computer and no API client, so nothing is sent.
+/// options; Fern on a flat question whose options are "Allow" and "Deny". No
+/// paired computer and no API client, so nothing is sent.
 final class QuestionCardUITests: XCTestCase {
     /// The computer's `ask_user` with no choices used to leave nothing to tap.
     /// The card opens to an answer field, and the composer answers it too.
@@ -63,31 +64,51 @@ final class QuestionCardUITests: XCTestCase {
         screenshot("Structured question with no options", in: app)
     }
 
+    /// A question's "Allow" and "Deny" are the bot's own words, not the
+    /// computer's permission answers: Indonesian shows them as sent.
     @MainActor
-    private func launchPreview(bot: String) -> XCUIApplication {
+    func testIndonesianShowsAQuestionsAllowAndDenyAsSent() {
+        let app = launchPreview(bot: "Fern", language: "id")
+
+        XCTAssertTrue(app.staticTexts["Should the filter allow or deny newsletters?"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Allow"].firstMatch.exists, "Allow shows as sent")
+        XCTAssertTrue(app.buttons["Deny"].firstMatch.exists, "Deny shows as sent")
+        XCTAssertFalse(app.buttons["Izinkan"].exists, "a question's option is not translated")
+        XCTAssertFalse(app.buttons["Tolak"].exists, "a question's option is not translated")
+        XCTAssertTrue(app.descendants(matching: .any)["card-options-stacked"].exists, "laid out as a question")
+        screenshot("Question with Allow and Deny, in Indonesian", in: app)
+    }
+
+    @MainActor
+    private func launchPreview(bot: String, language: String = "en") -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = [
+        let locale = language == "id"
+            ? ["-AppleLanguages", "(id)", "-AppleLocale", "id_ID"]
+            : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let back = language == "id" ? "Kembali" : "Back"
+        let placeholder = language == "id" ? "Jawab \(bot)…" : "Answer \(bot)…"
+        app.launchArguments = locale + [
             "-store-preview", "-question-preview",
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-companion.prefs.islandIntro", "never",
             "-companion.prefs.rosterDensity", "comfortable",
             "-companion.onboarding.welcomeSeen", "YES",
             "-companion.onboarding.notificationsSeen", "YES"
         ]
         app.launch()
-        if app.buttons["Connect computer"].exists {
+        if app.buttons[language == "id" ? "Hubungkan komputer" : "Connect computer"].exists {
             app.terminate()
             app.launch()
         }
         let input = app.descendants(matching: .any)["message-input"]
         // A restored chat may be another bot's: go back to the roster first.
-        if input.waitForExistence(timeout: 3), input.placeholderValue != "Answer \(bot)…",
-           app.buttons["Back"].exists {
-            app.buttons["Back"].tap()
+        if input.waitForExistence(timeout: 3), input.placeholderValue != placeholder,
+           app.buttons[back].exists {
+            app.buttons[back].tap()
+            _ = input.waitForNonExistence(timeout: 3)
         }
-        if !input.exists || input.placeholderValue != "Answer \(bot)…" {
+        if !input.exists || input.placeholderValue != placeholder {
             let row = app.buttons["chat-row.preview-\(bot.lowercased())"].firstMatch
             XCTAssertTrue(app.revealOnRoster(row), "\(bot) on the roster, clear of the bottom bar")
             for _ in 0..<3 where !input.exists {

@@ -191,7 +191,23 @@ data class OptionCard(
          * "Skip" is the team-memory card's refusal.
          */
         fun isRefusal(choice: String): Boolean = choice.trim().lowercase() in REFUSALS
+
+        /**
+         * The translated label for an answer button, or null when the button shows [option] as sent.
+         * Only a permission card's "Allow" and "Deny" are the computer's fixed words; a question's
+         * options are the bot's own text. The answer sent back is always [option] itself, because
+         * [isApproval] reads a translated label as "deny".
+         */
+        fun permissionLabel(option: String, isPermission: Boolean): PermissionLabel? = when {
+            !isPermission -> null
+            option.trim().lowercase() == "allow" -> PermissionLabel.ALLOW
+            option.trim().lowercase() == "deny" -> PermissionLabel.DENY
+            else -> null
+        }
     }
+
+    /** A permission answer whose button label follows the app's language. */
+    enum class PermissionLabel { ALLOW, DENY }
 }
 
 @ConsistentCopyVisibility

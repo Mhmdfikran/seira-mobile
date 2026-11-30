@@ -190,7 +190,7 @@ struct AnswerPills: View {
                         choice: option,
                         isPermission: card.isPermission
                     )) {
-                        Text(option)
+                        OptionTitle.text(option, isPermission: card.isPermission)
                             .font(.system(size: compact ? 11 : 13, weight: .semibold))
                             .foregroundStyle(OptionCard.isRefusal(option) ? Color.primary : .white)
                             .lineLimit(1)

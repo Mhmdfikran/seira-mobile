@@ -1057,6 +1057,7 @@ struct ChatView: View {
             try? await Task.sleep(for: .milliseconds(1500))
             if !Task.isCancelled { session.setPreviewTurn(busy: true, threadId: openedChat.threadId) }
         }
+        session.playListingDemo(openedChat.threadId)
 #endif
     }
 

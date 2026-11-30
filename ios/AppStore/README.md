@@ -112,3 +112,67 @@ node ios/AppStore/tools/asc-listing.mjs place --replace
 Apple accepts creative assets for the first version of an app only with that version's submission.
 After the first version is live, attach them to the next version, or submit them alone from the
 asset library.
+
+## 4. App previews
+
+`ios/AppStore/previews/` holds the app preview videos. Each set exists in two locales (`en-US`, `id`).
+
+| Folder in `previews/<locale>/` | Size | Files |
+|--------------------------------|------|-------|
+| `iphone-6.9/` | 886x1920 | `01-approval.mp4` |
+| `ipad-13/` | 1200x1600 | `01-approval.mp4` |
+
+The take shows one flow with real app UI: the Scout approval card arrives, Allow, the live reply
+with a table, and then the glance. The iPhone take ends on the Dynamic Island. The iPad take ends
+on the Lock Screen. The iPhone take has no Lock Screen clip: on the iPhone simulator the Lock Screen
+still showed the Live Activity permission prompt.
+
+### Record
+
+1. Run the `iOS` workflow with `workflow_dispatch`. Set `store_previews` to `true`.
+   `store_devices` picks `iphone`, `ipad`, or `both`. `preview_languages` picks `both`, `en`, or `id`.
+2. When the job "App Store app previews" ends, download the artifact `store-previews`.
+   It holds one `<device>.mov` and one `<device>-<lang>.json` for each take.
+
+The job records the whole test run of each simulator with `simctl io recordVideo`.
+`StorePreviewVideoUITests` plays the DEBUG script `-listing-demo` from `App/ListingPreview.json`
+(the `demo` key) and marks the start and end of each clip. The JSON file holds the recording
+start and the marks in Unix seconds. To move a cut, change a mark in the JSON file and encode again.
+
+An `out` mark can have `hold` (more than 0, at most 3 seconds). The last frame of that clip then
+stays on screen for that time. Use it only to make a real frame readable, for example an approval
+card that the test tapped too soon. The id iPhone preview holds the card for 1.5 seconds.
+
+The recording has a variable frame rate. To find a cut time, use the ffprobe frame times or an ffmpeg
+`trim` filter. A fast seek (`-ss` before `-i`) moves the frames away from their real time.
+
+### Encode and check
+
+Run this from the repository root on a build host with node and ffmpeg, inside a memory cap:
+
+```bash
+systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 node ios/AppStore/tools/previews.mjs encode <artifact dir>
+node ios/AppStore/tools/previews.mjs check
+```
+
+- `encode` joins the clips of each take and writes `previews/<locale>/<folder>/01-approval.mp4`.
+  It writes H.264 High 4.0 at 30 fps, with a silent stereo AAC track.
+- `--only iphone-en` encodes one take. `--out <dir>` writes to another folder.
+- `--bitrate 10M` uses a fixed bit rate in place of the quality setting.
+- `check` probes every file with ffprobe. It fails on a wrong size, a length outside 15 to 30 seconds,
+  a frame rate over 30 fps, wrong audio, more than 3 previews in a set, or a missing set.
+- `check` cannot see the picture. Look at the frames of each file before you commit it.
+  In one run the iPhone recording stopped updating, and later frames showed only the Home Screen.
+
+### Apple preview rules
+
+These rules come from Apple's app preview specifications and the
+[App Store asset best practices](https://developer.apple.com/app-store/asset-best-practices/), read 2026-11-30.
+
+- Show only footage captured from the app. Use no hands, no device frames, and no other app.
+- Keep each preview 15 to 30 seconds long. A set holds up to 3 previews.
+- Do not show a price, a URL, an award, or the name of another platform.
+- The poster frame is the frame at 5 seconds unless you pick another one in App Store Connect.
+- There is no Mac preview yet. The iPhone Duo set has no preview.
+
+The tools do not upload previews. Upload them in App Store Connect.

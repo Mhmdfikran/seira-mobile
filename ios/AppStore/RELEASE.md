@@ -101,7 +101,7 @@ The script `tools/asc-release.mjs` does the App Store Connect steps. It needs th
 | --- | --- |
 | Push a tag `ios-vX.Y.Z` | Build, upload and submit both apps. The tag must equal `MARKETING_VERSION` in `ios/project.yml`. If it differs, the run fails before the build. |
 | Run by hand | Choose `platforms` (`both`, `ios`, `macos`) and `submit`. |
-| Every day at 01:17 UTC | Send the builds of the newest `ios-v*` tag that are not yet in review or live. |
+| Every day at 03:00 UTC (10:00 WIB) | Send the builds of the newest `ios-v*` tag that are not yet in review or live. |
 
 ### Release a version
 

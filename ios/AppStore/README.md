@@ -115,8 +115,9 @@ asset library.
 | `ipad-13/` | 1200x1600 | `01-approval.mp4` |
 
 The take shows one flow with real app UI: the Scout approval card arrives, Allow, the live reply
-with a table, and then the glance. The iPhone take shows the Dynamic Island and the Lock Screen.
-The iPad take shows the Lock Screen only.
+with a table, and then the glance. The iPhone take ends on the Dynamic Island. The iPad take ends
+on the Lock Screen. The iPhone take has no Lock Screen clip: on the iPhone simulator the Lock Screen
+still showed the Live Activity permission prompt.
 
 ### Record
 
@@ -129,6 +130,9 @@ The job records the whole test run of each simulator with `simctl io recordVideo
 `StorePreviewVideoUITests` plays the DEBUG script `-listing-demo` from `App/ListingPreview.json`
 (the `demo` key) and marks the start and end of each clip. The JSON file holds the recording
 start and the marks in Unix seconds. To move a cut, change a mark in the JSON file and encode again.
+
+The recording has a variable frame rate. To find a cut time, use the ffprobe frame times or an ffmpeg
+`trim` filter. A fast seek (`-ss` before `-i`) moves the frames away from their real time.
 
 ### Encode and check
 
@@ -145,6 +149,8 @@ node ios/AppStore/tools/previews.mjs check
 - `--bitrate 10M` uses a fixed bit rate in place of the quality setting.
 - `check` probes every file with ffprobe. It fails on a wrong size, a length outside 15 to 30 seconds,
   a frame rate over 30 fps, wrong audio, more than 3 previews in a set, or a missing set.
+- `check` cannot see the picture. Look at the frames of each file before you commit it.
+  In one run the iPhone recording stopped updating, and later frames showed only the Home Screen.
 
 ### Apple preview rules
 

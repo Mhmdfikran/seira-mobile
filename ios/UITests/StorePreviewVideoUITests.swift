@@ -53,23 +53,24 @@ final class StorePreviewVideoUITests: XCTestCase {
 
         XCUIDevice.shared.press(.home)
         pause(1)
-        if !isPad {
+        // iPhone simulator, iOS 27.2: the Lock Screen still showed the Live Activity prompt after
+        // the warm-up, and recordVideo stopped updating after the wake. The iPhone take ends on the island.
+        if isPad {
+            pressSideButton()
+            pause(2)
+            pressSideButton()
+            pause(1.5)
+            mark("in", language)
+            pause(4.5)
+            mark("out", language)
+        } else {
             mark("in", language)
             pause(1.5)
             let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.5)
-            pause(2)
+            pause(2.5)
             mark("out", language)
-            XCUIDevice.shared.press(.home)
-            pause(1)
         }
-        pressSideButton()
-        pause(2)
-        pressSideButton()
-        pause(1.5)
-        mark("in", language)
-        pause(isPad ? 4.5 : 3)
-        mark("out", language)
         XCUIDevice.shared.press(.home)
         app.terminate()
     }

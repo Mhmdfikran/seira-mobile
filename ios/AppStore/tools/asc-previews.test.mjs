@@ -92,13 +92,13 @@ function fakeAsc(seed = {}) {
       state.created.push(body);
       return ok({ id, attributes });
     }
-    if (method === "PATCH" && (m = path.match(/^\/v1\/appAssetLibraryVideos\/(\w+)$/))) {
+    if (method === "PATCH" && (m = path.match(/^\/v1\/appAssetLibraryVideos\/([\w-]+)$/))) {
       const v = state.videos.find((x) => x.id === m[1]);
       state.patched.push({ id: m[1], body });
       if (body.data.attributes.uploaded) v.attributes.state = "UPLOAD_COMPLETE";
       return ok(videoJson(v));
     }
-    if (method === "GET" && (m = path.match(/^\/v1\/appAssetLibraryVideos\/(\w+)$/))) {
+    if (method === "GET" && (m = path.match(/^\/v1\/appAssetLibraryVideos\/([\w-]+)$/))) {
       const v = state.videos.find((x) => x.id === m[1]);
       if (v.attributes.state === "UPLOAD_COMPLETE" && v.polls-- <= 0) {
         const folder = v.attributes.referenceName.split("/")[1];
@@ -108,14 +108,14 @@ function fakeAsc(seed = {}) {
       }
       return ok(videoJson(v));
     }
-    if (method === "DELETE" && (m = path.match(/^\/v1\/appAssetLibraryVideos\/(\w+)$/))) {
+    if (method === "DELETE" && (m = path.match(/^\/v1\/appAssetLibraryVideos\/([\w-]+)$/))) {
       state.videos = state.videos.filter((x) => x.id !== m[1]);
       return noContent;
     }
     if (method === "GET" && path === `/v1/apps/${APP}/appStoreVersions`) {
       return ok(state.versions.filter((v) => v.attributes.platform === q.get("filter[platform]")));
     }
-    if (method === "GET" && (m = path.match(/^\/v1\/appStoreVersions\/(\w+)\/appStoreVersionLocalizations$/))) return ok(locsOf(m[1]));
+    if (method === "GET" && (m = path.match(/^\/v1\/appStoreVersions\/([\w-]+)\/appStoreVersionLocalizations$/))) return ok(locsOf(m[1]));
     if (method === "GET" && (m = path.match(/^\/v1\/appStoreVersionLocalizations\/([\w-]+)\/placements$/))) {
       const list = state.placements
         .filter((p) => p.locId === m[1] && p.type === q.get("filter[placementType]") && (!q.get("filter[placementGroup]") || p.group === q.get("filter[placementGroup]")))
@@ -134,7 +134,7 @@ function fakeAsc(seed = {}) {
       state.createdPlacements.push(p);
       return ok({ id: p.id });
     }
-    if (method === "DELETE" && (m = path.match(/^\/v1\/appAssetLibraryPlacements\/(\w+)$/))) {
+    if (method === "DELETE" && (m = path.match(/^\/v1\/appAssetLibraryPlacements\/([\w-]+)$/))) {
       state.placements = state.placements.filter((p) => p.id !== m[1]);
       return noContent;
     }
@@ -143,7 +143,7 @@ function fakeAsc(seed = {}) {
       const states = q.get("filter[state]").split(",");
       return ok(state.submissions.filter((s) => s.attributes.platform === q.get("filter[platform]") && states.includes(s.attributes.state)));
     }
-    if (method === "GET" && (m = path.match(/^\/v1\/reviewSubmissions\/(\w+)\/items$/))) {
+    if (method === "GET" && (m = path.match(/^\/v1\/reviewSubmissions\/([\w-]+)\/items$/))) {
       return ok((state.items[m[1]] ?? []).map((relationships, i) => ({ id: `i${i}`, relationships })));
     }
     if (method === "POST" && path === "/v1/reviewSubmissions") {
@@ -158,7 +158,7 @@ function fakeAsc(seed = {}) {
       state.createdItems.push(body);
       return ok({ id: "item" });
     }
-    if (method === "PATCH" && (m = path.match(/^\/v1\/reviewSubmissions\/(\w+)$/))) {
+    if (method === "PATCH" && (m = path.match(/^\/v1\/reviewSubmissions\/([\w-]+)$/))) {
       state.sent.push({ id: m[1], body });
       return ok({ id: m[1] });
     }
@@ -414,7 +414,7 @@ test("submit never adds videos to another draft", async () => {
   seedVideos(state);
   await assert.rejects(
     () => submitPreviews(client, APP, entries, { log: () => {} }),
-    (e) => e instanceof Error && e.message.includes("rs-draft"),
+    /Draft submission rs-draft holds/,
   );
   assert.deepEqual(wrote(state), []);
 
@@ -423,7 +423,7 @@ test("submit never adds videos to another draft", async () => {
     items: { "rs-img": [{ appAssetLibraryImage: { data: { id: "img1" } } }] },
   });
   seedVideos(other.state);
-  await assert.rejects(() => submitPreviews(other.client, APP, entries, { log: () => {} }), /rs-img/);
+  await assert.rejects(() => submitPreviews(other.client, APP, entries, { log: () => {} }), /Draft submission rs-img holds/);
   assert.deepEqual(wrote(other.state), []);
 
   const hidden = fakeAsc({
@@ -431,7 +431,7 @@ test("submit never adds videos to another draft", async () => {
     items: { "rs-hidden": [{ appStoreVersion: { data: null }, appAssetLibraryVideo: { data: null } }] },
   });
   seedVideos(hidden.state);
-  await assert.rejects(() => submitPreviews(hidden.client, APP, entries, { log: () => {} }), /rs-hidden/);
+  await assert.rejects(() => submitPreviews(hidden.client, APP, entries, { log: () => {} }), /Draft submission rs-hidden holds/);
   assert.deepEqual(wrote(hidden.state), []);
 });
 

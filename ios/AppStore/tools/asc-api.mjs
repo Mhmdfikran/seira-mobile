@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 
 export const API_BASE = "https://api.appstoreconnect.apple.com";
+const API_ORIGIN = new URL(API_BASE).origin;
 
 export function env(name) {
   const v = process.env[name];
@@ -21,18 +22,51 @@ export function token() {
   return `${head}.${body}.${b64u(sig)}`;
 }
 
+// Security invariant: the bearer token goes only to the App Store Connect API origin.
+export function apiUrl(path) {
+  const url = new URL(path, API_BASE);
+  if (url.origin !== API_ORIGIN || url.username || url.password) {
+    throw new Error(`Refused to send the API token to ${url.protocol}//${url.host}: it is not the App Store Connect API`);
+  }
+  return url;
+}
+
+// Security invariant: error text never shows a token, a private key or a query string.
+export function redact(text, secret) {
+  let out = String(text ?? "");
+  if (secret) out = out.split(secret).join("[redacted]");
+  return out
+    .replace(/-----BEGIN [A-Z ]+-----[\s\S]*?(-----END [A-Z ]+-----|$)/g, "[redacted key]")
+    .replace(/\bBearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/\beyJ[\w-]*\.[\w-]+\.[\w-]*/g, "[redacted token]")
+    .replace(/(https?:\/\/[^\s?#"']+)[?#][^\s"']*/g, "$1");
+}
+
 export function createClient({ fetchImpl = fetch, getToken = token } = {}) {
   async function api(method, path, body) {
-    const res = await fetchImpl(path.startsWith("http") ? path : `${API_BASE}${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    const url = apiUrl(path);
+    const where = `${method} ${url.pathname}`;
+    const bearer = getToken();
+    let res;
+    try {
+      res = await fetchImpl(url.href, {
+        method,
+        headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch (e) {
+      throw new Error(`${where} -> ${redact(e?.message, bearer)}`);
+    }
     const text = await res.text();
-    const json = text ? JSON.parse(text) : null;
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      if (res.ok) throw new Error(`${where} -> ${res.status}, the response is not JSON`);
+    }
     if (!res.ok) {
       const detail = (json?.errors ?? []).map((e) => `${e.code}: ${e.detail ?? e.title}`).join("; ");
-      const err = new Error(`${method} ${path.split("?")[0]} -> ${res.status} ${detail}`);
+      const err = new Error(`${where} -> ${res.status} ${redact(detail, bearer)}`.trimEnd());
       err.status = res.status;
       throw err;
     }
@@ -50,10 +84,23 @@ export function createClient({ fetchImpl = fetch, getToken = token } = {}) {
     return out;
   }
 
+  // Asset upload URLs are presigned. They get only the headers that Apple lists, never the API token.
   async function uploadParts(operations, bytes, label) {
     for (const op of operations) {
-      const headers = Object.fromEntries(op.requestHeaders.map((h) => [h.name, h.value]));
-      const res = await fetchImpl(op.url, { method: op.method, headers, body: bytes.subarray(op.offset, op.offset + op.length) });
+      let url;
+      try {
+        url = new URL(op.url);
+      } catch {
+        throw new Error(`upload part of ${label}: the upload URL is not valid`);
+      }
+      if (url.protocol !== "https:") throw new Error(`upload part of ${label}: refused an upload URL that is not HTTPS`);
+      const headers = Object.fromEntries((op.requestHeaders ?? []).map((h) => [h.name, h.value]));
+      let res;
+      try {
+        res = await fetchImpl(url.href, { method: op.method, headers, body: bytes.subarray(op.offset, op.offset + op.length) });
+      } catch (e) {
+        throw new Error(`upload part of ${label} -> ${redact(e?.message)}`);
+      }
       if (!res.ok) throw new Error(`upload part of ${label} -> ${res.status}`);
     }
   }

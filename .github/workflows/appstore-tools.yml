@@ -1,0 +1,31 @@
+name: App Store tools
+
+# Runs the unit tests of the App Store Connect scripts in ios/AppStore/tools.
+# The tests use fake APIs. The job has no secrets and calls no store.
+on:
+  pull_request:
+    paths:
+      - "ios/AppStore/**"
+      - ".github/workflows/appstore-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ios/AppStore/**"
+      - ".github/workflows/appstore-tools.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner image ships Node.
+      - run: node --version
+      - run: node --test ios/AppStore/tools/*.test.mjs

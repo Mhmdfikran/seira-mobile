@@ -400,15 +400,15 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// A shared CI runner can stall a test past any fixed wait. CI runs a failed
-// test again, up to two times. A test that fails on each attempt still fails
-// the build. Local runs never retry, so a new flaky test shows up here first.
+// On CI a failed test runs again, up to two times, so the report shows
+// whether the failure repeats. A failure on the first attempt still fails the
+// build: a retry must not hide an intermittent defect.
 tasks.withType<Test>().configureEach {
     retry {
         if (providers.environmentVariable("CI").orNull == "true") {
             maxRetries.set(2)
             maxFailures.set(10)
         }
-        failOnPassedAfterRetry.set(false)
+        failOnPassedAfterRetry.set(true)
     }
 }

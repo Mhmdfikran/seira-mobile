@@ -31,16 +31,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import bot.seira.companion.R
-import bot.seira.companion.ui.ApprovalAnswers
+import bot.seira.companion.core.OptionCard
+import bot.seira.companion.core.stacksOptions
 import bot.seira.companion.ui.CharacterMood
 import bot.seira.companion.ui.ChatAvatar
 import bot.seira.companion.ui.ChatUpdate
-import bot.seira.companion.ui.LocalCompanion
 import bot.seira.companion.ui.TactileAction
 import bot.seira.companion.ui.localizedUpdateLine
 import bot.seira.companion.ui.play
@@ -50,18 +51,20 @@ import bot.seira.companion.ui.theme.SeiraType
 import kotlinx.coroutines.launch
 
 /**
- * One decision that waits for the person. An answer taken here goes through the
- * same session call as the card in the chat, so it settles the card everywhere.
+ * One decision that waits for the person. [onAnswer] must be the same session call
+ * as the card in the chat, so an answer settles the card everywhere.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DecisionCard(
     update: ChatUpdate,
+    onAnswer: suspend (OptionCard, String) -> Unit,
     onOpenChat: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Puts the card at the back of the deck; null when nothing waits behind it. */
+    onNotNow: (() -> Unit)? = null,
 ) {
     val colors = Seira.colors
-    val session = LocalCompanion.current.session
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     var answering by remember(update.id) { mutableStateOf(false) }
@@ -74,11 +77,6 @@ internal fun DecisionCard(
         DecisionKind.QUESTION -> stringResource(R.string.inbox_kind_question)
         DecisionKind.WAITING -> stringResource(R.string.mobile_needs_you_0d9d0df1)
     }
-    val kindLine = if (InboxDecisions.namesBot(update)) {
-        kindLabel
-    } else {
-        stringResource(R.string.inbox_kind_with_bot, kindLabel, update.chat.name)
-    }
     val shape = RoundedCornerShape(22.dp)
 
     Column(
@@ -86,58 +84,98 @@ internal fun DecisionCard(
             .fillMaxWidth()
             .background(colors.s1, shape)
             .border(1.dp, colors.hairline, shape)
-            .padding(16.dp)
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 6.dp)
             .testTag("decision-${update.id}"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ChatAvatar(chat = update.chat, size = 38.dp, state = CharacterMood.IDLE, animated = false)
+            ChatAvatar(chat = update.chat, size = 44.dp, state = CharacterMood.IDLE, animated = false)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = InboxDecisions.title(update),
+                    text = update.chat.name,
                     style = SeiraType.headline,
                     color = colors.ink,
-                    maxLines = 3,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(text = kindLine, style = SeiraType.caption, color = colors.warning)
+                Text(text = kindLabel, style = SeiraType.caption, color = colors.warning)
             }
+        }
+
+        val title = InboxDecisions.title(update)
+        if (title != update.chat.name) {
+            Text(
+                text = title,
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.ink,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         detail?.let {
             Text(
                 text = it,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 lineHeight = 20.sp,
                 color = colors.ink2,
                 maxLines = 6,
                 overflow = TextOverflow.Ellipsis,
+                modifier = if (card?.isPermission == true) {
+                    Modifier
+                        .fillMaxWidth()
+                        .background(colors.s2, RoundedCornerShape(14.dp))
+                        .padding(12.dp)
+                } else {
+                    Modifier
+                },
             )
         }
 
         when (answer) {
-            is DecisionAnswer.Options -> FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                answer.labels.forEach { option ->
-                    DecisionButton(
-                        label = option,
-                        filled = option == answer.primary,
-                        enabled = !answering && card != null,
-                        onClick = {
-                            if (card == null) return@DecisionButton
-                            haptics.play(TactileAction.CHOOSE_APPROVAL)
-                            answering = true
-                            scope.launch {
-                                ApprovalAnswers.choose(session, update.chat, card, option)
-                                answering = false
-                            }
-                        },
-                    )
+            is DecisionAnswer.Options -> {
+                val choose: (String) -> Unit = { option ->
+                    if (card != null) {
+                        haptics.play(TactileAction.CHOOSE_APPROVAL)
+                        answering = true
+                        scope.launch {
+                            onAnswer(card, option)
+                            answering = false
+                        }
+                    }
+                }
+                val sideBySide = card?.stacksOptions == false && answer.labels.size == 2
+                if (sideBySide) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        answer.labels.forEach { option ->
+                            DecisionButton(
+                                label = option,
+                                filled = option == answer.primary,
+                                enabled = !answering,
+                                onClick = { choose(option) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                } else {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        answer.labels.forEach { option ->
+                            DecisionButton(
+                                label = option,
+                                filled = option == answer.primary,
+                                enabled = !answering && card != null,
+                                onClick = { choose(option) },
+                            )
+                        }
+                    }
                 }
             }
             DecisionAnswer.InChat -> DecisionButton(
@@ -155,21 +193,41 @@ internal fun DecisionCard(
         }
 
         val openLabel = stringResource(R.string.inbox_open_chat_with, update.chat.name)
-        Box(
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onOpenChat)
-                .semantics { contentDescription = openLabel },
-            contentAlignment = Alignment.CenterStart,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
+            DecisionLink(
                 text = stringResource(R.string.inbox_open_in_chat),
-                fontSize = 13.sp,
-                color = colors.ink3,
-                textDecoration = TextDecoration.Underline,
+                onClick = onOpenChat,
+                modifier = Modifier.semantics { contentDescription = openLabel },
             )
+            if (onNotNow != null) {
+                DecisionLink(
+                    text = stringResource(R.string.mobile_not_now_e4571490),
+                    onClick = onNotNow,
+                    modifier = Modifier.testTag("decision-not-now"),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun DecisionLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            color = Seira.colors.ink3,
+            textDecoration = TextDecoration.Underline,
+        )
     }
 }
 
@@ -179,10 +237,11 @@ private fun DecisionButton(
     filled: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = Seira.colors
     Box(
-        modifier = Modifier
+        modifier = modifier
             .heightIn(min = 48.dp)
             .alpha(if (enabled) 1f else 0.5f)
             .clip(CircleShape)
@@ -195,7 +254,7 @@ private fun DecisionButton(
         Text(
             text = label,
             fontSize = 14.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+            fontWeight = FontWeight.Medium,
             color = if (filled) colors.onPrimary else colors.ink,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

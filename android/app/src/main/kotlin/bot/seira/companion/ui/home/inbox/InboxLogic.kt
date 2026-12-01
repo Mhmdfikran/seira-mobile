@@ -6,6 +6,7 @@ import bot.seira.companion.core.OptionCard
 import bot.seira.companion.core.Routine
 import bot.seira.companion.core.RoutineRun
 import bot.seira.companion.ui.ApprovalChoices
+import bot.seira.companion.ui.CardSwipe
 import bot.seira.companion.ui.ChatUpdate
 import bot.seira.companion.ui.RoutineRules
 import bot.seira.companion.ui.UpdateKind
@@ -53,14 +54,30 @@ internal object InboxDecisions {
     fun title(update: ChatUpdate): String =
         update.card?.title?.trim().orEmpty().ifEmpty { update.chat.name }
 
-    /** The kind label names the bot when the title does not. */
-    fun namesBot(update: ChatUpdate): Boolean =
-        title(update).contains(update.chat.name, ignoreCase = true)
-
     fun detail(update: ChatUpdate): String? {
         if (update.card == null) return update.chat.threadTitle.trim().takeIf { it.isNotEmpty() }
         return update.line.trim().takeIf { it.isNotEmpty() && it != title(update) }
     }
+}
+
+/** The stack of decisions: which card is on top, and which can be swiped. */
+internal object InboxDeck {
+    /** One request. A new request from the same chat is a new card. */
+    fun key(update: ChatUpdate): String = "${update.id}:${update.card?.requestId.orEmpty()}"
+
+    /** The waiting order, with the cards put off with "Not now" at the back, oldest first. */
+    fun order(decisions: List<ChatUpdate>, later: List<String>): List<ChatUpdate> =
+        decisions.sortedBy { later.indexOf(key(it)) }
+
+    /** Only a card the Inbox can answer itself is swiped; the others need the chat. */
+    fun isSwipeable(update: ChatUpdate): Boolean {
+        val card = update.card ?: return false
+        return InboxDecisions.answer(card) is DecisionAnswer.Options && CardSwipe.isSwipeable(card)
+    }
+
+    /** The request a swipe asked about, or null when it was settled or replaced in the meantime. */
+    fun asked(decisions: List<ChatUpdate>, key: String?): ChatUpdate? =
+        decisions.firstOrNull { key(it) == key && isSwipeable(it) }
 }
 
 internal sealed interface NewsItem {

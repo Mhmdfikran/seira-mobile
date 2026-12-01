@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Пропустити</string>
+    <string name="intro_team_title">Уся ваша команда ШІ|в одному чаті.</string>
+    <string name="intro_team_body">Скажіть Seira, що потрібно. Кожна частина потрапить до відповідного бота.</string>
+    <string name="intro_computer_title">Боти працюють|на справжньому комп’ютері.</string>
+    <string name="intro_computer_body">Вони шукають, створюють і впорядковують файли в хмарі або на вашому комп’ютері.</string>
+    <string name="intro_answers_title">Ви відповідаєте,|коли бот запитує.</string>
+    <string name="intro_routines_title">Розклад працює,|поки вас немає.</string>
+    <string name="intro_routines_body">Налаштуйте один раз. Команда звітує за розкладом.</string>
+    <string name="intro_meet_title">Ваша|команда ШІ.</string>
+</resources>

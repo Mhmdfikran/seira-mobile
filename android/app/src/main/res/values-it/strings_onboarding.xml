@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Salta</string>
+    <string name="intro_team_title">Tutto il tuo team AI,|in un’unica chat.</string>
+    <string name="intro_team_body">Di’ a Seira cosa ti serve. Ogni parte va al bot giusto.</string>
+    <string name="intro_computer_title">Bot che lavorano|su un vero computer.</string>
+    <string name="intro_computer_body">Navigano, creano e archiviano, nel cloud o sul tuo computer.</string>
+    <string name="intro_answers_title">Rispondi tu|quando un bot chiede.</string>
+    <string name="intro_routines_title">Routine attive|mentre non ci sei.</string>
+    <string name="intro_routines_body">Imposta una volta. Il tuo team si aggiorna negli orari previsti.</string>
+    <string name="intro_meet_title">Conosci il tuo|team AI.</string>
+</resources>

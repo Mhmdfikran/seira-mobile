@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -33,8 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import bot.seira.companion.character.SeiraCharacter
-import bot.seira.companion.core.SeiraLook
+import bot.seira.companion.ui.onboarding.IntroScreen
 import bot.seira.companion.ui.theme.InkPillButton
 import bot.seira.companion.ui.theme.Seira
 import bot.seira.companion.ui.theme.SeiraIcons
@@ -52,9 +50,8 @@ import bot.seira.companion.ui.theme.SeiraType
 
 /** The sentences these screens are made of, named so a test can look them up. */
 object OnboardingCopy {
-    const val WELCOME_TITLE = "Take your bots with you"
-    const val WELCOME_SUBTITLE =
-        "Open chats, approve actions, and send new work from your phone."
+    const val WELCOME_TITLE = "Your whole AI team, in one chat."
+    const val WELCOME_SKIP = "Skip"
     const val WELCOME_CONNECT = "Connect my computer"
     const val NOT_NOW = "Not now"
 
@@ -88,42 +85,7 @@ object OnboardingCopy {
  */
 @Composable
 fun WelcomeScreen(onConnect: () -> Unit, onSkip: () -> Unit) {
-    OnboardingLayout(
-        actions = {
-            OnboardingPrimary(stringResource(R.string.mobile_onboarding_welcome_connect), onConnect)
-            OnboardingSecondary(stringResource(R.string.mobile_onboarding_not_now), onSkip)
-        },
-    ) {
-        OnboardingHero(null)
-        Text(
-            text = stringResource(R.string.mobile_onboarding_welcome_title),
-            style = SeiraType.title1,
-            color = Seira.colors.ink,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(R.string.mobile_onboarding_welcome_subtitle),
-            style = SeiraType.body,
-            color = Seira.colors.ink2,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(6.dp))
-        Benefit(
-            icon = SeiraIcons.PenSquare,
-            title = stringResource(R.string.mobile_your_chats_in_your_pocket_91291d76),
-            detail = stringResource(R.string.mobile_onboarding_conversations),
-        )
-        Benefit(
-            icon = SeiraIcons.Check,
-            title = stringResource(R.string.mobile_respond_when_a_bot_needs_you_96973325),
-            detail = stringResource(R.string.mobile_onboarding_approvals),
-        )
-        Benefit(
-            icon = SeiraIcons.Shield,
-            title = stringResource(R.string.mobile_private_by_design_3aaa9fd1),
-            detail = stringResource(R.string.mobile_onboarding_trusted_computer),
-        )
-    }
+    IntroScreen(onConnect = onConnect, onSkip = onSkip)
 }
 
 /**
@@ -299,23 +261,19 @@ private fun OnboardingSecondary(text: String, onClick: () -> Unit, enabled: Bool
     }
 }
 
-/** The Seira character, or one glyph, on a tinted disc. */
+/** One glyph on a tinted disc. */
 @Composable
-private fun OnboardingHero(icon: ImageVector?) {
+private fun OnboardingHero(icon: ImageVector) {
     Box(
         modifier = Modifier.size(120.dp).clip(CircleShape).background(Seira.colors.tint, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (icon == null) {
-            SeiraCharacter(look = SeiraLook.of(hair = "seira", color = "chrome"), size = 150.dp, animated = false, modifier = Modifier.wrapContentSize(Alignment.Center, unbounded = true))
-        } else {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Seira.colors.ink,
-                modifier = Modifier.size(44.dp),
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = Seira.colors.ink,
+            modifier = Modifier.size(44.dp),
+        )
     }
 }
 

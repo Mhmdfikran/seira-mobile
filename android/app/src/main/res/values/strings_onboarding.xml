@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In intro_*_title, "|" splits the title into a strong and a quiet part. Keep exactly one. -->
+    <string name="intro_skip">Skip</string>
+    <string name="intro_team_title">Your whole AI team,|in one chat.</string>
+    <string name="intro_team_body">Tell Seira what you need. Each part goes to the right bot.</string>
+    <string name="intro_computer_title">Bots that work|on a real computer.</string>
+    <string name="intro_computer_body">They browse, build and file things, in the cloud or on your own computer.</string>
+    <string name="intro_answers_title">You answer|when a bot asks.</string>
+    <string name="intro_routines_title">Routines that run|while you’re away.</string>
+    <string name="intro_routines_body">Set it once. Your team checks in on schedule.</string>
+    <string name="intro_meet_title">Meet your|AI team.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">略過</string>
+    <string name="intro_team_title">整個 AI 團隊，|都在一個對話裡。</string>
+    <string name="intro_team_body">告訴 Seira 你的需求，每個部分都會交給合適的機器人。</string>
+    <string name="intro_computer_title">機器人在|真實電腦上工作。</string>
+    <string name="intro_computer_body">它們在雲端或你自己的電腦上瀏覽、製作並整理檔案。</string>
+    <string name="intro_answers_title">機器人詢問時，|由你回答。</string>
+    <string name="intro_routines_title">你不在時，|例行工作照常執行。</string>
+    <string name="intro_routines_body">設定一次，團隊就會按時回報。</string>
+    <string name="intro_meet_title">認識你的|AI 團隊。</string>
+</resources>

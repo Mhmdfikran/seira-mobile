@@ -5,6 +5,7 @@ import bot.seira.companion.core.BotTask
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.ModelSelection
 import bot.seira.companion.core.OptionCard
+import bot.seira.companion.core.OutboundRequest
 import bot.seira.companion.core.Routine
 import bot.seira.companion.core.RoutineRun
 import bot.seira.companion.core.RoutineSchedule
@@ -13,6 +14,7 @@ import bot.seira.companion.ui.UpdateKind
 import bot.seira.companion.ui.home.inbox.DecisionAnswer
 import bot.seira.companion.ui.home.inbox.DecisionKind
 import bot.seira.companion.ui.home.inbox.InboxDecisions
+import bot.seira.companion.ui.home.inbox.InboxDeck
 import bot.seira.companion.ui.home.inbox.InboxNews
 import bot.seira.companion.ui.home.inbox.NewsItem
 import kotlin.test.Test
@@ -107,16 +109,49 @@ class InboxLogicTest {
     }
 
     @Test
-    fun `the title falls back to the chat name and the kind line names the bot when needed`() {
-        val named = update("Pippa", card = card(listOf("Allow"), title = "Pippa wants to send an email"))
-        assertEquals("Pippa wants to send an email", InboxDecisions.title(named))
-        assertTrue(InboxDecisions.namesBot(named))
-
+    fun `the title falls back to the chat name`() {
         val plain = update("Pippa", card = card(listOf("Allow"), title = "Send an email"))
-        assertEquals(false, InboxDecisions.namesBot(plain))
-
+        assertEquals("Send an email", InboxDecisions.title(plain))
         val bare = update("Pippa", card = null)
         assertEquals("Pippa", InboxDecisions.title(bare))
+    }
+
+    @Test
+    fun `cards put off go to the back, oldest first`() {
+        val a = update("Ann", card = card(listOf("Allow", "Deny"), tool = "Bash", requestId = "a"))
+        val b = update("Bea", card = card(listOf("Allow", "Deny"), tool = "Bash", requestId = "b"))
+        val c = update("Cy", card = card(listOf("Allow", "Deny"), tool = "Bash", requestId = "c"))
+        val all = listOf(a, b, c)
+        assertEquals(all, InboxDeck.order(all, emptyList()))
+        assertEquals(listOf(b, c, a), InboxDeck.order(all, listOf(InboxDeck.key(a))))
+        assertEquals(listOf(c, b, a), InboxDeck.order(all, listOf(InboxDeck.key(b), InboxDeck.key(a))))
+    }
+
+    @Test
+    fun `a new request from the same chat is a new card`() {
+        val first = update("Ann", card = card(listOf("Allow", "Deny"), tool = "Bash", requestId = "a"))
+        val second = update("Ann", card = card(listOf("Allow", "Deny"), tool = "Bash", requestId = "b"))
+        assertEquals(listOf(second), InboxDeck.order(listOf(second), listOf(InboxDeck.key(first))))
+        assertNull(InboxDeck.asked(listOf(second), InboxDeck.key(first)))
+        assertEquals(second, InboxDeck.asked(listOf(second), InboxDeck.key(second)))
+    }
+
+    @Test
+    fun `a settled request cannot be confirmed`() {
+        val open = update("Ann", card = card(listOf("Allow", "Deny"), tool = "Bash"))
+        val settled = update("Ann", card = card(listOf("Allow", "Deny"), tool = "Bash", answered = "allow"))
+        assertEquals(open, InboxDeck.asked(listOf(open), InboxDeck.key(open)))
+        assertNull(InboxDeck.asked(listOf(settled), InboxDeck.key(open)))
+        assertNull(InboxDeck.asked(listOf(open), null))
+    }
+
+    @Test
+    fun `only a card the inbox answers itself is swiped`() {
+        assertTrue(InboxDeck.isSwipeable(update(card = card(listOf("Allow", "Deny"), tool = "Bash"))))
+        assertEquals(false, InboxDeck.isSwipeable(update(card = card(listOf("Warm leads", "All leads")))))
+        assertEquals(false, InboxDeck.isSwipeable(update(card = null)))
+        val send = card(listOf("Allow", "Deny"), tool = "send").copy(outboundRequest = OutboundRequest(app = "Linear"))
+        assertEquals(false, InboxDeck.isSwipeable(update(card = send)))
     }
 
     @Test

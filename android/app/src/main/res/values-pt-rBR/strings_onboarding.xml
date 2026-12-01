@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Pular</string>
+    <string name="intro_team_title">Todo o seu time de IA,|em um só chat.</string>
+    <string name="intro_team_body">Diga ao Seira o que você precisa. Cada parte vai para o bot certo.</string>
+    <string name="intro_computer_title">Bots que trabalham|em um computador de verdade.</string>
+    <string name="intro_computer_body">Eles navegam, criam e organizam arquivos, na nuvem ou no seu computador.</string>
+    <string name="intro_answers_title">Você responde|quando um bot pergunta.</string>
+    <string name="intro_routines_title">Rotinas que rodam|enquanto você está fora.</string>
+    <string name="intro_routines_body">Configure uma vez. Seu time avisa no horário.</string>
+    <string name="intro_meet_title">Conheça seu|time de IA.</string>
+</resources>

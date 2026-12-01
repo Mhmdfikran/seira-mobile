@@ -44,10 +44,11 @@ import androidx.compose.ui.unit.sp
 import bot.seira.companion.R
 import bot.seira.companion.core.Routine
 import bot.seira.companion.core.RoutineRun
+import bot.seira.companion.ui.ApprovalAnswers
 import bot.seira.companion.ui.CompanionNavigator
 import bot.seira.companion.ui.LocalCompanion
 import bot.seira.companion.ui.RelativeStamp
-import bot.seira.companion.ui.home.inbox.DecisionCard
+import bot.seira.companion.ui.home.inbox.DecisionDeck
 import bot.seira.companion.ui.home.inbox.InboxDecisions
 import bot.seira.companion.ui.home.inbox.InboxNews
 import bot.seira.companion.ui.home.inbox.NewsItem
@@ -118,18 +119,28 @@ internal fun InboxTab(navigator: CompanionNavigator) {
             }
 
             item(key = "decisions-header") {
-                SectionLabel(stringResource(R.string.inbox_needs_decision))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SectionLabel(stringResource(R.string.inbox_needs_decision))
+                    if (decisions.size > 1) {
+                        Text(text = decisions.size.toString(), fontSize = 13.sp, color = colors.ink3)
+                    }
+                }
             }
 
             if (decisions.isEmpty()) {
                 item(key = "empty") { InboxEmpty() }
             }
 
-            items(decisions, key = { it.id }) { update ->
-                DecisionCard(
-                    update = update,
-                    onOpenChat = { navigator.open(update.chat) },
-                )
+            if (decisions.isNotEmpty()) {
+                item(key = "decisions-deck") {
+                    DecisionDeck(
+                        decisions = decisions,
+                        onAnswer = { update, card, choice ->
+                            ApprovalAnswers.choose(session, update.chat, card, choice)
+                        },
+                        onOpenChat = { navigator.open(it.chat) },
+                    )
+                }
             }
 
             if (news.isNotEmpty()) {

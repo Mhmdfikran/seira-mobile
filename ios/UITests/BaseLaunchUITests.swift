@@ -1,10 +1,10 @@
 import XCTest
 final class BaseLaunchUITests: XCTestCase {
-    @MainActor func testA() { run() }
-    @MainActor func testB() { run() }
-    @MainActor func testC() { run() }
-    @MainActor func testD() { run() }
-    @MainActor private func run() {
+    @MainActor func testA() { check() }
+    @MainActor func testB() { check() }
+    @MainActor func testC() { check() }
+    @MainActor func testD() { check() }
+    @MainActor private func check() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.terminate()

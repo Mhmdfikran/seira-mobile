@@ -12,8 +12,6 @@
     <string name="always_on_notification_text">Bạn vẫn nhận được thông báo ngay cả khi đã đóng ứng dụng</string>
     <string name="mobile_text_da39a3ee"></string>
     <string name="mobile_answeredcount_of_questions_size_91c7d963">%1$s trên %2$s</string>
-    <string name="mobile_label_taskrules_title_task_48c15f59">%1$s %2$s</string>
-    <string name="mobile_pinlabel_taskrules_title_task_5545ef6f">%1$s %2$s</string>
     <string name="mobile_bot_name_s_computer_7637def1">Máy tính của %1$s</string>
     <string name="mobile_chat_name_has_a_question_13ca9f26">%1$s có một câu hỏi</string>
     <string name="mobile_current_name_avatar_de638954">Ảnh đại diện của %1$s</string>
@@ -727,6 +725,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">Không thể bật máy ảnh của điện thoại này. Hãy dùng ứng dụng Máy ảnh để đọc mã QR, hoặc tự nhập địa chỉ và mã.</string>
     <string name="mobile_thread_snoozed">Đã tạm hoãn</string>
+    <string name="mobile_snooze_thread_action">Tạm hoãn</string>
     <string name="mobile_snooze_task_rules_title">Tạm hoãn %1$s</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Hãy dừng luồng này trước khi tạm hoãn.</string>
     <string name="mobile_stop_snoozing">Ngừng tạm hoãn</string>

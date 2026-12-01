@@ -12,8 +12,6 @@
     <string name="always_on_notification_text">Сповіщення надходитимуть, навіть коли застосунок закрито</string>
     <string name="mobile_text_da39a3ee"></string>
     <string name="mobile_answeredcount_of_questions_size_91c7d963">%1$s із %2$s</string>
-    <string name="mobile_label_taskrules_title_task_48c15f59">%1$s %2$s</string>
-    <string name="mobile_pinlabel_taskrules_title_task_5545ef6f">%1$s %2$s</string>
     <string name="mobile_bot_name_s_computer_7637def1">Комп’ютер: %1$s</string>
     <string name="mobile_chat_name_has_a_question_13ca9f26">%1$s має запитання</string>
     <string name="mobile_current_name_avatar_de638954">Аватар: %1$s</string>
@@ -769,6 +767,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">Не вдалося запустити камеру цього телефона. Скористайтеся його застосунком «Камера», щоб прочитати QR-код, або введіть адресу й код вручну.</string>
     <string name="mobile_thread_snoozed">Відкладено</string>
+    <string name="mobile_snooze_thread_action">Відкласти</string>
     <string name="mobile_snooze_task_rules_title">Відкласти «%1$s»</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Зупиніть цю гілку, перш ніж відкладати її.</string>
     <string name="mobile_stop_snoozing">Скасувати відкладення</string>

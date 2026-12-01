@@ -12,8 +12,6 @@
     <string name="always_on_notification_text">Riceverai le notifiche anche con l’app chiusa</string>
     <string name="mobile_text_da39a3ee"></string>
     <string name="mobile_answeredcount_of_questions_size_91c7d963">%1$s di %2$s</string>
-    <string name="mobile_label_taskrules_title_task_48c15f59">%1$s %2$s</string>
-    <string name="mobile_pinlabel_taskrules_title_task_5545ef6f">%1$s %2$s</string>
     <string name="mobile_bot_name_s_computer_7637def1">Il computer di %1$s</string>
     <string name="mobile_chat_name_has_a_question_13ca9f26">%1$s ha una domanda</string>
     <string name="mobile_current_name_avatar_de638954">Avatar di %1$s</string>
@@ -741,6 +739,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">Non è stato possibile avviare la fotocamera di questo telefono. Usa la sua app Fotocamera per leggere il codice QR, oppure inserisci a mano l’indirizzo e il codice.</string>
     <string name="mobile_thread_snoozed">Posticipata</string>
+    <string name="mobile_snooze_thread_action">Posticipa</string>
     <string name="mobile_snooze_task_rules_title">Posticipa %1$s</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Ferma questa conversazione prima di posticiparla.</string>
     <string name="mobile_stop_snoozing">Annulla posticipo</string>

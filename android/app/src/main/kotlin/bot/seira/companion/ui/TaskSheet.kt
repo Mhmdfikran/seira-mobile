@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +18,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -488,72 +490,75 @@ private fun TaskRow(
     ) {
         BotThreadRow(task, selected = current, modifier = Modifier.weight(1f), now = now, queued = queued)
 
-        val pinLabel = stringResource(
-            if (task.pinned == true) R.string.mobile_a11y_unpin else R.string.mobile_a11y_pin,
-        )
-        Text(
-            text = pinLabel,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (enabled) secondaryTint else secondaryTint.copy(alpha = 0.4f),
-            modifier = Modifier
-                .clickable(enabled = enabled) { onPin(task) }
-                .localizedSemantics(contentDescription = {
-                    stringResource(R.string.mobile_pinlabel_taskrules_title_task_5545ef6f, pinLabel, TaskRules.title(task))
-                })
-                .padding(horizontal = 8.dp),
-        )
-
-        if (onArchive != null) {
-            val label = stringResource(
-                if (task.isArchived) R.string.mobile_a11y_unarchive else R.string.mobile_a11y_archive,
+        var menuOpen by remember { mutableStateOf(false) }
+        Box {
+            ChromeButton(
+                icon = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.mobile_actions_for_routine_name_767f1549, TaskRules.title(task)),
+                onClick = { menuOpen = true },
+                size = 36.dp,
+                glyph = 18.dp,
             )
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (canArchive) secondaryTint else secondaryTint.copy(alpha = 0.4f),
-                modifier = Modifier
-                    .clickable(enabled = canArchive) { onArchive(task) }
-                    .localizedSemantics(contentDescription = {
-                        stringResource(R.string.mobile_label_taskrules_title_task_48c15f59, label, TaskRules.title(task))
-                    })
-                    .padding(horizontal = 8.dp),
-            )
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (task.pinned == true) R.string.mobile_a11y_unpin else R.string.mobile_a11y_pin,
+                            ),
+                        )
+                    },
+                    enabled = enabled,
+                    onClick = {
+                        menuOpen = false
+                        onPin(task)
+                    },
+                )
+                if (onArchive != null) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (task.isArchived) R.string.mobile_a11y_unarchive else R.string.mobile_a11y_archive,
+                                ),
+                            )
+                        },
+                        enabled = canArchive,
+                        onClick = {
+                            menuOpen = false
+                            onArchive(task)
+                        },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.mobile_rename_thread)) },
+                    enabled = enabled && TaskRules.canRename(chat),
+                    onClick = {
+                        menuOpen = false
+                        onRename()
+                    },
+                )
+                if (onSnooze != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.mobile_snooze_thread_action)) },
+                        enabled = enabled && !TaskRules.isWorking(task),
+                        onClick = {
+                            menuOpen = false
+                            onSnooze()
+                        },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.mobile_delete_f6fdbe48)) },
+                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
+                    enabled = canDelete,
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    },
+                )
+            }
         }
-
-        Icon(
-            imageVector = Icons.Filled.Edit,
-            contentDescription = stringResource(R.string.mobile_rename_taskrules_title_task_054bec52, TaskRules.title(task)),
-            tint = secondaryTint,
-            modifier = Modifier
-                .size(48.dp)
-                .clickable(enabled = enabled && TaskRules.canRename(chat), onClick = onRename)
-                .padding(14.dp),
-        )
-
-        if (onSnooze != null) {
-            Icon(
-                imageVector = Icons.Filled.Notifications,
-                contentDescription = stringResource(R.string.mobile_snooze_task_rules_title, TaskRules.title(task)),
-                tint = if (enabled && !TaskRules.isWorking(task)) secondaryTint
-                else secondaryTint.copy(alpha = 0.4f),
-                modifier = Modifier
-                    .size(48.dp)
-                    .clickable(enabled = enabled && !TaskRules.isWorking(task), onClick = onSnooze)
-                    .padding(14.dp),
-            )
-        }
-
-        Icon(
-            imageVector = Icons.Filled.Delete,
-            contentDescription = stringResource(R.string.mobile_delete_taskrules_title_task_961ae881, TaskRules.title(task)),
-            tint = if (canDelete) MaterialTheme.colorScheme.error else secondaryTint.copy(alpha = 0.4f),
-            modifier = Modifier
-                .size(48.dp)
-                .clickable(enabled = canDelete, onClick = onDelete)
-                .padding(14.dp),
-        )
     }
 }
 

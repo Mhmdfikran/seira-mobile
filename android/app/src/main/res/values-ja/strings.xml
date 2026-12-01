@@ -12,8 +12,6 @@
     <string name="always_on_notification_text">アプリを閉じていても通知が届きます</string>
     <string name="mobile_text_da39a3ee"></string>
     <string name="mobile_answeredcount_of_questions_size_91c7d963">%1$s / %2$s</string>
-    <string name="mobile_label_taskrules_title_task_48c15f59">%1$s %2$s</string>
-    <string name="mobile_pinlabel_taskrules_title_task_5545ef6f">%1$s %2$s</string>
     <string name="mobile_bot_name_s_computer_7637def1">%1$s のコンピューター</string>
     <string name="mobile_chat_name_has_a_question_13ca9f26">%1$s から質問があります</string>
     <string name="mobile_current_name_avatar_de638954">%1$s のアバター</string>
@@ -727,6 +725,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">このスマホのカメラを起動できませんでした。カメラアプリで QR コードを読み取るか、アドレスとコードを手入力してください。</string>
     <string name="mobile_thread_snoozed">スヌーズ中</string>
+    <string name="mobile_snooze_thread_action">スヌーズ</string>
     <string name="mobile_snooze_task_rules_title">%1$s をスヌーズ</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">スヌーズする前に、このスレッドを停止してください。</string>
     <string name="mobile_stop_snoozing">スヌーズを解除</string>

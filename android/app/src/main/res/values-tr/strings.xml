@@ -741,6 +741,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">Bu telefonun kamerası başlatılamadı. QR kodunu okumak için Kamera uygulamasını kullanın ya da adresi ve kodu elle girin.</string>
     <string name="mobile_thread_snoozed">Ertelendi</string>
+    <string name="mobile_snooze_thread_action">Ertele</string>
     <string name="mobile_snooze_task_rules_title">%1$s öğesini ertele</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Ertelemeden önce bu konuyu durdurun.</string>
     <string name="mobile_stop_snoozing">Ertelemeyi kaldır</string>

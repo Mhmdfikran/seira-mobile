@@ -727,6 +727,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">Không thể bật máy ảnh của điện thoại này. Hãy dùng ứng dụng Máy ảnh để đọc mã QR, hoặc tự nhập địa chỉ và mã.</string>
     <string name="mobile_thread_snoozed">Đã tạm hoãn</string>
+    <string name="mobile_snooze_thread_action">Tạm hoãn</string>
     <string name="mobile_snooze_task_rules_title">Tạm hoãn %1$s</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Hãy dừng luồng này trước khi tạm hoãn.</string>
     <string name="mobile_stop_snoozing">Ngừng tạm hoãn</string>

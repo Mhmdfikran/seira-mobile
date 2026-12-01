@@ -741,6 +741,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">L’appareil photo de ce téléphone n’a pas pu démarrer. Utilisez son app Appareil photo pour lire le code QR, ou saisissez l’adresse et le code à la main.</string>
     <string name="mobile_thread_snoozed">En veille</string>
+    <string name="mobile_snooze_thread_action">Mettre en veille</string>
     <string name="mobile_snooze_task_rules_title">Mettre %1$s en veille</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Arrêtez ce fil avant de le mettre en veille.</string>
     <string name="mobile_stop_snoozing">Quitter la veille</string>

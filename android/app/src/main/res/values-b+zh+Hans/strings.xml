@@ -727,6 +727,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">此手机无法启动相机。请使用手机上的相机应用读取二维码，或手动输入地址和代码。</string>
     <string name="mobile_thread_snoozed">已延后</string>
+    <string name="mobile_snooze_thread_action">延后</string>
     <string name="mobile_snooze_task_rules_title">延后 %1$s</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">请先停止此对话，再设为延后。</string>
     <string name="mobile_stop_snoozing">停止延后</string>

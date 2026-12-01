@@ -741,6 +741,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">इस फ़ोन का कैमरा शुरू नहीं हो सका। QR कोड पढ़ने के लिए इसके Camera ऐप का इस्तेमाल करें, या पता और कोड हाथ से दर्ज करें।</string>
     <string name="mobile_thread_snoozed">स्नूज़ किया गया</string>
+    <string name="mobile_snooze_thread_action">स्नूज़ करें</string>
     <string name="mobile_snooze_task_rules_title">%1$s स्नूज़ करें</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">स्नूज़ करने से पहले इस थ्रेड को रोकें।</string>
     <string name="mobile_stop_snoozing">स्नूज़ बंद करें</string>

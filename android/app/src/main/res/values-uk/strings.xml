@@ -769,6 +769,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">Не вдалося запустити камеру цього телефона. Скористайтеся його застосунком «Камера», щоб прочитати QR-код, або введіть адресу й код вручну.</string>
     <string name="mobile_thread_snoozed">Відкладено</string>
+    <string name="mobile_snooze_thread_action">Відкласти</string>
     <string name="mobile_snooze_task_rules_title">Відкласти «%1$s»</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Зупиніть цю гілку, перш ніж відкладати її.</string>
     <string name="mobile_stop_snoozing">Скасувати відкладення</string>

@@ -769,6 +769,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">Nie udało się uruchomić aparatu tego telefonu. Odczytaj kod QR w jego aplikacji Aparat albo wpisz adres i kod ręcznie.</string>
     <string name="mobile_thread_snoozed">Uśpiony</string>
+    <string name="mobile_snooze_thread_action">Uśpij</string>
     <string name="mobile_snooze_task_rules_title">Uśpij: %1$s</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Zatrzymaj ten wątek przed jego uśpieniem.</string>
     <string name="mobile_stop_snoozing">Przestań usypiać</string>

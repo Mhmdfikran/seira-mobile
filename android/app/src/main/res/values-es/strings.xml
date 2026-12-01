@@ -741,6 +741,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">No se pudo iniciar la cámara de este teléfono. Usa su app Cámara para leer el código QR, o escribe la dirección y el código a mano.</string>
     <string name="mobile_thread_snoozed">Pospuesto</string>
+    <string name="mobile_snooze_thread_action">Posponer</string>
     <string name="mobile_snooze_task_rules_title">Posponer %1$s</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Detén este hilo antes de posponerlo.</string>
     <string name="mobile_stop_snoozing">Dejar de posponer</string>

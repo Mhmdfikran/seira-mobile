@@ -741,6 +741,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">Não foi possível iniciar a câmera deste celular. Use o app Câmera para ler o QR code ou digite o endereço e o código manualmente.</string>
     <string name="mobile_thread_snoozed">Adiada</string>
+    <string name="mobile_snooze_thread_action">Adiar</string>
     <string name="mobile_snooze_task_rules_title">Adiar %1$s</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">Pare esta conversa antes de adiá-la.</string>
     <string name="mobile_stop_snoozing">Parar de adiar</string>

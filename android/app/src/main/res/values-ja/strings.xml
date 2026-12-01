@@ -727,6 +727,7 @@
     </plurals>
     <string name="mobile_camera_unavailable">このスマホのカメラを起動できませんでした。カメラアプリで QR コードを読み取るか、アドレスとコードを手入力してください。</string>
     <string name="mobile_thread_snoozed">スヌーズ中</string>
+    <string name="mobile_snooze_thread_action">スヌーズ</string>
     <string name="mobile_snooze_task_rules_title">%1$s をスヌーズ</string>
     <string name="mobile_stop_this_thread_before_snoozing_it">スヌーズする前に、このスレッドを停止してください。</string>
     <string name="mobile_stop_snoozing">スヌーズを解除</string>

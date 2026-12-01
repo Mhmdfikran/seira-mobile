@@ -26,6 +26,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -548,7 +549,8 @@ private fun TaskRow(
                     )
                 }
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.mobile_delete_f6fdbe48), color = MaterialTheme.colorScheme.error) },
+                    text = { Text(stringResource(R.string.mobile_delete_f6fdbe48)) },
+                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
                     enabled = canDelete,
                     onClick = {
                         menuOpen = false

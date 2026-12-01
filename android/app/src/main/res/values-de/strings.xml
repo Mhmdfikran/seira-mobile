@@ -12,8 +12,6 @@
     <string name="always_on_notification_text">Mitteilungen erreichen dich auch bei geschlossener App</string>
     <string name="mobile_text_da39a3ee"></string>
     <string name="mobile_answeredcount_of_questions_size_91c7d963">%1$s von %2$s</string>
-    <string name="mobile_label_taskrules_title_task_48c15f59">%1$s %2$s</string>
-    <string name="mobile_pinlabel_taskrules_title_task_5545ef6f">%1$s %2$s</string>
     <string name="mobile_bot_name_s_computer_7637def1">Computer von %1$s</string>
     <string name="mobile_chat_name_has_a_question_13ca9f26">%1$s hat eine Frage</string>
     <string name="mobile_current_name_avatar_de638954">Avatar von %1$s</string>

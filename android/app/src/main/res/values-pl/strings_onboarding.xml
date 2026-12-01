@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Pomiń</string>
+    <string name="intro_team_title">Cały twój zespół AI|w jednym czacie.</string>
+    <string name="intro_team_body">Powiedz Seira, czego potrzebujesz. Każda część trafi do właściwego bota.</string>
+    <string name="intro_computer_title">Boty pracują|na prawdziwym komputerze.</string>
+    <string name="intro_computer_body">Przeglądają, tworzą i porządkują pliki, w chmurze lub na twoim komputerze.</string>
+    <string name="intro_answers_title">Ty odpowiadasz,|gdy bot pyta.</string>
+    <string name="intro_routines_title">Rutyny działają,|gdy cię nie ma.</string>
+    <string name="intro_routines_body">Ustaw raz. Zespół zgłasza się zgodnie z planem.</string>
+    <string name="intro_meet_title">Poznaj swój|zespół AI.</string>
+</resources>

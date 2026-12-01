@@ -1,13 +1,16 @@
 package bot.seira.companion.ui
 
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import bot.seira.companion.R
@@ -54,6 +58,7 @@ import bot.seira.companion.core.OptionCard
 import bot.seira.companion.core.presentation
 import bot.seira.companion.ui.theme.Seira
 import bot.seira.companion.ui.theme.SeiraType
+import bot.seira.companion.ui.theme.rememberReducedMotion
 import kotlin.math.abs
 import kotlin.math.min
 import kotlinx.coroutines.launch
@@ -76,6 +81,11 @@ internal object CardSwipe {
     const val FLING_SPEED_DP_PER_SECOND = 1_000f
 
     const val MIN_FLING_TRAVEL_DP = 32f
+
+    /** A card that leaves keeps the speed of the finger, within these times. */
+    const val MIN_LEAVE_MILLIS = 140
+    const val MAX_LEAVE_MILLIS = 320
+    const val MIN_LEAVE_SPEED_DP_PER_SECOND = 1_200f
 
     /** A drag that starts this close to the window edge is left to the system back gesture. */
     const val EDGE_GUARD_DP = 24f
@@ -107,15 +117,25 @@ internal object CardSwipe {
         return card.options.firstOrNull { it.trim().lowercase() in labels }
     }
 
-    /** What a release means: the side that was decided, or null for a spring back. */
+    /**
+     * What a release means: the side that was decided, or null for a spring back.
+     * A fling back toward rest is a change of mind, even past the threshold.
+     */
     fun verdict(travelPx: Float, widthPx: Float, velocityPxPerSecond: Float, density: Float): SwipeSide? {
         if (widthPx <= 0f || travelPx == 0f) return null
         val side = if (travelPx > 0f) SwipeSide.ALLOW else SwipeSide.DENY
+        val flung = abs(velocityPxPerSecond) >= FLING_SPEED_DP_PER_SECOND * density
+        val sameWay = velocityPxPerSecond * travelPx > 0f
+        if (flung && !sameWay) return null
         if (abs(travelPx) >= widthPx * THRESHOLD_FRACTION) return side
-        val flungTheSameWay = velocityPxPerSecond * travelPx > 0f &&
-            abs(velocityPxPerSecond) >= FLING_SPEED_DP_PER_SECOND * density
-        if (flungTheSameWay && abs(travelPx) >= MIN_FLING_TRAVEL_DP * density) return side
+        if (flung && abs(travelPx) >= MIN_FLING_TRAVEL_DP * density) return side
         return null
+    }
+
+    /** How long a decided card takes to cover [remainingPx], at no less than the speed it was let go with. */
+    fun leaveMillis(remainingPx: Float, velocityPxPerSecond: Float, density: Float): Int {
+        val speed = maxOf(abs(velocityPxPerSecond), MIN_LEAVE_SPEED_DP_PER_SECOND * density)
+        return (abs(remainingPx) / speed * 1_000f).toInt().coerceIn(MIN_LEAVE_MILLIS, MAX_LEAVE_MILLIS)
     }
 
     /** How strong the overlay is: 0 at rest, 1 at the threshold. */
@@ -134,7 +154,8 @@ internal const val CARD_SWIPE_FRAME_TAG = "card-swipe-frame"
  * shows what a release would ask for. Vertical drags go to the chat scroll;
  * a drag that starts in the system gesture edge is ignored. A release past the
  * threshold calls [onDecision] and the card returns to rest; the caller shows
- * the confirm step.
+ * the confirm step. With [leaves], the card finishes the move off screen first
+ * and stays there; the caller takes it out of the layout.
  */
 @Composable
 internal fun SwipeableCardFrame(
@@ -143,6 +164,7 @@ internal fun SwipeableCardFrame(
     onThreshold: () -> Unit,
     onDecision: (SwipeSide) -> Unit,
     modifier: Modifier = Modifier,
+    leaves: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -155,6 +177,8 @@ internal fun SwipeableCardFrame(
     var leftInWindow by remember { mutableFloatStateOf(0f) }
     val latestOnThreshold = rememberUpdatedState(onThreshold)
     val latestOnDecision = rememberUpdatedState(onDecision)
+    val reducedMotion = rememberUpdatedState(rememberReducedMotion())
+    var leaving by remember { mutableStateOf(false) }
     var pastThreshold by remember { mutableStateOf(false) }
     val allowLabel = stringResource(R.string.mobile_card_swipe_allow)
     val denyLabel = stringResource(R.string.mobile_card_swipe_deny)
@@ -168,14 +192,14 @@ internal fun SwipeableCardFrame(
                     CustomAccessibilityAction(denyLabel) { latestOnDecision.value(SwipeSide.DENY); true },
                 )
             }
-            .pointerInput(Unit) {
+            .pointerInput(leaves) {
                 val tracker = VelocityTracker()
                 var ignored = false
                 detectHorizontalDragGestures(
                     onDragStart = { start ->
                         tracker.resetTracking()
                         pastThreshold = false
-                        ignored = CardSwipe.startsInSystemEdge(
+                        ignored = leaving || CardSwipe.startsInSystemEdge(
                             startXInWindowPx = leftInWindow + start.x,
                             windowWidthPx = view.width.toFloat().takeIf { it > 0f } ?: Float.MAX_VALUE,
                             leftInsetPx = gestureInsets.getLeft(density, layoutDirection).toFloat(),
@@ -193,19 +217,32 @@ internal fun SwipeableCardFrame(
                         pastThreshold = past
                     },
                     onDragEnd = {
+                        val velocity = tracker.calculateVelocity().x
                         val decided = if (ignored) null else CardSwipe.verdict(
                             travelPx = travel,
                             widthPx = widthPx,
-                            velocityPxPerSecond = tracker.calculateVelocity().x,
+                            velocityPxPerSecond = velocity,
                             density = density.density,
                         )
                         pastThreshold = false
-                        scope.launch { springBack(travel) { travel = it } }
-                        decided?.let { latestOnDecision.value(it) }
+                        if (leaves && decided != null) {
+                            leaving = true
+                            scope.launch {
+                                if (!reducedMotion.value) {
+                                    val end = widthPx * LEAVE_FRACTION * (if (decided == SwipeSide.ALLOW) 1f else -1f)
+                                    val millis = CardSwipe.leaveMillis(end - travel, velocity, density.density)
+                                    animate(travel, end, animationSpec = tween(millis, easing = LinearEasing)) { value, _ -> travel = value }
+                                }
+                                latestOnDecision.value(decided)
+                            }
+                        } else if (!leaving) {
+                            scope.launch { springBack(travel) { travel = it } }
+                            decided?.let { latestOnDecision.value(it) }
+                        }
                     },
                     onDragCancel = {
                         pastThreshold = false
-                        scope.launch { springBack(travel) { travel = it } }
+                        if (!leaving) scope.launch { springBack(travel) { travel = it } }
                     },
                 )
             }
@@ -234,6 +271,9 @@ internal fun SwipeableCardFrame(
 }
 
 private const val MAX_TILT_DEGREES = 6f
+
+/** Far enough for the tilted card to clear the screen. */
+private const val LEAVE_FRACTION = 1.25f
 
 private suspend fun springBack(from: Float, set: (Float) -> Unit) {
     animate(from, 0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)) { value, _ -> set(value) }
@@ -277,7 +317,14 @@ private fun BoxScope.SwipeOverlay(travelPx: Float, widthPx: Float, shape: Shape)
 
 /** The step between a swipe and the answer: nothing is sent until Confirm. */
 @Composable
-internal fun SwipeConfirmRow(side: SwipeSide, enabled: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit) {
+internal fun SwipeConfirmRow(
+    side: SwipeSide,
+    enabled: Boolean,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    /** Names the request when the row is not inside its card. */
+    subject: String? = null,
+) {
     val colors = Seira.colors
     Row(
         modifier = Modifier
@@ -288,12 +335,22 @@ internal fun SwipeConfirmRow(side: SwipeSide, enabled: Boolean, onConfirm: () ->
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(if (side == SwipeSide.ALLOW) R.string.mobile_card_confirm_allow else R.string.mobile_card_confirm_deny),
-            style = SeiraType.headline,
-            color = colors.ink,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(if (side == SwipeSide.ALLOW) R.string.mobile_card_confirm_allow else R.string.mobile_card_confirm_deny),
+                style = SeiraType.headline,
+                color = colors.ink,
+            )
+            if (subject != null) {
+                Text(
+                    text = subject,
+                    style = SeiraType.caption,
+                    color = colors.ink2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         TextButton(onClick = onCancel, enabled = enabled) { Text(stringResource(R.string.mobile_card_cancel_swipe)) }
         TextButton(onClick = onConfirm, enabled = enabled, modifier = Modifier.testTag(CARD_SWIPE_CONFIRM_BUTTON_TAG)) {
             Text(stringResource(R.string.mobile_card_confirm))

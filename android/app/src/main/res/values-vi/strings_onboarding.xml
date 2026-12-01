@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Bỏ qua</string>
+    <string name="intro_team_title">Cả đội AI của bạn|trong một cuộc trò chuyện.</string>
+    <string name="intro_team_body">Nói với Seira điều bạn cần. Mỗi phần sẽ đến đúng bot.</string>
+    <string name="intro_computer_title">Bot làm việc|trên máy tính thật.</string>
+    <string name="intro_computer_body">Chúng duyệt web, tạo và sắp xếp tệp, trên đám mây hoặc máy tính của bạn.</string>
+    <string name="intro_answers_title">Bạn trả lời|khi bot hỏi.</string>
+    <string name="intro_routines_title">Lịch tự động chạy|khi bạn vắng mặt.</string>
+    <string name="intro_routines_body">Thiết lập một lần. Đội của bạn báo cáo đúng lịch.</string>
+    <string name="intro_meet_title">Gặp gỡ|đội AI của bạn.</string>
+</resources>

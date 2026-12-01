@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">スキップ</string>
+    <string name="intro_team_title">AI チーム全員が、|ひとつのチャットに。</string>
+    <string name="intro_team_body">必要なことを Seira に伝えると、それぞれ適したボットに渡ります。</string>
+    <string name="intro_computer_title">ボットは本物の|コンピュータで働きます。</string>
+    <string name="intro_computer_body">クラウドまたは自分のコンピュータで、閲覧、作成、ファイル整理をします。</string>
+    <string name="intro_answers_title">ボットが尋ねたら、|あなたが答えます。</string>
+    <string name="intro_routines_title">ルーティンは|留守の間も動きます。</string>
+    <string name="intro_routines_body">一度設定すれば、チームが予定どおりに報告します。</string>
+    <string name="intro_meet_title">あなたの|AI チームです。</string>
+</resources>

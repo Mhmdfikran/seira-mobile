@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">छोड़ें</string>
+    <string name="intro_team_title">आपकी पूरी AI टीम,|एक ही चैट में।</string>
+    <string name="intro_team_body">Seira को बताएँ कि क्या चाहिए। हर काम सही बॉट को मिलता है।</string>
+    <string name="intro_computer_title">बॉट जो काम करते हैं|असली कंप्यूटर पर।</string>
+    <string name="intro_computer_body">वे ब्राउज़ करते, बनाते और फ़ाइलें सहेजते हैं, क्लाउड में या आपके अपने कंप्यूटर पर।</string>
+    <string name="intro_answers_title">आप जवाब देते हैं|जब बॉट पूछता है।</string>
+    <string name="intro_routines_title">रूटीन चलते रहते हैं|जब आप दूर हों।</string>
+    <string name="intro_routines_body">एक बार सेट करें। आपकी टीम तय समय पर रिपोर्ट देती है।</string>
+    <string name="intro_meet_title">मिलिए अपनी|AI टीम से।</string>
+</resources>

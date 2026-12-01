@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Überspringen</string>
+    <string name="intro_team_title">Dein ganzes KI-Team|in einem Chat.</string>
+    <string name="intro_team_body">Sag Seira, was du brauchst. Jeder Teil geht an den passenden Bot.</string>
+    <string name="intro_computer_title">Bots, die|an einem echten Computer arbeiten.</string>
+    <string name="intro_computer_body">Sie surfen, bauen und legen ab, in der Cloud oder auf deinem eigenen Computer.</string>
+    <string name="intro_answers_title">Du antwortest,|wenn ein Bot fragt.</string>
+    <string name="intro_routines_title">Routinen laufen,|während du weg bist.</string>
+    <string name="intro_routines_body">Einmal einrichten. Dein Team meldet sich nach Plan.</string>
+    <string name="intro_meet_title">Lerne dein|KI-Team kennen.</string>
+</resources>

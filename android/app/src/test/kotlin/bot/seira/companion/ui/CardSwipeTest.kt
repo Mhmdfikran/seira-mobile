@@ -67,6 +67,20 @@ class CardSwipeRulesTest {
     }
 
     @Test
+    fun `a fling back past the threshold is a change of mind`() {
+        assertNull(CardSwipe.verdict(500f, width, -2_500f, density))
+        assertNull(CardSwipe.verdict(-500f, width, 2_500f, density))
+        assertEquals(SwipeSide.ALLOW, CardSwipe.verdict(500f, width, -500f, density))
+    }
+
+    @Test
+    fun `a decided card leaves at the speed of the finger, within its times`() {
+        assertEquals(200, CardSwipe.leaveMillis(800f, 4_000f, density))
+        assertEquals(CardSwipe.MAX_LEAVE_MILLIS, CardSwipe.leaveMillis(1_200f, 0f, density))
+        assertEquals(CardSwipe.MIN_LEAVE_MILLIS, CardSwipe.leaveMillis(800f, 20_000f, density))
+    }
+
+    @Test
     fun `a fling needs some travel so a tap with jitter does nothing`() {
         assertNull(CardSwipe.verdict(10f, width, 5_000f, density))
     }
@@ -150,6 +164,29 @@ class SwipeableCardFrameTest {
         compose.onNodeWithTag(CARD_SWIPE_FRAME_TAG).performTouchInput { swipeLeft(startX = width * 0.8f, endX = width * 0.1f) }
         compose.waitForIdle()
         assertEquals(listOf(SwipeSide.ALLOW, SwipeSide.DENY), decisions)
+    }
+
+    @Test
+    fun `a card that leaves decides once, after it is off screen`() {
+        decisions.clear()
+        compose.setContent {
+            SwipeableCardFrame(
+                enabled = true,
+                shape = RoundedCornerShape(22.dp),
+                onThreshold = {},
+                onDecision = { decisions += it },
+                modifier = Modifier.fillMaxWidth(),
+                leaves = true,
+            ) {
+                Box(Modifier.fillMaxWidth().height(160.dp))
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(CARD_SWIPE_FRAME_TAG).performTouchInput { swipeRight(startX = width * 0.2f, endX = width * 0.9f) }
+        compose.mainClock.advanceTimeBy(48)
+        assertEquals(emptyList(), decisions)
+        compose.mainClock.advanceTimeBy(CardSwipe.MAX_LEAVE_MILLIS + 100L)
+        assertEquals(listOf(SwipeSide.ALLOW), decisions)
     }
 
     @Test

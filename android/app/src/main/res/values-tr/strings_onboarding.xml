@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Atla</string>
+    <string name="intro_team_title">Tüm yapay zekâ ekibiniz|tek sohbette.</string>
+    <string name="intro_team_body">Seira’ya neye ihtiyacınız olduğunu söyleyin. Her parça doğru bota gider.</string>
+    <string name="intro_computer_title">Botlar gerçek bir|bilgisayarda çalışır.</string>
+    <string name="intro_computer_body">Bulutta veya kendi bilgisayarınızda gezinir, üretir ve dosyalarlar.</string>
+    <string name="intro_answers_title">Bot sorduğunda|siz yanıtlarsınız.</string>
+    <string name="intro_routines_title">Rutinler siz|uzaktayken çalışır.</string>
+    <string name="intro_routines_body">Bir kez ayarlayın. Ekibiniz zamanında bilgi verir.</string>
+    <string name="intro_meet_title">Yapay zekâ ekibinizle|tanışın.</string>
+</resources>

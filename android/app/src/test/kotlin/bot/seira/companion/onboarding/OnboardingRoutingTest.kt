@@ -87,6 +87,8 @@ class OnboardingRoutingTest {
         val scene = OnboardingScene()
         mount(scene)
 
+        compose.onNodeWithText(OnboardingCopy.WELCOME_SKIP).performClick()
+        compose.waitForIdle()
         compose.onNodeWithText(OnboardingCopy.NOT_NOW).performClick()
         compose.waitForIdle()
 

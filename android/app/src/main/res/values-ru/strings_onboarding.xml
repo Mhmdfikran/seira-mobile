@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Пропустить</string>
+    <string name="intro_team_title">Вся ваша команда ИИ|в одном чате.</string>
+    <string name="intro_team_body">Скажите Seira, что нужно. Каждая часть попадёт к подходящему боту.</string>
+    <string name="intro_computer_title">Боты работают|на настоящем компьютере.</string>
+    <string name="intro_computer_body">Они ищут, создают и раскладывают файлы в облаке или на вашем компьютере.</string>
+    <string name="intro_answers_title">Вы отвечаете,|когда бот спрашивает.</string>
+    <string name="intro_routines_title">Задачи по расписанию|идут без вас.</string>
+    <string name="intro_routines_body">Настройте один раз. Команда отчитается по расписанию.</string>
+    <string name="intro_meet_title">Ваша|команда ИИ.</string>
+</resources>

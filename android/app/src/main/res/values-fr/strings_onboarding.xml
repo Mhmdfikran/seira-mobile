@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_skip">Passer</string>
+    <string name="intro_team_title">Toute votre équipe d’IA,|dans un seul chat.</string>
+    <string name="intro_team_body">Dites à Seira ce qu’il vous faut. Chaque partie va au bon bot.</string>
+    <string name="intro_computer_title">Des bots qui travaillent|sur un vrai ordinateur.</string>
+    <string name="intro_computer_body">Ils naviguent, créent et classent, dans le cloud ou sur votre propre ordinateur.</string>
+    <string name="intro_answers_title">Vous répondez|quand un bot demande.</string>
+    <string name="intro_routines_title">Des routines qui tournent|en votre absence.</string>
+    <string name="intro_routines_body">Réglez une fois. Votre équipe fait le point à l’heure prévue.</string>
+    <string name="intro_meet_title">Découvrez votre|équipe d’IA.</string>
+</resources>

@@ -1,0 +1,42 @@
+name: Fork check
+on:
+  push:
+    branches: ["ci-check*"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          ls /Applications | grep -i xcode
+          newest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$newest"; xcodebuild -version
+      - run: bash scripts/check-ios-view-shims.sh
+      - name: CompanionCore tests
+        run: swift test --package-path ios 2>&1 | tail -25
+      - run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+          cd ios
+          xcodebuild -project SeiraCompanion.xcodeproj -scheme SeiraCompanion -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing > "$RUNNER_TEMP/b.log" 2>&1 || { grep -E '(error|fatal error):' "$RUNNER_TEMP/b.log" | sed -E 's#^.*/ios/#ios/#' | sort -u | head -80; tail -20 "$RUNNER_TEMP/b.log"; exit 1; }
+          grep -E 'took [0-9]+ms to type-check' "$RUNNER_TEMP/b.log" | sort -u | head || true
+          grep -E 'warning:.*(HomeShell|ChatListView|OnboardingViews|HomeTabBarUI|WelcomeUI)|(HomeShell|ChatListView|OnboardingViews).*warning:' "$RUNNER_TEMP/b.log" | sort -u | head || true
+      - name: UI tests
+        run: |
+          set -o pipefail
+          cd ios
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,re;d=json.load(sys.stdin)["devices"];c=[(k,x["udid"],x["name"]) for k,v in d.items() if "iOS" in k for x in v if re.fullmatch(r"iPhone \d+ Pro",x["name"])];c.sort(key=lambda t:[int(n) for n in re.findall(r"\d+",t[0])]);print(c[-1][1],file=sys.stdout);print(c[-1],file=sys.stderr)')
+          only=(); for c in $(cat ../.uitests); do only+=("-only-testing:SeiraCompanionUITests/$c"); done
+          xcodebuild -project SeiraCompanion.xcodeproj -scheme SeiraCompanion -configuration Debug -destination "platform=iOS Simulator,id=$id" -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/ui.xcresult" -parallel-testing-enabled NO "${only[@]}" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO test > "$RUNNER_TEMP/t.log" 2>&1 || { grep -E "error:|Test Case.*failed|\*\* TEST" "$RUNNER_TEMP/t.log" | head -40; exit 1; }
+          grep -E "Test Case.*(passed|failed)|Executed" "$RUNNER_TEMP/t.log" | tail -60
+      - if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui.xcresult" --output-path "$RUNNER_TEMP/shots" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: "${{ runner.temp }}/shots", if-no-files-found: warn, retention-days: 3 }

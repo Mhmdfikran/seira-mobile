@@ -128,8 +128,27 @@ class Session(
     /** All locally paired computers. Only [connection] has an active runtime. */
     val connections: StateFlow<List<Connection>> = _connections.asStateFlow()
 
-    private val _status = MutableStateFlow<Status>(Status.Unpaired)
+    /** A status cell that counts every time access ended: unauthorized or unpaired. */
+    private class StatusCell(initial: Status) {
+        private val flow = MutableStateFlow(initial)
+        private val losses = MutableStateFlow(0)
+        val accessLosses: Int get() = losses.value
+        var value: Status
+            get() = flow.value
+            set(next) {
+                if (next is Status.Unauthorized || next is Status.Unpaired) losses.update { it + 1 }
+                flow.value = next
+            }
+
+        fun asStateFlow(): StateFlow<Status> = flow.asStateFlow()
+        fun lossesFlow(): StateFlow<Int> = losses.asStateFlow()
+    }
+
+    private val _status = StatusCell(Status.Unpaired)
     val status: StateFlow<Status> = _status.asStateFlow()
+
+    /** Counts every time access ended. A screen watches it apart from [status], which can skip a short transition. */
+    val accessGeneration: StateFlow<Int> = _status.lossesFlow()
 
     private val _restoreState = MutableStateFlow<RestoreState>(RestoreState.Pending)
     val restoreState: StateFlow<RestoreState> = _restoreState.asStateFlow()
@@ -216,6 +235,27 @@ class Session(
         connectionId != null && client != null && _connection.value?.id == connectionId && _runtimeEpoch.value == epoch
 
     private fun RuntimeBinding.stillCurrent(): Boolean = isCurrent(this)
+
+    /** A runtime together with the number of times access ended when a request started. */
+    data class AccessBinding(val runtime: RuntimeBinding, val access: Int)
+
+    private fun hasAccessLocked(): Boolean = _status.value.let { it !is Status.Unauthorized && it !is Status.Unpaired }
+
+    /** The runtime and access the phone serves now, or null when no computer is paired, or access ended. */
+    fun accessBinding(): AccessBinding? = synchronized(runtimeLock) {
+        val current = bound() ?: return null
+        if (!hasAccessLocked()) return null
+        AccessBinding(current.binding, _status.accessLosses)
+    }
+
+    /** True while [binding] names the runtime the phone serves and access has not ended since. */
+    fun isServing(binding: AccessBinding): Boolean = synchronized(runtimeLock) {
+        binding.runtime.isCurrentLocked() && binding.access == _status.accessLosses && hasAccessLocked()
+    }
+
+    private fun clientFor(binding: AccessBinding): CompanionClient? = synchronized(runtimeLock) {
+        if (isServing(binding)) client else null
+    }
 
     /** Moves the epoch on. Call only inside [runtimeLock], together with the change that retires the runtime. */
     private fun retireRuntimeLocked() {
@@ -3323,6 +3363,39 @@ class Session(
             if (error.isUnauthorized) binding.markUnauthorized()
             AiUsageResult.Failed
         }
+    }
+
+    /** The brief deck. Success with null means this computer has none; a failure leaves the caller's last deck as it was. */
+    suspend fun loadBriefing(binding: AccessBinding): Result<BriefingView?> {
+        val activeClient = clientFor(binding) ?: return Result.failure(IllegalStateException("not serving"))
+        return try {
+            val view = activeClient.briefing()
+            if (!isServing(binding)) Result.failure(IllegalStateException("not serving")) else Result.success(view)
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            if (error is APIError && error.isUnauthorized) binding.runtime.markUnauthorized()
+            Result.failure(error)
+        }
+    }
+
+    suspend fun briefingAction(binding: AccessBinding, cardId: String, action: BriefingAction): Result<BriefingActionAnswer> {
+        val activeClient = clientFor(binding) ?: return Result.failure(IllegalStateException("not serving"))
+        return try {
+            val answer = activeClient.briefingAction(cardId, action)
+            if (!isServing(binding)) Result.failure(IllegalStateException("not serving")) else Result.success(answer)
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            if (error is APIError && error.isUnauthorized) binding.runtime.markUnauthorized()
+            if (error is APIError.Status && error.code == 403) return Result.failure(BriefingRefused())
+            Result.failure(error)
+        }
+    }
+
+    /** Sends one ping to [binding] only while it is served and live. */
+    suspend fun sendPresence(state: PresenceState, binding: AccessBinding) {
+        val activeClient = clientFor(binding) ?: return
+        if (_status.value !is Status.Live) return
+        activeClient.presence(state, java.util.TimeZone.getDefault().id, java.util.Locale.getDefault().toLanguageTag())
     }
 
     suspend fun loadRoutines(): RoutinesResponse {

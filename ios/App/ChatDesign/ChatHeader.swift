@@ -7,22 +7,30 @@ struct ChatHeaderBar: View {
     let faceBot: Bot?
     let unread: Int
     let hidesFace: Bool
-    let showsCall: Bool
+    /// The line under the name: the bot's role and what it is doing, or a group's members.
+    let status: String
     let onBack: () -> Void
     let onProfile: () -> Void
-    let onCall: () -> Void
     let onComputer: () -> Void
     let menuItems: [ChatMenuItem]
     let onMenu: (ChatMenuItem) -> Void
 
+    private var showsComputer: Bool { ChatMenuRules.showsScreenButton(chat) }
+
+    /// Room each side keeps for its round buttons, so the pill stays centred on the screen.
+    private var sideReserve: CGFloat { showsComputer ? 46 * 2 + 8 + 8 : 46 + 8 }
+
     var body: some View {
-        HStack(spacing: 8) {
-            backButton
+        ZStack {
+            HStack(spacing: 8) {
+                backButton
+                Spacer(minLength: 0)
+                actions
+            }
             pill
-            actions
-            if showsCall { callButton }
+                .padding(.horizontal, sideReserve)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .padding(.top, 4)
         .padding(.bottom, 8)
         .frame(maxWidth: CompanionLayout.headerWidth)
@@ -75,39 +83,37 @@ struct ChatHeaderBar: View {
     }
 
     private var pillBody: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             face
             VStack(alignment: .leading, spacing: 1) {
                 Text(chat.name)
-                    .font(.seira(15, .semibold))
+                    .font(.seira(15.5, .semibold))
                     .foregroundStyle(Color.seiraInk)
                     .lineLimit(1)
-                if chat.busy { workingLine }
+                if !status.isEmpty {
+                    HStack(spacing: 5) {
+                        if chat.busy { StatusDot(color: .seiraSuccess, size: 6) }
+                        Text(verbatim: status)
+                            .font(.seira(12.5, .medium, relativeTo: .caption2))
+                            .foregroundStyle(Color.seiraInk2)
+                            .lineLimit(1)
+                    }
+                }
             }
-            Spacer(minLength: 0)
         }
         .padding(.leading, 6)
-        .padding(.trailing, 14)
-        .frame(maxWidth: .infinity, minHeight: 46, maxHeight: 46, alignment: .leading)
+        .padding(.trailing, 18)
+        .frame(height: 52)
         .contentShape(Capsule())
         .glassCapsule()
-    }
-
-    private var workingLine: some View {
-        HStack(spacing: 5) {
-            StatusDot(color: .seiraSuccess, size: 6)
-            Text("Working")
-                .font(.seira(11, .regular, relativeTo: .caption2))
-                .foregroundStyle(Color.seiraInk2)
-        }
     }
 
     @ViewBuilder private var face: some View {
         Group {
             if let faceBot {
-                SeiraAvatar(bot: faceBot, size: 32)
+                SeiraAvatar(bot: faceBot, size: 40)
             } else {
-                SeiraInitials(text: String(chat.name.prefix(1)).uppercased(), size: 32, style: .tint)
+                SeiraInitials(text: String(chat.name.prefix(1)).uppercased(), size: 40, style: .tint)
             }
         }
         .opacity(hidesFace ? 0 : 1)
@@ -116,7 +122,7 @@ struct ChatHeaderBar: View {
 
     private var actions: some View {
         HStack(spacing: 8) {
-            if ChatMenuRules.showsScreenButton(chat) { computerButton }
+            if showsComputer { computerButton }
             menuButton
         }
     }
@@ -132,12 +138,6 @@ struct ChatHeaderBar: View {
     private var computerButton: some View {
         roundButton("display", action: onComputer)
             .accessibilityLabel("Watch \(chat.name)'s computer")
-    }
-
-    private var callButton: some View {
-        roundButton("phone", action: onCall)
-            .accessibilityLabel("Start a Live call with \(chat.name)")
-            .accessibilityIdentifier("live-call-start")
     }
 
     private func roundButton(_ symbol: String, action: @escaping () -> Void) -> some View {

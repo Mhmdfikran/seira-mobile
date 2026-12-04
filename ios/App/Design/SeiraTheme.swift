@@ -46,6 +46,9 @@ extension Color {
     static let seiraWarn = seiraDynamic(0x7D4E00, 0xFFB547)
     static let seiraBad = seiraDynamic(0xB3261E, 0xFF8A80)
     static let seiraInv = seiraDynamic(0x121317, 0xF2F3F5)
+    static let seiraGold = seiraDynamic(0x7D5A22, 0xECD3AB)
+    static let seiraCrown = seiraDynamic(0xD97F12, 0xF0952B)
+    static let seiraPanel = seiraDynamic(SeiraRGBA(hex: 0x000000, alpha: 0.035), SeiraRGBA(hex: 0xFFFFFF, alpha: 0.055))
     static let seiraOnInv = seiraDynamic(0xFFFFFF, 0x0B0C0E)
 
     static let seiraApp = seiraBg

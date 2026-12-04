@@ -1187,14 +1187,25 @@ struct ChatView: View {
             faceBot: currentBot,
             unread: unreadElsewhere,
             hidesFace: islandVisible,
-            showsCall: currentBot != nil && canStartLiveCall,
+            status: headerStatus,
             onBack: { dismiss() },
             onProfile: { showingProfile = true },
-            onCall: { beginLiveCall() },
             onComputer: { showingComputer = true },
             menuItems: ChatMenuRules.items(current, advanced: advancedMode),
             onMenu: { menuAction($0) }
         )
+    }
+
+    /// The role and what the bot is doing, or who is in the group.
+    private var headerStatus: String {
+        switch current {
+        case let .bot(bot):
+            let doing = current.busy ? String(localized: "Working") : String(localized: "Idle")
+            let role = bot.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            return role.isEmpty ? doing : "\(role) · \(doing)"
+        case let .room(room):
+            return room.memberIds.compactMap { session.state.bot($0)?.name }.joined(separator: ", ")
+        }
     }
 
     private func menuAction(_ item: ChatMenuItem) {
@@ -2112,46 +2123,44 @@ struct ChatView: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
+    /// A round glass +, the glass field, and a round glass call beside it, as three pieces of one bar.
     private func composerBar(_ text: Binding<String>) -> some View {
         let typed = canSend(text.wrappedValue)
-        return HStack(alignment: .bottom, spacing: 4) {
-            plusButton
-            commandButton
-            composerField(text)
-            // Stop sits in the bar while the turn runs, as it does on the
-            // desktop. The Interrupt action under + was the only way
-            // before, and rooms had none at all.
-            if current.canStop { stopButton }
-            dictationButton
-            trailingButton(canSend: typed)
-        }
-        .padding(4)
-        .frame(minHeight: 52)
-        .background(Color.seiraComposer, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .shadow(color: Color.black.opacity(0.10), radius: 18, y: 4)
-    }
-
-    @ViewBuilder private func trailingButton(canSend: Bool) -> some View {
-        if canSend {
-            sendButton(canSend: true)
-        } else if !current.canStop, currentBot != nil, canStartLiveCall {
-            composerLiveCallButton
+        return GlassGroup(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 8) {
+                plusButton
+                HStack(alignment: .bottom, spacing: 2) {
+                    commandButton
+                    composerField(text)
+                    // Stop sits in the bar while the turn runs, as it does on the
+                    // desktop. The Interrupt action under + was the only way
+                    // before, and rooms had none at all.
+                    if current.canStop { stopButton }
+                    if !typed { dictationButton }
+                    if typed { sendButton(canSend: true) }
+                }
+                .padding(.leading, 10)
+                .padding(.trailing, 3)
+                .padding(.vertical, 3)
+                .frame(minHeight: 50)
+                .glassSheet(cornerRadius: 25)
+                if currentBot != nil, canStartLiveCall { composerCallButton }
+            }
         }
     }
 
-    private var composerLiveCallButton: some View {
+    private var composerCallButton: some View {
         Button { beginLiveCall() } label: {
-            Image(systemName: "waveform")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Color.seiraOnPrimary)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(Color.seiraPrimary))
-                .frame(width: 44, height: 44)
+            Image(systemName: "phone")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Color.seiraInk)
+                .frame(width: 50, height: 50)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Start a Live call")
-        .accessibilityIdentifier("composer-live-call")
+        .glassCapsule()
+        .accessibilityLabel("Start a Live call with \(current.name)")
+        .accessibilityIdentifier("live-call-start")
     }
 
     private var plusButton: some View {
@@ -2165,12 +2174,11 @@ struct ChatView: View {
                 .foregroundStyle(Color.seiraInk)
                 .rotationEffect(.degrees(showingPlus && !reduceMotion ? 45 : 0))
                 .animation(reduceMotion ? nil : Animation.seira(0.24), value: showingPlus)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(Color.seiraControl))
-                .frame(width: 44, height: 44)
+                .frame(width: 50, height: 50)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .glassCapsule()
         .feedback(.selection, trigger: showingPlus)
         .disabled(preparingAttachments || sendingMessage)
         .accessibilityLabel(showingPlus ? "Close" : "More")
@@ -2204,7 +2212,7 @@ struct ChatView: View {
             axis: .vertical
         )
             .lineLimit(1...5)
-            .font(.seira(15))
+            .font(.seira(17))
             .foregroundStyle(Color.seiraInk)
             .padding(.vertical, 10)
             .focused($composerFocused)
@@ -2270,9 +2278,9 @@ struct ChatView: View {
         Button { submit() } label: {
             Image(systemName: "arrow.up")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color.seiraOnPrimary)
+                .foregroundStyle(Color.seiraOnAcc)
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(Color.seiraPrimary))
+                .background(Circle().fill(Color.seiraAcc))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
@@ -2711,15 +2719,45 @@ struct TextBubble: View {
         }
     }
 
+    /// Your words sit on the accent; a bot's plain reply sits on a quiet panel. Diffs,
+    /// webhooks and media-only replies keep their own frames.
+    private var botBubble: Bool {
+        !mine && presentation.patch == nil && presentation.webhook == nil
+            && !(message.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     @ViewBuilder private var column: some View {
         if mine && presentation.patch == nil {
             parts
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(UnevenRoundedShape().fill(bubbleFill))
-                .frame(maxWidth: 280, alignment: .trailing)
+                .padding(.horizontal, 17)
+                .padding(.vertical, 11)
+                .background(mineBackground)
+                .frame(maxWidth: 300, alignment: .trailing)
+        } else if botBubble {
+            parts
+                .padding(.horizontal, 17)
+                .padding(.vertical, 12)
+                .background(
+                    UnevenRoundedShape(topLeading: 24, topTrailing: 24, bottomTrailing: 24, bottomLeading: 8)
+                        .fill(Color.seiraPanel)
+                )
+                .overlay(
+                    UnevenRoundedShape(topLeading: 24, topTrailing: 24, bottomTrailing: 24, bottomLeading: 8)
+                        .strokeBorder(Color.seiraLine, lineWidth: 0.5)
+                )
         } else {
             parts
+        }
+    }
+
+    @ViewBuilder private var mineBackground: some View {
+        let shape = UnevenRoundedShape(topLeading: 24, topTrailing: 24, bottomTrailing: 8, bottomLeading: 24)
+        if presentation.webhook == nil {
+            shape
+                .fill(LinearGradient(colors: [BubbleColor.mineTop, BubbleColor.mineBottom], startPoint: .top, endPoint: .bottom))
+                .shadow(color: BubbleColor.mineBottom.opacity(0.35), radius: 10, y: 4)
+        } else {
+            shape.fill(bubbleFill)
         }
     }
 
@@ -2744,7 +2782,7 @@ struct TextBubble: View {
             if mine, message.steered == true {
                 Text("sent mid-turn")
                     .font(.seira(12, .regular, relativeTo: .caption))
-                    .foregroundStyle(Color.seiraInk3)
+                    .foregroundStyle(presentation.webhook == nil ? Color.white.opacity(0.75) : Color.seiraInk3)
             }
         }
     }
@@ -2768,9 +2806,9 @@ struct TextBubble: View {
             }
             if !shared.text.isEmpty {
                 Text(shared.text)
-                    .font(.seira(15))
+                    .font(.seira(16.5))
                     .lineSpacing(4)
-                    .foregroundStyle(Color.seiraInk)
+                    .foregroundStyle(Color.white)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }

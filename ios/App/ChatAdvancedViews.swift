@@ -20,14 +20,14 @@ struct ComposerToolChips: View {
                         onTool(tool)
                     } label: {
                         Text(title(tool))
-                            .font(.seira(14, .medium, relativeTo: .subheadline))
+                            .font(.seira(14.5, .medium, relativeTo: .subheadline))
                             .foregroundStyle(Color.seiraInk)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .background(Color.seiraControl, in: Capsule())
+                            .padding(.horizontal, 15)
+                            .frame(minHeight: 38)
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .glassCapsule()
                     .accessibilityLabel(accessibilityLabel(tool))
                     .accessibilityIdentifier("composer-tool-\(tool.rawValue)")
                 }

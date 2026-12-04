@@ -20,11 +20,11 @@ struct ChatListView: View {
     @AppStorage(PrefKey.advancedMode) private var advancedMode = false
     /// Folded group keys; a group that is not listed is open.
     @SceneStorage("home.foldedGroups") private var foldedGroups = ""
-    @State private var departmentMenu: HomeDepartmentTarget?
-    @State private var afterMenu: DepartmentAction?
     @State private var addingBotsTo: HomeDepartmentTarget?
     @State private var newBotIn: HomeDepartmentTarget?
-    @State private var drawerOpen = false
+    @State private var showingWorkspaces = false
+    @State private var showingNewBot = false
+    @State private var showingNewRoutine = false
     @State private var showingNewChat = false
     @State private var showingUpdates = false
     @State private var showingWalkie = false
@@ -49,23 +49,17 @@ struct ChatListView: View {
     var body: some View {
         let _ = busyFleetPass("home")
         NavigationStack(path: $path) {
-            HomeDrawerLayer(
-                open: $drawerOpen,
-                name: session.connection?.name ?? "You",
-                select: { path.append($0) }
-            ) {
-                CoveredHome(covered: !path.isEmpty) {
-                    let _ = busyFleetPass("homeColumn")
-                    // Read once per render. The island, the pill (twice: the
-                    // bar lays out both of its widths) and every row's
-                    // waiting hand all start from the same approvals, and
-                    // each walk of them visits every thread.
-                    let approvals = session.state.pendingApprovals
-                    let updates = busyFleetMeasured("updates") { session.state.updates(detail: activity, pendingApprovals: approvals) }
-                    homeColumn(updates: updates, waiting: waitingChats(approvals))
-                }
-                .equatable()
+            CoveredHome(covered: !path.isEmpty) {
+                let _ = busyFleetPass("homeColumn")
+                // Read once per render. The island, the pill (twice: the
+                // bar lays out both of its widths) and every row's
+                // waiting hand all start from the same approvals, and
+                // each walk of them visits every thread.
+                let approvals = session.state.pendingApprovals
+                let updates = busyFleetMeasured("updates") { session.state.updates(detail: activity, pendingApprovals: approvals) }
+                homeColumn(updates: updates, waiting: waitingChats(approvals))
             }
+            .equatable()
             .background(Color.seiraApp.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Chat.self) { ChatView(chat: $0) }
@@ -171,12 +165,18 @@ struct ChatListView: View {
             .sheet(isPresented: $showingNewSection) {
                 NewSectionSheet()
             }
-            .sheet(item: $departmentMenu, onDismiss: runAfterMenu) { target in
-                DepartmentMenuSheet(
-                    department: target.name,
-                    addBots: { afterMenu = .addBots(target); departmentMenu = nil },
-                    newBot: { afterMenu = .newBot(target); departmentMenu = nil }
-                )
+            .sheet(isPresented: $showingNewBot) {
+                NewBotForm { bot in
+                    showingNewBot = false
+                    openBot(bot)
+                }
+                .environmentObject(session)
+            }
+            .sheet(isPresented: $showingNewRoutine) {
+                RoutineEditorView(routine: nil) {
+                    await MainActor.run { tab = .automations }
+                }
+                .environmentObject(session)
             }
             .sheet(item: $addingBotsTo) { target in
                 AddBotsSheet(department: target.name)
@@ -225,16 +225,17 @@ struct ChatListView: View {
     private func homeColumn(updates: [ChatUpdate], waiting: Set<String>) -> some View {
         VStack(spacing: 0) {
             HomeTopBar(
-                profileName: session.connection?.name ?? "You",
-                needsYou: !waiting.isEmpty,
-                openMenu: { Haptics.selection(); drawerOpen = true },
-                openSeira: { Haptics.selection(); showingUpdates = true },
-                openProfile: { path.append(HomeRoute.settings) }
+                workspaces: session.workspacePicker,
+                openWorkspaces: { showingWorkspaces = true },
+                route: { path.append($0) },
+                new: startNew
             )
             WorkspaceStrip(
                 model: session.workspacePicker,
                 computerID: session.connection?.id,
-                live: session.status == .live
+                live: session.status == .live,
+                showingSheet: $showingWorkspaces,
+                showsChip: false
             )
             StatusBanner()
             LiveCallBanner { target in
@@ -245,11 +246,24 @@ struct ChatListView: View {
             tabContent(updates: updates, waiting: waiting)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    HomeTabBar(
-                        tab: $tab,
-                        inboxCount: InboxLogic.badgeCount(updates),
-                        openSearch: { Haptics.selection(); path.append(HomeRoute.search) }
-                    )
+                    VStack(spacing: 0) {
+                        if !updates.isEmpty {
+                            UpdatesPill(updates: updates) {
+                                Haptics.selection()
+                                showingUpdates = true
+                            }
+                            .frame(height: 52)
+                            .frame(maxWidth: 440)
+                            .padding(.horizontal, HomeRowMetrics.side)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+                        HomeTabBar(
+                            tab: $tab,
+                            inboxCount: InboxLogic.badgeCount(updates),
+                            openSearch: { Haptics.selection(); path.append(HomeRoute.search) }
+                        )
+                    }
+                    .seiraAnimation(SeiraMotion.base, value: updates.isEmpty)
                 }
         }
         .frame(maxWidth: CompanionLayout.rosterWidth, maxHeight: .infinity, alignment: .top)
@@ -261,12 +275,7 @@ struct ChatListView: View {
     private func tabContent(updates: [ChatUpdate], waiting: Set<String>) -> some View {
         switch tab {
         case .chats:
-            VStack(spacing: 0) {
-                HomeChatsHeader(
-                    newChat: { Haptics.selection(); showingNewChat = true }
-                )
-                rosterScroll(waiting: waiting)
-            }
+            rosterScroll(waiting: waiting)
         case .inbox:
             InboxTab(open: { path.append($0) }, openBriefing: { path.append(HomeRoute.briefing) })
         case .automations:
@@ -284,6 +293,9 @@ struct ChatListView: View {
         case .computers: ComputersPage()
         case .botProfiles: BotProfilesPage()
         case .briefing: BriefingPage()
+        case .connectedApps: ConnectedAppsView()
+        case .usage: UsageView()
+        case let .botProfile(botId): BotProfilePage(botId: botId, onDeleted: { path = NavigationPath() })
         }
     }
 
@@ -329,6 +341,7 @@ struct ChatListView: View {
         let home = busyFleetMeasured("roster") { homeContext(waiting: waiting) }
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                HomeTitle(text: "Chats")
                 ForEach(home.items) { item in
                     itemView(item, home: home)
                 }
@@ -368,6 +381,17 @@ struct ChatListView: View {
         return state.unsectionedChief ?? state.bots.first { $0.hidden != true && $0.chiefOfStaff == true }
     }
 
+    private func startNew(_ action: HomeNewAction) {
+        Haptics.selection()
+        switch action {
+        case .chat: showingNewChat = true
+        case .bot: showingNewBot = true
+        case .group: showingNewGroup = true
+        case .routine: showingNewRoutine = true
+        case .department: openNewSection()
+        }
+    }
+
     private func openBot(_ bot: Bot) {
         Haptics.selection()
         path.append(session.threadSelection.restoringThread(.bot(bot), connectionID: session.connection?.id))
@@ -401,10 +425,6 @@ struct ChatListView: View {
 
     // MARK: - Groups
 
-    private enum DepartmentAction: Equatable {
-        case addBots(HomeDepartmentTarget)
-        case newBot(HomeDepartmentTarget)
-    }
 
     @ViewBuilder
     private func itemView(_ item: HomeItem, home: HomeContext) -> some View {
@@ -444,10 +464,11 @@ struct ChatListView: View {
             let name = group.name ?? ""
             let target = HomeDepartmentTarget(name: name)
             HomeGroupHeader(title: name, folded: folded, toggle: toggle, waiting: waiting) {
-                HomeGroupIconButton(symbol: "ellipsis", label: Text("Actions for \(name) department")) {
-                    Haptics.selection()
-                    departmentMenu = target
-                }
+                DepartmentMenuButton(
+                    department: name,
+                    addBots: { Haptics.selection(); addingBotsTo = target },
+                    newBot: { Haptics.selection(); newBotIn = target }
+                )
                 if advancedMode {
                     HomeGroupIconButton(symbol: "plus", label: Text("Add or remove bots in \(name)")) {
                         Haptics.selection()
@@ -493,7 +514,7 @@ struct ChatListView: View {
 
     /// One row of up to four tiles; a short last row keeps the tiles' width.
     private func tileRow(_ bots: [Bot], home: HomeContext) -> some View {
-        HStack(alignment: .top, spacing: 4) {
+        HStack(alignment: .top, spacing: 6) {
             ForEach(bots) { bot in
                 let dot = HomeDotRules.of(bot, bot.rosterStatus(hasPendingCard: home.waiting.contains(bot.id)))
                 Button { openBot(bot) } label: {
@@ -507,16 +528,41 @@ struct ChatListView: View {
                 Color.clear.frame(maxWidth: .infinity, minHeight: 1)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 8)
+        .padding(.horizontal, HomeRowMetrics.side)
+        .padding(.bottom, 14)
     }
 
     @ViewBuilder
     private func botMenu(_ bot: Bot) -> some View {
-        Button { changingLook = bot } label: { Label("Change look", systemImage: "face.smiling") }
+        Button { openBot(bot) } label: { Label("Open chat", systemImage: "bubble.left") }
+        Button { path.append(HomeRoute.botProfile(bot.id)) } label: { Label("Profile", systemImage: "person") }
         if !liveCall.machine.isActive, liveCall.machine.allowsStart(onThread: bot.threadId),
            session.state.liveCall?.isRunning != true {
             Button { talkTo(bot) } label: { Label("Talk", systemImage: "waveform") }
+        }
+        Button { newThread(for: bot) } label: { Label("New thread", systemImage: "square.and.pencil") }
+        Button { togglePin(bot) } label: {
+            Label(BotActionRules.isPinned(bot) ? "Unpin" : "Pin", systemImage: BotActionRules.isPinned(bot) ? "pin.slash" : "pin")
+        }
+        Button { changingLook = bot } label: { Label("Change look", systemImage: "face.smiling") }
+    }
+
+    private func newThread(for bot: Bot) {
+        guard creatingThreads.insert(bot.id).inserted else { return }
+        Haptics.selection()
+        Task {
+            defer { creatingThreads.remove(bot.id) }
+            if let created = await session.createRosterThread(for: bot) {
+                Haptics.success()
+                path.append(Chat.bot(created))
+            }
+        }
+    }
+
+    private func togglePin(_ bot: Bot) {
+        let pin = !BotActionRules.isPinned(bot)
+        Task {
+            if await session.setBotFlags(botId: bot.id, pinned: pin) { Haptics.success() }
         }
     }
 
@@ -544,14 +590,6 @@ struct ChatListView: View {
         .contextMenu { botMenu(bot) }
     }
 
-    private func runAfterMenu() {
-        guard let action = afterMenu else { return }
-        afterMenu = nil
-        switch action {
-        case let .addBots(target): addingBotsTo = target
-        case let .newBot(target): newBotIn = target
-        }
-    }
 
     private func toggleGroup(_ key: String, keys: Set<String>) {
         Haptics.selection()

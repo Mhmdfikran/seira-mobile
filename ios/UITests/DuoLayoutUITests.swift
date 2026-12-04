@@ -23,7 +23,7 @@ final class DuoLayoutUITests: XCTestCase {
         let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 10), "the chief opens on the right")
 
-        let row = list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-row.")).element(boundBy: 1)
+        let row = list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-row.")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         XCTAssertTrue(input.waitForExistence(timeout: 5))

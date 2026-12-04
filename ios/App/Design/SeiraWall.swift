@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The ground every screen stands on: the app's colour with four soft lights in its corners, rose at the top
-/// right, ember on the left, teal low on the right and amber at the bottom.
+/// right, ember on the left, teal low on the right and amber at the bottom, dimmed at the top and bottom edges.
 struct SeiraWall: View {
     @Environment(\.colorScheme) private var scheme
 
@@ -33,6 +33,7 @@ struct SeiraWall: View {
                 ForEach(Self.lights.indices, id: \.self) { index in
                     glow(Self.lights[index], in: size)
                 }
+                edges
             }
             .frame(width: size.width, height: size.height)
             .clipped()
@@ -40,6 +41,32 @@ struct SeiraWall: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// The design's top and bottom edges dim the lights there: the ground at 66% fading out by 120 points at the
+    /// top, and at 72% over the last 150 points at the bottom.
+    private var edges: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                stops: [
+                    .init(color: Color.seiraBg.opacity(0.66), location: 0),
+                    .init(color: Color.seiraBg.opacity(0.36), location: 0.45),
+                    .init(color: Color.seiraBg.opacity(0), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 120)
+            Spacer(minLength: 0)
+            LinearGradient(
+                stops: [
+                    .init(color: Color.seiraBg.opacity(0), location: 0),
+                    .init(color: Color.seiraBg.opacity(0.72), location: 0.78),
+                    .init(color: Color.seiraBg.opacity(0.72), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 150)
+        }
     }
 
     private func glow(_ light: Light, in size: CGSize) -> some View {

@@ -410,3 +410,17 @@ struct SeiraFade: View {
         }
     }
 }
+
+/// The top of a scrolling screen: what scrolls under the floating bar blurs away instead of showing through.
+struct SeiraBlurEdge: View {
+    let height: CGFloat
+
+    var body: some View {
+        Rectangle()
+            .fill(.ultraThinMaterial)
+            .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+            .frame(height: height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}

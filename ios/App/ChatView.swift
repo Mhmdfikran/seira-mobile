@@ -333,6 +333,7 @@ struct ChatView: View {
             composer(snapshot)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .background(SeiraWall())
         .overlay(alignment: .bottom) { plusSheet }
         .overlay(alignment: .bottomTrailing) { busyFleetFixtureBadge }
         .toolbar(.hidden, for: .navigationBar)
@@ -2466,22 +2467,17 @@ struct MessageRow: View, Equatable {
                 reactionButtons(reactions)
             }
 
-            if !isPendingEdit, MessageActionRules.showsRow(message), !presentation.visibleText.isEmpty {
-                MessageActionRow(
-                    onCopy: { PlatformBridge.copyToPasteboard(presentation.visibleText) },
-                    onReply: { actions.reply(messageId: message.id) },
-                    onMore: { showingActions = true }
-                )
-            }
 
             if versions.count > 1, let index = versions.firstIndex(where: { $0.id == message.id }), context.isBot {
                 versionSwitcher(at: index)
             }
         }
+        // A long press opens copy, reply and the rest, as on the design; no row of buttons under each reply.
         .onLongPressGesture(minimumDuration: 0.4) {
             Haptics.selection()
             showingActions = true
         }
+        .accessibilityAction(named: Text("Message actions")) { showingActions = true }
         .sheet(isPresented: $showingActions) { actionsSheet(presentation) }
         .alert("Edit and retry", isPresented: $showingEdit) {
             TextField("Message", text: $editingText)

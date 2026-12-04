@@ -22,8 +22,9 @@ final class DuoLayoutUITests: XCTestCase {
 
     @MainActor
     func testOpenKeepsTheListBesideTheChat() {
-        XCUIDevice.shared.orientation = .landscapeLeft
         let app = launchPreview(form: "open")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
         let list = app.scrollViews["roster-list"]
         XCTAssertTrue(list.waitForExistence(timeout: 10))
         let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch

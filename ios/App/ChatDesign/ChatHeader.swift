@@ -15,7 +15,8 @@ struct ChatHeaderBar: View {
     let menuItems: [ChatMenuItem]
     let onMenu: (ChatMenuItem) -> Void
 
-    private var showsComputer: Bool { ChatMenuRules.showsScreenButton(chat) }
+    /// The bot's screen opens from the menu, as on the design; the bar keeps Back, the bot and the menu.
+    private var showsComputer: Bool { false }
 
     /// Room each side keeps for its round buttons, so the pill stays centred on the screen.
     private var sideReserve: CGFloat { showsComputer ? 46 * 2 + 8 + 8 : 46 + 8 }

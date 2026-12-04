@@ -42,14 +42,14 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 16)
         }
-        .background(Color.seiraApp.ignoresSafeArea())
+        .background(SeiraWall())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) { SettingsBackButton() }
         }
-        .toolbarBackground(Color.seiraApp, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .background(SwipeBackBridge())
         .task { await session.refreshNotificationAuthorization() }
         .confirmationDialog(

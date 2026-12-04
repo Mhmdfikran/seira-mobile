@@ -45,7 +45,7 @@ struct SearchPage: View {
             results
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { field }
-        .background(Color.seiraBg.ignoresSafeArea())
+        .background(SeiraWall())
         .toolbar(.hidden, for: .navigationBar)
         .background(SwipeBackBridge())
         .onAppear { focused = true }

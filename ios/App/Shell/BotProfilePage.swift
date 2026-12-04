@@ -27,8 +27,8 @@ struct BotProfilePage: View {
                 EmptyStateView(String(localized: "This bot is gone"), systemImage: "person.crop.circle.badge.xmark")
             }
         }
-        .background(Color.seiraBg)
-        .navigationTitle(bot?.name ?? "")
+        .background(SeiraWall())
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear { tab = initialTab }

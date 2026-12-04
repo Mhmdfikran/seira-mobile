@@ -71,6 +71,17 @@ final class RedesignScreensUITests: XCTestCase {
     }
 
     @MainActor
+    func testIPhoneLight() {
+        let app = launch(advanced: false, look: "light")
+        shoot("21 iPhone light · Chats", app)
+        if let row = firstChatRow(app) {
+            row.tap()
+            _ = app.descendants(matching: .any)["message-input"].waitForExistence(timeout: 8)
+            shoot("22 iPhone light · Chat", app)
+        }
+    }
+
+    @MainActor
     func testDuoClosed() {
         let app = launch(advanced: false, form: "closed")
         shoot("15 Duo closed · Chats", app)
@@ -92,8 +103,9 @@ final class RedesignScreensUITests: XCTestCase {
 
     @MainActor
     func testDuoOpen() {
-        XCUIDevice.shared.orientation = .landscapeLeft
         let app = launch(advanced: false, form: "open")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
         _ = app.descendants(matching: .any)["message-input"].waitForExistence(timeout: 8)
         shoot("19 Duo open · List and chat", app)
         tap(app.buttons["tab-automations"], app)
@@ -101,13 +113,14 @@ final class RedesignScreensUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch(advanced: Bool, form: String? = nil) -> XCUIApplication {
+    private func launch(advanced: Bool, form: String? = nil, look: String = "dark") -> XCUIApplication {
         continueAfterFailure = true
         let app = XCUIApplication()
         app.terminate()
         var arguments = [
             "-store-preview", "-threads-preview",
             "-companion.prefs.advancedMode", advanced ? "YES" : "NO",
+            "-companion.prefs.appearance", look,
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-companion.prefs.islandIntro", "never",
             "-companion.onboarding.welcomeSeen", "YES",

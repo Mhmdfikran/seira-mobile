@@ -190,7 +190,7 @@ struct SettingsListChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background(Color.seiraApp.ignoresSafeArea())
+            .background(SeiraWall())
             .font(.seira(16))
             .tint(Color.seiraInk)
     }
@@ -207,13 +207,13 @@ struct SeiraPageChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background(Color.seiraApp.ignoresSafeArea())
+            .background(SeiraWall())
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { SettingsBackButton() }
             }
-            .toolbarBackground(Color.seiraApp, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .background(SwipeBackBridge())
     }
 }

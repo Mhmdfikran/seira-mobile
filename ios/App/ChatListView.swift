@@ -19,6 +19,7 @@ struct ChatListView: View {
     /// The right side of iPhone Duo open: the chat or page picked on the left.
     @State private var detailPath = NavigationPath()
     @State private var duoForm = DuoForm.none
+    @State private var screenWidth: CGFloat = 0
     @State private var tab = HomeTab.chats
     @AppStorage(PrefKey.advancedMode) private var advancedMode = false
     /// Folded group keys; a group that is not listed is open.
@@ -50,31 +51,40 @@ struct ChatListView: View {
     private static let listBottomMargin: CGFloat = 16
 
     var body: some View {
-        GeometryReader { proxy in
-            let form = DuoForm.of(proxy.size)
-            HStack(spacing: 0) {
-                homeStack
-                    .frame(width: form == .open ? proxy.size.width / 2 : nil)
-                if form == .open { detailStack }
-                if form != .none {
-                    homeRail(updates: session.state.updates(detail: activity))
-                        .frame(width: HomeRail.width)
-                }
-            }
-            .onAppear { duoForm = form }
-            .onValueChange(of: form) { duoForm = $0 }
-            // The rail stays beside a pushed chat; picking a tab there goes back to the list.
-            .onValueChange(of: tab) { _ in
-                if duoForm == .closed || duoForm == .tall { path = NavigationPath() }
+        HStack(spacing: 0) {
+            homeStack
+                .frame(width: duoForm == .open ? screenWidth / 2 : nil)
+            if duoForm == .open { detailStack }
+            if duoForm != .none {
+                homeRail(updates: session.state.updates(detail: activity))
+                    .frame(width: HomeRail.width)
             }
         }
+        // The shape of the screen, measured past the keyboard: a keyboard must not turn an iPhone into a Duo.
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { measure(proxy.size) }
+                    .onValueChange(of: proxy.size) { measure($0) }
+            }
+            .ignoresSafeArea(.keyboard)
+        }
+        // The rail stays beside a pushed chat; picking a tab there goes back to the list.
+        .onValueChange(of: tab) { _ in
+            if duoForm == .closed || duoForm == .tall { path = NavigationPath() }
+        }
+    }
+
+    private func measure(_ size: CGSize) {
+        screenWidth = size.width
+        let form = DuoForm.of(size)
+        if form != duoForm { duoForm = form }
     }
 
     /// The chat or page on the right of iPhone Duo open. Empty, it opens the chief.
     private var detailStack: some View {
         NavigationStack(path: $detailPath) {
-            Color.seiraApp
-                .ignoresSafeArea()
+            SeiraWall()
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Chat.self) { ChatView(chat: $0) }
                 .navigationDestination(for: HomeRoute.self) { route in
@@ -130,7 +140,7 @@ struct ChatListView: View {
                 homeColumn(updates: updates, waiting: waitingChats(approvals))
             }
             .equatable()
-            .background(Color.seiraApp.ignoresSafeArea())
+            .background(SeiraWall())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Chat.self) { ChatView(chat: $0) }
             .navigationDestination(for: HomeRoute.self) { route in

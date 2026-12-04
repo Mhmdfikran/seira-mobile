@@ -3,11 +3,6 @@ import XCTest
 /// A picture of every redesigned screen on iPhone and in each iPhone Duo layout, against the bundled offline
 /// fleet. It checks little; the pictures are for a person to compare with the design.
 final class RedesignScreensUITests: XCTestCase {
-    override func tearDown() {
-        XCUIDevice.shared.orientation = .portrait
-        super.tearDown()
-    }
-
     @MainActor
     func testIPhoneBasic() {
         let app = launch(advanced: false)
@@ -104,8 +99,6 @@ final class RedesignScreensUITests: XCTestCase {
     @MainActor
     func testDuoOpen() {
         let app = launch(advanced: false, form: "open")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 2)
         _ = app.descendants(matching: .any)["message-input"].waitForExistence(timeout: 8)
         shoot("19 Duo open · List and chat", app)
         tap(app.buttons["tab-automations"], app)

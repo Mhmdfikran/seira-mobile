@@ -2,11 +2,6 @@ import XCTest
 
 /// The iPhone Duo layouts, drawn on an ordinary simulator with `-duo-form`, against the bundled offline fleet.
 final class DuoLayoutUITests: XCTestCase {
-    override func tearDown() {
-        XCUIDevice.shared.orientation = .portrait
-        super.tearDown()
-    }
-
     @MainActor
     func testClosedMovesTheTabsToTheRail() {
         let app = launchPreview(form: "closed")
@@ -23,8 +18,6 @@ final class DuoLayoutUITests: XCTestCase {
     @MainActor
     func testOpenKeepsTheListBesideTheChat() {
         let app = launchPreview(form: "open")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 2)
         let list = app.scrollViews["roster-list"]
         XCTAssertTrue(list.waitForExistence(timeout: 10))
         let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch

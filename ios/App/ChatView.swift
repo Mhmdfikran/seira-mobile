@@ -525,7 +525,7 @@ struct ChatView: View {
         // a system bar is; the transcript starts on that line and
         // scrolls under the face and name, which float over it.
         .overlay(alignment: .top) {
-            SeiraFade(edge: .top, height: 120, color: .seiraApp).ignoresSafeArea(edges: .top)
+            SeiraBlurEdge(height: 120).ignoresSafeArea(edges: .top)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {

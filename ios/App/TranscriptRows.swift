@@ -403,6 +403,8 @@ struct TranscriptRowView: View, Equatable {
                 content
                     .background(findFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
+            // A reply keeps clear of the far side, so it reads as the bot's, as a bubble does.
+            Spacer(minLength: 48)
         }
         .padding(.top, startsRun ? 12 : 0)
     }

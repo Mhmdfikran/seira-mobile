@@ -81,7 +81,7 @@ struct ChatListView: View {
         if form != duoForm { duoForm = form }
     }
 
-    /// The chat or page on the right of iPhone Duo open. Empty, it opens the chief.
+    /// The chat or page on the right of iPhone Duo open. Empty, it opens the chief, or the first bot.
     private var detailStack: some View {
         NavigationStack(path: $detailPath) {
             SeiraWall()
@@ -91,7 +91,10 @@ struct ChatListView: View {
                     routePage(route).environment(\.returnToChats, { resetNavigation() })
                 }
                 .task {
-                    if detailPath.isEmpty, let chief = homeChief { detailPath.append(Chat.bot(chief)) }
+                    if detailPath.isEmpty,
+                       let first = homeChief ?? session.state.bots.first(where: { $0.hidden != true }) {
+                        detailPath.append(Chat.bot(first))
+                    }
                 }
         }
         .overlay(alignment: .leading) {

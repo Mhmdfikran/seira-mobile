@@ -61,7 +61,7 @@ struct HomeRail: View {
             }
             Spacer(minLength: 12)
             tabs
-            GlassButton(systemImage: "magnifyingglass", size: 56, action: openSearch)
+            GlassIconButton(icon: .search, size: 56, glyph: 24, action: openSearch)
                 .accessibilityLabel("Search chats and bots")
                 .accessibilityIdentifier("home-search")
         }
@@ -96,8 +96,7 @@ struct HomeRail: View {
 
     private func icon(_ item: HomeTab) -> some View {
         let selected = item == tab
-        return Image(systemName: item.symbol)
-            .font(.system(size: 21, weight: .medium))
+        return SeiraGlyph(icon: item.icon, size: 23, filled: selected)
             .foregroundStyle(selected ? Color.seiraAccFg : Color.seiraInk)
             .frame(width: 48, height: 52)
             .background {

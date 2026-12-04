@@ -483,8 +483,7 @@ struct ChiefBadge: View {
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 14
 
     var body: some View {
-        Image(systemName: "crown.fill")
-            .font(.system(size: size))
+        SeiraGlyph(icon: .crown, size: size + 2, weight: 2)
             .foregroundStyle(Color.seiraGold)
             .accessibilityLabel("Chief of Staff")
             .accessibilityIdentifier("chief-badge")

@@ -41,8 +41,7 @@ struct ChatHeaderBar: View {
     private var backButton: some View {
         Button(action: onBack) {
             HStack(spacing: 4) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
+                SeiraGlyph(icon: .back, size: 22, weight: 2.2)
                 if unread > 0 { unreadBadge }
             }
             .foregroundStyle(Color.seiraInk)
@@ -170,12 +169,11 @@ private struct ChatMenuButton: View, Equatable {
     var body: some View {
         Menu {
             ForEach(items, id: \.self) { item in
-                Button { onMenu(item) } label: { Label(title(of: item), systemImage: symbol(of: item)) }
+                Button { onMenu(item) } label: { Label { Text(title(of: item)) } icon: { Image.design(symbol(of: item)) } }
                     .accessibilityIdentifier("menu-\(item.rawValue)")
             }
         } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .medium))
+            SeiraGlyph(icon: .more, size: 22)
                 .foregroundStyle(Color.seiraInk)
                 .frame(width: 46, height: 46)
                 .contentShape(Circle())

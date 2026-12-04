@@ -36,8 +36,7 @@ struct ActivityCapsule: View {
     }
 
     private var chevron: some View {
-        Image(systemName: "chevron.right")
-            .font(.system(size: 11, weight: .semibold))
+        SeiraGlyph(icon: .right, size: 14, weight: 2.2)
             .foregroundStyle(Color.seiraDim)
             .rotationEffect(.degrees(expanded ? 90 : 0))
             .animation(reduceMotion ? nil : Animation.seira(SeiraMotion.base), value: expanded)

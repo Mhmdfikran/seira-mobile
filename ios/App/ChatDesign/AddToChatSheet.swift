@@ -82,7 +82,7 @@ struct AddToChatSheet: View {
                 .frame(width: 36, height: 5)
             HStack {
                 Text("Add to chat")
-                    .font(.seira(24, .semibold, relativeTo: .title2))
+                    .font(.seiraDisplay(24, relativeTo: .title2))
                     .tracking(-0.5)
                     .foregroundStyle(Color.seiraInk)
                     .accessibilityAddTraits(.isHeader)

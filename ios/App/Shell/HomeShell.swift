@@ -19,6 +19,14 @@ enum HomeTab: String, CaseIterable, Hashable {
         case .automations: "clock.arrow.circlepath"
         }
     }
+
+    var icon: SeiraIcon {
+        switch self {
+        case .chats: .chat
+        case .inbox: .inbox
+        case .automations: .clock
+        }
+    }
 }
 
 enum HomeRoute: Hashable {
@@ -75,29 +83,29 @@ struct HomeTopBar: View {
                         if computer.id != session.connection?.id { session.switchComputer(to: computer.id) }
                     } label: {
                         if computer.id == session.connection?.id {
-                            Label { Text(verbatim: computer.name) } icon: { Image(systemName: "checkmark") }
+                            Label { Text(verbatim: computer.name) } icon: { SeiraIcon.check.menuImage() }
                         } else {
-                            Label { Text(verbatim: computer.name) } icon: { Image(systemName: "desktopcomputer") }
+                            Label { Text(verbatim: computer.name) } icon: { SeiraIcon.laptop.menuImage() }
                         }
                     }
                 }
-                Button { session.beginPairing() } label: { Label("Pair a computer", systemImage: "plus") }
+                Button { session.beginPairing() } label: { Label { Text("Pair a computer") } icon: { SeiraIcon.plus.menuImage() } }
             }
             Section("Workspace") {
                 if let workspaceName {
                     Button(action: openWorkspaces) {
-                        Label { Text(verbatim: workspaceName) } icon: { Image(systemName: "square.stack") }
+                        Label { Text(verbatim: workspaceName) } icon: { SeiraIcon.layers.menuImage() }
                     }
                 }
-                Button { route(.teamMap) } label: { Label("Team map", systemImage: "point.3.connected.trianglepath.dotted") }
+                Button { route(.teamMap) } label: { Label { Text("Team map") } icon: { SeiraIcon.map.menuImage() } }
                 if session.canAdminister {
-                    Button { route(.departmentMemory) } label: { Label("Department memory", systemImage: "book") }
+                    Button { route(.departmentMemory) } label: { Label { Text("Department memory") } icon: { SeiraIcon.book.menuImage() } }
                 }
-                Button { route(.computers) } label: { Label("Computers", systemImage: "desktopcomputer") }
-                Button { route(.botProfiles) } label: { Label("Bot profiles", systemImage: "person.crop.square") }
+                Button { route(.computers) } label: { Label { Text("Computers") } icon: { SeiraIcon.monitor.menuImage() } }
+                Button { route(.botProfiles) } label: { Label { Text("Bot profiles") } icon: { SeiraIcon.users.menuImage() } }
                 if session.canAdminister {
-                    Button { route(.connectedApps) } label: { Label("Connected apps", systemImage: "powerplug") }
-                    Button { route(.usage) } label: { Label("AI usage", systemImage: "gauge.with.dots.needle.50percent") }
+                    Button { route(.connectedApps) } label: { Label { Text("Connected apps") } icon: { SeiraIcon.plug.menuImage() } }
+                    Button { route(.usage) } label: { Label { Text("AI usage") } icon: { SeiraIcon.gauge.menuImage() } }
                 }
             }
         } label: {
@@ -110,15 +118,14 @@ struct HomeTopBar: View {
                     .font(.seira(15, .semibold, relativeTo: .subheadline))
                     .foregroundStyle(Color.seiraInk)
                     .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 12, weight: .bold))
+                SeiraGlyph(icon: .downc, size: 14, weight: 2.4)
                     .foregroundStyle(Color.seiraInk2)
             }
             .padding(.horizontal, 16)
             .frame(height: 46)
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SeiraPressStyle(scale: 1.1))
         .glassCapsule()
         .accessibilityLabel(Text("Computer and workspace"))
         .accessibilityIdentifier("home-menu")
@@ -136,21 +143,21 @@ struct HomeActionsCapsule: View {
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         return layout {
             Menu {
-                Button { new(.chat) } label: { Label("New chat", systemImage: "square.and.pencil") }
-                Button { new(.bot) } label: { Label("New bot", systemImage: "person.badge.plus") }
-                Button { new(.group) } label: { Label("New group", systemImage: "person.2") }
-                Button { new(.routine) } label: { Label("New routine", systemImage: "clock") }
+                Button { new(.chat) } label: { Label { Text("New chat") } icon: { SeiraIcon.compose.menuImage() } }
+                Button { new(.bot) } label: { Label { Text("New bot") } icon: { SeiraIcon.user.menuImage() } }
+                Button { new(.group) } label: { Label { Text("New group") } icon: { SeiraIcon.users.menuImage() } }
+                Button { new(.routine) } label: { Label { Text("New routine") } icon: { SeiraIcon.clock.menuImage() } }
                 if session.canAdminister {
                     Divider()
-                    Button { new(.department) } label: { Label("New department", systemImage: "folder.badge.plus") }
+                    Button { new(.department) } label: { Label { Text("New department") } icon: { SeiraIcon.folder.menuImage() } }
                 }
             } label: {
-                glyph("plus")
+                glyph(.plus)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("New"))
             .accessibilityIdentifier("home-new-chat")
-            Button { route(.settings) } label: { glyph("person") }
+            Button { route(.settings) } label: { glyph(.user) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Settings"))
                 .accessibilityIdentifier("home-profile")
@@ -159,9 +166,8 @@ struct HomeActionsCapsule: View {
         .glassCapsule()
     }
 
-    private func glyph(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 18, weight: .medium))
+    private func glyph(_ icon: SeiraIcon) -> some View {
+        SeiraGlyph(icon: icon, size: 22)
             .foregroundStyle(Color.seiraInk)
             .frame(width: vertical ? 42 : 44, height: vertical ? 44 : 40)
             .contentShape(Capsule())
@@ -174,7 +180,7 @@ struct HomeTitle: View {
 
     var body: some View {
         Text(text)
-            .font(.seira(36, .semibold, relativeTo: .largeTitle))
+            .font(.seiraDisplay(34))
             .tracking(-0.9)
             .foregroundStyle(Color.seiraInk)
             .lineLimit(1)
@@ -203,7 +209,7 @@ struct HomeTabBar: View {
     var body: some View {
         HStack(spacing: 10) {
             tabs
-            GlassButton(systemImage: "magnifyingglass", size: Self.height, action: openSearch)
+            GlassIconButton(icon: .search, size: Self.height, glyph: 26, action: openSearch)
                 .accessibilityLabel("Search chats and bots")
                 .accessibilityIdentifier("home-search")
         }
@@ -285,11 +291,10 @@ struct HomeTabBar: View {
 
     private func label(for item: HomeTab, selected: Bool) -> some View {
         let tint: Color = selected ? .seiraAccFg : .seiraInk
-        let scale: CGFloat = selected && lensX != nil ? 1.12 : 1
+        let scale: CGFloat = selected && lensX != nil ? 1.17 : 1
         return VStack(spacing: 2) {
             ZStack(alignment: .topTrailing) {
-                Image(systemName: item.symbol)
-                    .font(.system(size: 22, weight: .medium))
+                SeiraGlyph(icon: item.icon, size: 25, filled: selected)
                     .frame(height: 26)
                 if item == .inbox, inboxCount > 0 { badge }
             }
@@ -325,7 +330,7 @@ private struct HomeTabLens: View {
         Capsule()
             .fill(Color.seiraInk.opacity(lifted ? 0.06 : 0.10))
             .modifier(HomeTabLensGlass(lifted: lifted))
-            .scaleEffect(x: lifted ? 1.1 : 1, y: lifted ? 1.24 : 1)
+            .scaleEffect(x: lifted ? 1.16 : 1, y: lifted ? 1.34 : 1)
             .accessibilityHidden(true)
     }
 }

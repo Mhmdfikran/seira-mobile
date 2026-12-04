@@ -34,7 +34,7 @@ struct SearchPage: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                GlassButton(systemImage: "chevron.left", size: 46) { dismiss() }
+                GlassIconButton(icon: .back, size: 46) { dismiss() }
                     .accessibilityLabel("Back")
                 Spacer()
             }
@@ -55,7 +55,7 @@ struct SearchPage: View {
 
     private var field: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Color.seiraDim)
+            SeiraGlyph(icon: .search, size: 22).foregroundStyle(Color.seiraDim)
             TextField("Search chats and bots", text: $query)
                 .font(.seira(17, relativeTo: .body))
                 .accessibilityIdentifier("Search")
@@ -212,8 +212,7 @@ struct SearchPage: View {
                 }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
+            SeiraGlyph(icon: .right, size: 16, weight: 2.2)
                 .foregroundStyle(Color.seiraInk3)
         }
         .padding(.horizontal, 16)

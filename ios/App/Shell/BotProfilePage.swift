@@ -47,7 +47,7 @@ struct BotProfilePage: View {
                 .shadow(color: .black.opacity(0.35), radius: 18, y: 14)
                 .accessibilityHidden(true)
             Text(verbatim: bot.name)
-                .font(.seira(32, .semibold, relativeTo: .largeTitle))
+                .font(.seiraDisplay(32))
                 .tracking(-0.8)
                 .foregroundStyle(Color.seiraFg)
                 .lineLimit(1)
@@ -88,7 +88,10 @@ struct BotProfilePage: View {
             Haptics.selection()
             action()
         } label: {
-            Label(title, systemImage: symbol)
+            HStack(spacing: 8) {
+                DesignSymbol(symbol: symbol, size: 19)
+                Text(title)
+            }
                 .font(.seira(15.5, .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Color.seiraInk)
                 .padding(.horizontal, 20)

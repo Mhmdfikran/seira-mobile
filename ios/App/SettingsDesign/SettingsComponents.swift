@@ -64,18 +64,15 @@ struct SettingsRowIcon: View {
     let symbol: String
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 17, weight: .regular))
+        DesignSymbol(symbol: symbol, size: 22)
             .foregroundStyle(Color.seiraInk2)
-            .frame(width: 22, height: 22)
             .accessibilityHidden(true)
     }
 }
 
 struct SettingsChevron: View {
     var body: some View {
-        Image(systemName: "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
+        SeiraGlyph(icon: .right, size: 16, weight: 2.2)
             .foregroundStyle(Color.seiraInk3)
             .accessibilityHidden(true)
     }
@@ -153,8 +150,7 @@ struct SettingsBackButton: View {
         Button {
             dismiss()
         } label: {
-            Image(systemName: "chevron.left")
-                .font(.system(size: 17, weight: .semibold))
+            SeiraGlyph(icon: .back, size: 22, weight: 2.2)
                 .foregroundStyle(Color.seiraInk)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())

@@ -2150,8 +2150,7 @@ struct ChatView: View {
 
     private var composerCallButton: some View {
         Button { beginLiveCall() } label: {
-            Image(systemName: "phone")
-                .font(.system(size: 18, weight: .medium))
+            SeiraGlyph(icon: .phone, size: 23)
                 .foregroundStyle(Color.seiraInk)
                 .frame(width: 50, height: 50)
                 .contentShape(Circle())
@@ -2168,8 +2167,7 @@ struct ChatView: View {
             composerFocused = false
             withSeiraAnimation(SeiraMotion.sheet) { showingPlus.toggle() }
         } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 18, weight: .medium))
+            SeiraGlyph(icon: .plus, size: 23)
                 .foregroundStyle(Color.seiraInk)
                 .rotationEffect(.degrees(showingPlus && !reduceMotion ? 45 : 0))
                 .animation(reduceMotion ? nil : Animation.seira(0.24), value: showingPlus)
@@ -2240,8 +2238,7 @@ struct ChatView: View {
             Haptics.selection()
             Task { await session.interrupt(current) }
         } label: {
-            Image(systemName: "stop.fill")
-                .font(.system(size: 13, weight: .bold))
+            SeiraGlyph(icon: .stop, size: 18, weight: 2.2)
                 .foregroundStyle(Color.seiraInk)
                 .frame(width: 40, height: 40)
                 .background(Circle().fill(Color.seiraControl))
@@ -2261,8 +2258,7 @@ struct ChatView: View {
             composerFocused = false
             dictation.toggle(capturing: draft)
         } label: {
-            Image(systemName: listening ? "mic.fill" : "mic")
-                .font(.system(size: 17, weight: .regular))
+            SeiraGlyph(icon: .mic, size: 22, filled: listening)
                 .foregroundStyle(tint)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
@@ -2275,8 +2271,7 @@ struct ChatView: View {
 
     private func sendButton(canSend: Bool) -> some View {
         Button { submit() } label: {
-            Image(systemName: "arrow.up")
-                .font(.system(size: 16, weight: .semibold))
+            SeiraGlyph(icon: .up, size: 20, weight: 2.4)
                 .foregroundStyle(Color.seiraOnAcc)
                 .frame(width: 40, height: 40)
                 .background(Circle().fill(Color.seiraAcc))

@@ -20,6 +20,9 @@ struct ChatListView: View {
     @State private var detailPath = NavigationPath()
     @State private var duoForm = DuoForm.none
     @State private var screenWidth: CGFloat = 0
+    /// The tab bar folds to one round button while the list scrolls down, as on the design.
+    @State private var barMinimized = false
+    @State private var scrollTracker = RosterScrollTracker()
     @State private var tab = HomeTab.chats
     @AppStorage(PrefKey.advancedMode) private var advancedMode = false
     /// Folded group keys; a group that is not listed is open.
@@ -71,6 +74,7 @@ struct ChatListView: View {
         }
         // The rail stays beside a pushed chat; picking a tab there goes back to the list.
         .onValueChange(of: tab) { _ in
+            barMinimized = false
             if duoForm == .closed || duoForm == .tall { path = NavigationPath() }
         }
     }
@@ -338,7 +342,61 @@ struct ChatListView: View {
         .modifier(HomeLiveCallDisclosure(bot: $disclosingLiveCall, start: startLiveCall))
     }
 
+    @ViewBuilder
     private func bottomBar(updates: [ChatUpdate]) -> some View {
+        if barMinimized {
+            minimizedBar(updates: updates)
+        } else {
+            fullBar(updates: updates)
+        }
+    }
+
+    private func minimizedBar(updates: [ChatUpdate]) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                withSeiraAnimation(SeiraMotion.base) { barMinimized = false }
+            } label: {
+                SeiraGlyph(icon: tab.icon, size: 23, filled: true)
+                    .foregroundStyle(Color.seiraAccFg)
+                    .frame(width: 52, height: 52)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .glassCapsule()
+            .accessibilityLabel(Text(tab.title))
+            .accessibilityHint(Text("Shows the tabs"))
+            .accessibilityAddTraits(.isSelected)
+            .accessibilityIdentifier("tab-\(tab.rawValue)")
+            if !updates.isEmpty {
+                UpdatesPill(updates: updates) {
+                    Haptics.selection()
+                    showingUpdates = true
+                }
+                .frame(height: 52)
+            } else {
+                Spacer(minLength: 0)
+            }
+            GlassIconButton(icon: .search, size: 52, glyph: 24) {
+                Haptics.selection()
+                show(HomeRoute.search)
+            }
+            .accessibilityLabel("Search chats and bots")
+            .accessibilityIdentifier("home-search")
+        }
+        .frame(maxWidth: 440)
+        .padding(.horizontal, HomeRowMetrics.side)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity)
+        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
+    }
+
+    private func rosterScrolled(to offset: CGFloat) {
+        guard duoForm == .none, let minimize = scrollTracker.move(to: offset), minimize != barMinimized else { return }
+        withSeiraAnimation(SeiraMotion.base) { barMinimized = minimize }
+    }
+
+    private func fullBar(updates: [ChatUpdate]) -> some View {
         VStack(spacing: 0) {
             if !updates.isEmpty {
                 UpdatesPill(updates: updates) {
@@ -432,6 +490,10 @@ struct ChatListView: View {
         let home = busyFleetMeasured("roster") { homeContext(waiting: waiting) }
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: RosterOffsetKey.self, value: proxy.frame(in: .named("roster")).minY)
+                }
+                .frame(height: 0)
                 HomeTitle(text: "Chats")
                 ForEach(home.items) { item in
                     itemView(item, home: home)
@@ -440,6 +502,8 @@ struct ChatListView: View {
             .padding(.top, Self.listTopInset)
             .padding(.bottom, Self.listBottomMargin)
         }
+        .coordinateSpace(name: "roster")
+        .onPreferenceChange(RosterOffsetKey.self) { rosterScrolled(to: $0) }
         .refreshable { await session.refresh() }
         .accessibilityIdentifier("roster-list")
         .overlay { emptyState() }
@@ -561,7 +625,7 @@ struct ChatListView: View {
                     newBot: { Haptics.selection(); newBotIn = target }
                 )
                 if advancedMode {
-                    HomeGroupIconButton(symbol: "plus", label: Text("Add or remove bots in \(name)")) {
+                    HomeGroupIconButton(icon: .plus, label: Text("Add or remove bots in \(name)")) {
                         Haptics.selection()
                         addingBotsTo = target
                     }
@@ -569,7 +633,7 @@ struct ChatListView: View {
             }
         case .groups:
             HomeGroupHeader(title: String(localized: "Group chats"), folded: folded, toggle: toggle) {
-                HomeGroupIconButton(symbol: "plus", label: Text("New group")) {
+                HomeGroupIconButton(icon: .plus, label: Text("New group")) {
                     Haptics.selection()
                     showingNewGroup = true
                 }
@@ -611,7 +675,7 @@ struct ChatListView: View {
                 Button { openBot(bot) } label: {
                     BotTile(bot: bot, dot: dot).equatable()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SeiraPressStyle())
                 .accessibilityIdentifier("chat-row.\(bot.id)")
                 .contextMenu { botMenu(bot) }
             }
@@ -625,15 +689,15 @@ struct ChatListView: View {
 
     @ViewBuilder
     private func botMenu(_ bot: Bot) -> some View {
-        Button { openBot(bot) } label: { Label("Open chat", systemImage: "bubble.left") }
-        Button { show(HomeRoute.botProfile(bot.id)) } label: { Label("Profile", systemImage: "person") }
+        Button { openBot(bot) } label: { Label { Text("Open chat") } icon: { SeiraIcon.chat.menuImage() } }
+        Button { show(HomeRoute.botProfile(bot.id)) } label: { Label { Text("Profile") } icon: { SeiraIcon.user.menuImage() } }
         if !liveCall.machine.isActive, liveCall.machine.allowsStart(onThread: bot.threadId),
            session.state.liveCall?.isRunning != true {
-            Button { talkTo(bot) } label: { Label("Talk", systemImage: "waveform") }
+            Button { talkTo(bot) } label: { Label { Text("Talk") } icon: { SeiraIcon.phone.menuImage() } }
         }
-        Button { newThread(for: bot) } label: { Label("New thread", systemImage: "square.and.pencil") }
+        Button { newThread(for: bot) } label: { Label { Text("New thread") } icon: { SeiraIcon.compose.menuImage() } }
         Button { togglePin(bot) } label: {
-            Label(BotActionRules.isPinned(bot) ? "Unpin" : "Pin", systemImage: BotActionRules.isPinned(bot) ? "pin.slash" : "pin")
+            Label { Text(BotActionRules.isPinned(bot) ? "Unpin" : "Pin") } icon: { SeiraIcon.pin.menuImage() }
         }
         Button { changingLook = bot } label: { Label("Change look", systemImage: "face.smiling") }
     }
@@ -970,5 +1034,25 @@ enum RelativeStamp {
         if calendar.isDateInToday(date) { return "Today \(time)" }
         if calendar.isDateInYesterday(date) { return "Yesterday \(time)" }
         return "\(date.formatted(.dateTime.day().month(.abbreviated))) \(time)"
+    }
+}
+
+private struct RosterOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// Where the list was, kept outside SwiftUI state so a scroll redraws nothing until the bar should change.
+private final class RosterScrollTracker {
+    private var last: CGFloat = 0
+
+    /// true to fold the bar, false to open it, nil to leave it: down past 60 points folds, up or near the top opens.
+    func move(to offset: CGFloat) -> Bool? {
+        let delta = offset - last
+        guard abs(delta) >= 5 else { return nil }
+        last = offset
+        if delta < 0, offset < -60 { return true }
+        if delta > 4 || offset > -30 { return false }
+        return nil
     }
 }

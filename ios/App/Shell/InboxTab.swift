@@ -154,8 +154,7 @@ struct InboxTab: View {
                 }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
+            SeiraGlyph(icon: .right, size: 16, weight: 2.2)
                 .foregroundStyle(Color.seiraInk3)
         }
         .padding(.horizontal, 16)

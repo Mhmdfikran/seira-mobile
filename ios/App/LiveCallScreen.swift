@@ -201,6 +201,7 @@ private struct LiveCallRings: View {
                 .fill(Color.seiraRing1)
                 .padding(side * 0.2)
             LiveCallAvatar(botId: botId, name: name, size: side * 156 / 300, speaking: speaking)
+                .modifier(SeiraFloat())
         }
         .frame(width: side, height: side)
         .accessibilityHidden(true)
@@ -522,8 +523,7 @@ private struct LiveCallRoundButton: View {
         let glassy = !active && identifier != "live-call-screen-hangup"
         return VStack(spacing: 8) {
             Button(action: action) {
-                Image(systemName: symbol)
-                    .font(.system(size: 26, weight: .regular))
+                DesignSymbol(symbol: symbol, size: 28)
                     .foregroundStyle(ink)
                     .frame(width: 72, height: 72)
                     .background(glassy ? Color.clear : fill, in: Circle())

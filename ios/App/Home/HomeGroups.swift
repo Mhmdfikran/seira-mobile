@@ -41,11 +41,9 @@ struct HomeGroupHeader<Trailing: View>: View {
             Button(action: toggle) {
                 HStack(spacing: 6) {
                     titleText
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
+                    SeiraGlyph(icon: .downc, size: 15, weight: 2.4)
                         .foregroundStyle(Color.seiraInk3)
                         .rotationEffect(.degrees(folded ? -90 : 0))
-                        .frame(width: 14)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -88,14 +86,13 @@ struct HomeWaitingBadge: View {
 }
 
 struct HomeGroupIconButton: View {
-    let symbol: String
+    let icon: SeiraIcon
     let label: Text
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 17, weight: .medium))
+            SeiraGlyph(icon: icon, size: 21)
                 .foregroundStyle(Color.seiraInk3)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -147,8 +144,7 @@ struct BotTile: View, Equatable {
             SeiraAvatar(bot: bot, size: 70)
                 .overlay(alignment: .bottomTrailing) {
                     if bot.chiefOfStaff == true {
-                        Image(systemName: "crown.fill")
-                            .font(.system(size: 11, weight: .semibold))
+                        SeiraGlyph(icon: .crown, size: 14, weight: 2.2)
                             .foregroundStyle(Color.white)
                             .frame(width: 24, height: 24)
                             .background(Color.seiraCrown, in: Circle())
@@ -209,8 +205,7 @@ struct AdvancedBotRow: View, Equatable {
         let _ = busyFleetPass("homeRow")
         HStack(spacing: 0) {
             Button(action: toggle) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                SeiraGlyph(icon: .right, size: 14, weight: 2.2)
                     .foregroundStyle(Color.seiraInk3)
                     .rotationEffect(.degrees(expanded ? 90 : 0))
                     .frame(width: 34, height: max(44, rowHeight))
@@ -272,11 +267,10 @@ struct DepartmentMenuButton: View {
 
     var body: some View {
         Menu {
-            Button(action: addBots) { Label("Add bots", systemImage: "person.badge.plus") }
-            Button(action: newBot) { Label("New bot here", systemImage: "plus.circle") }
+            Button(action: addBots) { Label { Text("Add bots") } icon: { SeiraIcon.plus.menuImage() } }
+            Button(action: newBot) { Label { Text("New bot here") } icon: { SeiraIcon.user.menuImage() } }
         } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .medium))
+            SeiraGlyph(icon: .more, size: 21)
                 .foregroundStyle(Color.seiraInk3)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())

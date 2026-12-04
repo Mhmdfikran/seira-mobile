@@ -22,8 +22,9 @@ struct SettingsCard<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .seiraCard(radius: 22)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Color.seiraPanel, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.seiraLine, lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
 
@@ -155,8 +156,11 @@ struct SettingsBackButton: View {
             Image(systemName: "chevron.left")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Color.seiraInk)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
-        .buttonStyle(SeiraCircleButtonStyle(size: 44, fill: .seiraTint))
+        .buttonStyle(.plain)
+        .glassCapsule()
         .accessibilityLabel("Back")
     }
 }
@@ -196,4 +200,24 @@ extension View {
     func settingsListChrome() -> some View {
         modifier(SettingsListChrome())
     }
+}
+
+/// The frame of a pushed page: a round glass Back, the title in the middle, grouped rows on the app's own ground.
+struct SeiraPageChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(Color.seiraApp.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) { SettingsBackButton() }
+            }
+            .toolbarBackground(Color.seiraApp, for: .navigationBar)
+            .background(SwipeBackBridge())
+    }
+}
+
+extension View {
+    func seiraPageChrome() -> some View { modifier(SeiraPageChrome()) }
 }

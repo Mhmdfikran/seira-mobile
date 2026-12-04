@@ -46,6 +46,8 @@ struct HomeTopBar: View {
     let openWorkspaces: () -> Void
     let route: (HomeRoute) -> Void
     let new: (HomeNewAction) -> Void
+    /// On iPhone Duo the + and Settings move to the rail.
+    var showsActions = true
 
     private var live: Bool { session.status == .live }
 
@@ -58,7 +60,7 @@ struct HomeTopBar: View {
         HStack(spacing: 10) {
             computerMenu
             Spacer(minLength: 0)
-            actions
+            if showsActions { HomeActionsCapsule(vertical: false, route: route, new: new) }
         }
         .padding(.horizontal, HomeRowMetrics.side)
         .padding(.top, 4)
@@ -121,9 +123,18 @@ struct HomeTopBar: View {
         .accessibilityLabel(Text("Computer and workspace"))
         .accessibilityIdentifier("home-menu")
     }
+}
 
-    private var actions: some View {
-        HStack(spacing: 0) {
+/// The + menu and the Settings button on one glass capsule, across in the home bar or down in the Duo rail.
+struct HomeActionsCapsule: View {
+    @EnvironmentObject private var session: Session
+    let vertical: Bool
+    let route: (HomeRoute) -> Void
+    let new: (HomeNewAction) -> Void
+
+    var body: some View {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
             Menu {
                 Button { new(.chat) } label: { Label("New chat", systemImage: "square.and.pencil") }
                 Button { new(.bot) } label: { Label("New bot", systemImage: "person.badge.plus") }
@@ -134,28 +145,26 @@ struct HomeTopBar: View {
                     Button { new(.department) } label: { Label("New department", systemImage: "folder.badge.plus") }
                 }
             } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Color.seiraInk)
-                    .frame(width: 44, height: 40)
-                    .contentShape(Capsule())
+                glyph("plus")
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("New"))
             .accessibilityIdentifier("home-new-chat")
-            Button { route(.settings) } label: {
-                Image(systemName: "person")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Color.seiraInk)
-                    .frame(width: 44, height: 40)
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Settings"))
-            .accessibilityIdentifier("home-profile")
+            Button { route(.settings) } label: { glyph("person") }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Settings"))
+                .accessibilityIdentifier("home-profile")
         }
         .padding(3)
         .glassCapsule()
+    }
+
+    private func glyph(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(Color.seiraInk)
+            .frame(width: vertical ? 42 : 44, height: vertical ? 44 : 40)
+            .contentShape(Capsule())
     }
 }
 

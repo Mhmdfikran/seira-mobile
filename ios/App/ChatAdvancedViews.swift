@@ -9,11 +9,14 @@ enum CompactPhase: Equatable {
 struct ComposerToolChips: View {
     let tools: [ComposerTool]
     let contextPercent: Int?
+    /// The approval-mode chip, first in the row.
+    var leading: AnyView? = nil
     let onTool: (ComposerTool) -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                if let leading { leading }
                 ForEach(tools, id: \.self) { tool in
                     Button {
                         Haptics.selection()

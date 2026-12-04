@@ -1967,19 +1967,17 @@ struct ChatView: View {
                 current, advanced: advancedMode, learnAllowed: false,
                 goalRunning: GoalChip.text(messages) != nil, context: contextMeter
             )
-            if !showCommandHUD, !tools.isEmpty {
-                ComposerToolChips(tools: tools, contextPercent: contextMeter?.percent, onTool: useTool)
-            }
-
-            if !showCommandHUD, ModeChip.visible(current), let bot = currentBot {
-                HStack {
-                    ComposerModeChip(bot: bot, threadId: threadId)
-                    Spacer(minLength: 0)
+            // Basic shows quick replies; Advanced shows the approval mode and the tools in one row instead.
+            if advancedMode {
+                let modeChip: AnyView? = ModeChip.visible(current) ? currentBot.map {
+                    AnyView(ComposerModeChip(bot: $0, threadId: threadId))
+                } : nil
+                if !showCommandHUD, !tools.isEmpty || modeChip != nil {
+                    ComposerToolChips(tools: tools, contextPercent: contextMeter?.percent, leading: modeChip, onTool: useTool)
                 }
-                .padding(.horizontal, 4)
+            } else {
+                composerSuggestions(text, pendingApproval: snapshot.hasPendingApproval, lastTurnFailed: snapshot.lastTurnFailed)
             }
-
-            composerSuggestions(text, pendingApproval: snapshot.hasPendingApproval, lastTurnFailed: snapshot.lastTurnFailed)
 
             if !attachments.isEmpty {
                 attachmentStrip
@@ -2427,7 +2425,7 @@ struct MessageRow: View, Equatable {
     /// A digest chip's parts, and its sheet's presentation.
     @State private var digest: DigestSummary?
 
-    private static let reactionChoices = ["👍", "❤️", "😂", "🎉", "👀"]
+    private static let reactionChoices = ["👍", "❤️", "🎉", "😂", "👀"]
 
     /// Everything the row draws, its own state aside.
     static func == (lhs: Self, rhs: Self) -> Bool {

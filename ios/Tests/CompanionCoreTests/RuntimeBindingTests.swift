@@ -119,9 +119,10 @@ final class RuntimeBatchTests: XCTestCase {
         XCTAssertEqual(outcome, .finished(failures: 0))
         XCTAssertEqual(sent, 0)
     }
+}
 
-    // MARK: - An answer confirmed for one request on one runtime
-
+/// An answer confirmed for one request on one runtime goes out only while both are still live.
+final class ConfirmedAnswerTests: XCTestCase {
     private let shownOn = RuntimeBinding(generation: 4, connectionID: "air")
 
     private func confirmed() -> ConfirmedAnswer {

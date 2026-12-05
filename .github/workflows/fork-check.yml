@@ -17,7 +17,9 @@ jobs:
           sudo xcode-select -s "$newest"; xcodebuild -version
       - run: bash scripts/check-ios-view-shims.sh
       - name: Unit tests
-        run: cd ios && swift test --filter 'RuntimeBindingTests|ApprovalCardTests' 2>&1 | tail -40
+        run: |
+          set -o pipefail
+          cd ios && swift test -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=900 --filter 'RuntimeBindingTests|ApprovalCardTests' 2>&1 | grep -vE '^\s*[0-9]* \|' | tail -60
       - run: brew install xcodegen && cd ios && xcodegen generate
       - name: Build
         run: |

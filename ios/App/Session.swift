@@ -2253,6 +2253,46 @@ final class Session: ObservableObject {
         }
     }
 
+    /// The card the live state holds for one request in one thread, answered or not.
+    func waitingCard(threadId: String, requestId: String) -> OptionCard? {
+        state.messages[threadId]?.last(where: { $0.card?.requestId == requestId })?.card
+    }
+
+    /// An answer the person confirmed for one request on one runtime (the Inbox swipe). It goes out only while
+    /// that runtime is still the paired one and the same request still waits in the same thread, checked right
+    /// before the request leaves, on the client of that runtime. A confirmation that retired sends nothing and
+    /// returns false. It never remembers a grant.
+    @discardableResult
+    func answer(_ confirmed: ConfirmedAnswer, card: OptionCard, choice: String) async -> Bool {
+        let waiting = waitingCard(threadId: confirmed.threadId, requestId: confirmed.requestId)
+        guard confirmed.mayDispatch(current: bindRuntime(), waiting: waiting) else { return false }
+#if DEBUG
+        if answerListingDemo(threadId: confirmed.threadId, requestId: confirmed.requestId, choice: choice) { return true }
+#endif
+        // Read with no suspension since the check above, so this is the client of the confirmed runtime, and the
+        // request goes to that computer even if the app switches while it is on its way.
+        guard let client, client.connection.id == confirmed.runtime.connectionID else { return false }
+        do {
+            _ = try await client.answer(
+                option: choice,
+                isPermission: card.isPermission,
+                threadId: confirmed.threadId,
+                requestId: confirmed.requestId,
+                behavior: card.responseBehavior(for: choice),
+                reviewedSha256: card.skillRequest?.reviewedSha256
+            )
+            return isCurrent(confirmed.runtime)
+        } catch let error as APIError where error.isUnauthorized {
+            if isCurrent(confirmed.runtime) { status = .unauthorized }
+            return false
+        } catch {
+            guard !Task.isCancelled, isCurrent(confirmed.runtime) else { return false }
+            guard !(error is CancellationError), (error as? URLError)?.code != .cancelled else { return false }
+            actionError = error.localizedDescription
+            return false
+        }
+    }
+
     /// The same answer, from something that only has the ids — the Live
     /// Activity's buttons.
     func answer(

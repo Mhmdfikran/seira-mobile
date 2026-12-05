@@ -119,4 +119,59 @@ final class RuntimeBatchTests: XCTestCase {
         XCTAssertEqual(outcome, .finished(failures: 0))
         XCTAssertEqual(sent, 0)
     }
+
+    // MARK: - An answer confirmed for one request on one runtime
+
+    private let shownOn = RuntimeBinding(generation: 4, connectionID: "air")
+
+    private func confirmed() -> ConfirmedAnswer {
+        ConfirmedAnswer(runtime: shownOn, threadId: "t1", requestId: "r1")
+    }
+
+    private func waiting(_ requestId: String? = "r1") -> OptionCard {
+        var card = OptionCard(title: "Send the email?", subtitle: "To Dina", options: ["Allow", "Deny"])
+        card.requestId = requestId
+        return card
+    }
+
+    func testAConfirmedAnswerGoesOutWhileTheRuntimeAndTheRequestAreLive() {
+        XCTAssertTrue(confirmed().mayDispatch(current: shownOn, waiting: waiting()))
+    }
+
+    func testARetiredConfirmationSendsNothingAfterAComputerSwitch() {
+        let other = RuntimeBinding(generation: 4, connectionID: "pro")
+        XCTAssertFalse(confirmed().mayDispatch(current: other, waiting: waiting()))
+    }
+
+    func testARetiredConfirmationSendsNothingAfterANewRuntimeOnTheSameComputer() {
+        let next = RuntimeBinding(generation: 5, connectionID: "air")
+        XCTAssertFalse(confirmed().mayDispatch(current: next, waiting: waiting()))
+    }
+
+    func testARetiredConfirmationSendsNothingAfterTheUnpair() {
+        let none = RuntimeBinding(generation: 4, connectionID: nil)
+        XCTAssertFalse(confirmed().mayDispatch(current: none, waiting: waiting()))
+    }
+
+    func testNothingGoesOutWhenTheRequestIsNoLongerInTheThread() {
+        XCTAssertFalse(confirmed().mayDispatch(current: shownOn, waiting: nil))
+    }
+
+    func testNothingGoesOutForAnotherRequest() {
+        XCTAssertFalse(confirmed().mayDispatch(current: shownOn, waiting: waiting("r2")))
+    }
+
+    func testNothingGoesOutOnceTheRequestWasAnsweredDismissedOrExpired() {
+        var answered = waiting()
+        answered.answered = "Deny"
+        XCTAssertFalse(confirmed().mayDispatch(current: shownOn, waiting: answered))
+
+        var dismissed = waiting()
+        dismissed.dismissed = true
+        XCTAssertFalse(confirmed().mayDispatch(current: shownOn, waiting: dismissed))
+
+        var expired = waiting()
+        expired.expired = true
+        XCTAssertFalse(confirmed().mayDispatch(current: shownOn, waiting: expired))
+    }
 }

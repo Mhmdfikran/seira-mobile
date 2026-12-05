@@ -238,12 +238,16 @@ private struct DecisionCard: View {
         .disabled(answering)
     }
 
+    /// A tap answers the request on the card, bound to the runtime it was tapped on, as the swipe's confirmation is.
     private func answer(_ choice: String) {
-        guard let card = update.card, !answering else { return }
+        guard let card = update.card, let requestId = card.requestId, !answering else { return }
+        let confirmed = ConfirmedAnswer(
+            runtime: session.currentRuntimeBinding(), threadId: update.chat.threadId, requestId: requestId
+        )
         Haptics.selection()
         answering = true
         Task {
-            await session.answer(chat: update.chat, card: card, choice: choice, rememberingPermission: false)
+            if await !session.answer(confirmed, card: card, choice: choice) { Haptics.notification(.error) }
             answering = false
         }
     }
@@ -261,7 +265,8 @@ private struct DecisionDeck: View {
     @State private var later: [String] = []
     @State private var dragX: CGFloat = 0
     @State private var confirming: ChatUpdate?
-    @State private var confirmingRuntime: RuntimeBinding?
+    /// The runtime and request the open confirmation was shown for; the answer carries it to dispatch.
+    @State private var confirmingFor: ConfirmedAnswer?
 
     private static let threshold: CGFloat = 110
 
@@ -316,26 +321,32 @@ private struct DecisionDeck: View {
     }
 
     private func beginConfirming(_ update: ChatUpdate) {
-        confirmingRuntime = session.currentRuntimeBinding()
+        guard let requestId = update.card?.requestId else { return }
+        confirmingFor = ConfirmedAnswer(
+            runtime: session.currentRuntimeBinding(), threadId: update.chat.threadId, requestId: requestId
+        )
         confirming = update
     }
 
     private func endConfirming() {
         confirming = nil
-        confirmingRuntime = nil
+        confirmingFor = nil
     }
 
-    /// Sends the answer only if the same request still waits, on the runtime the confirmation was shown for.
+    /// Hands the answer to the session with the runtime and request the confirmation was shown for. The session
+    /// checks both again right before the request leaves and sends nothing if either has gone.
     private func confirm(_ update: ChatUpdate, _ choice: String) {
-        let runtime = confirmingRuntime
+        let confirmed = confirmingFor
         endConfirming()
-        guard let runtime, session.isCurrent(runtime),
-              let requestId = update.card?.requestId,
-              let current = decisions.first(where: { $0.card?.requestId == requestId }) else {
+        guard let confirmed, let card = update.card, card.requestId == confirmed.requestId,
+              update.chat.threadId == confirmed.threadId else {
             Haptics.notification(.error)
             return
         }
-        answer(current, choice)
+        Haptics.selection()
+        Task {
+            if await !session.answer(confirmed, card: card, choice: choice) { Haptics.notification(.error) }
+        }
     }
 
     private var confirmTitle: String {
@@ -402,12 +413,6 @@ private struct DecisionDeck: View {
         .foregroundStyle(Color.seiraInk3)
         .padding(.horizontal, 6)
         .accessibilityHidden(true)
-    }
-
-    private func answer(_ update: ChatUpdate, _ choice: String) {
-        guard let card = update.card else { return }
-        Haptics.selection()
-        Task { await session.answer(chat: update.chat, card: card, choice: choice, rememberingPermission: false) }
     }
 }
 

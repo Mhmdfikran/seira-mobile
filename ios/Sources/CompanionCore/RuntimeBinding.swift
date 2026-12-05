@@ -60,3 +60,28 @@ public enum RuntimeBatch {
         return isCurrent() ? .finished(failures: failures) : .retired
     }
 }
+
+/// An answer the person confirmed for one request on one runtime.
+///
+/// The confirmation names the runtime and the request it was shown for. The answer may go out only while both are
+/// still live: the same runtime is paired, and the same request still waits in the same thread. The check runs
+/// again right before the request leaves, so a confirmation that retired while the answer was on its way sends
+/// nothing.
+public struct ConfirmedAnswer: Equatable, Sendable {
+    public let runtime: RuntimeBinding
+    public let threadId: String
+    public let requestId: String
+
+    public init(runtime: RuntimeBinding, threadId: String, requestId: String) {
+        self.runtime = runtime
+        self.threadId = threadId
+        self.requestId = requestId
+    }
+
+    /// True when the answer may be sent now. `current` is the runtime the app serves at this moment;
+    /// `waiting` is the card that the live state holds for `requestId` in `threadId`, if any.
+    public func mayDispatch(current: RuntimeBinding, waiting: OptionCard?) -> Bool {
+        guard runtime.isCurrent(against: current), let waiting else { return false }
+        return waiting.requestId == requestId && waiting.isPending
+    }
+}

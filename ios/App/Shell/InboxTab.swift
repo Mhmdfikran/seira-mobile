@@ -250,7 +250,8 @@ private struct DecisionCard: View {
 }
 
 /// The decisions as a stack of cards, one in front. A swipe never answers: right asks to confirm the
-/// main answer (seira-bot/seira#602), left only moves the card to the back of the stack.
+/// main answer (seira-bot/seira#602), left only moves the card to the back of the stack. The confirmation
+/// shows the request itself and holds only for that request on the runtime it was shown for.
 private struct DecisionDeck: View {
     let decisions: [ChatUpdate]
     let open: (Chat) -> Void
@@ -260,6 +261,7 @@ private struct DecisionDeck: View {
     @State private var later: [String] = []
     @State private var dragX: CGFloat = 0
     @State private var confirming: ChatUpdate?
+    @State private var confirmingRuntime: RuntimeBinding?
 
     private static let threshold: CGFloat = 110
 
@@ -282,16 +284,58 @@ private struct DecisionDeck: View {
         .padding(.horizontal, HomeRowMetrics.side)
         .confirmationDialog(
             Text(confirmTitle),
-            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { endConfirming() } }),
             titleVisibility: .visible,
             presenting: confirming
         ) { update in
             if case let .options(_, primary?) = InboxLogic.action(for: update.card) {
-                Button { answer(update, primary) } label: { Text(verbatim: primary) }
+                Button { confirm(update, primary) } label: { Text(verbatim: primary) }
             }
             Button("Open in chat") { open(update.chat) }
             Button("Cancel", role: .cancel) {}
+        } message: { update in
+            Text(verbatim: Self.request(update))
         }
+        // The confirmation belongs to one request on one runtime: it closes when either goes away.
+        .onValueChange(of: session.runtimeGeneration) { _ in endConfirming() }
+        .onValueChange(of: decisions.compactMap { $0.card?.requestId }) { pending in
+            guard let id = confirming?.card?.requestId, !pending.contains(id) else { return }
+            endConfirming()
+        }
+    }
+
+    /// What the person is asked to approve, as the card says it: its title, what it does, the card's line and the tool.
+    static func request(_ update: ChatUpdate) -> String {
+        let card = update.card
+        var shown: [String] = []
+        for part in [card?.title, card?.subtitle, update.line, card?.tool] {
+            let text = part?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !text.isEmpty, !shown.contains(text) { shown.append(text) }
+        }
+        return shown.joined(separator: "\n")
+    }
+
+    private func beginConfirming(_ update: ChatUpdate) {
+        confirmingRuntime = session.currentRuntimeBinding()
+        confirming = update
+    }
+
+    private func endConfirming() {
+        confirming = nil
+        confirmingRuntime = nil
+    }
+
+    /// Sends the answer only if the same request still waits, on the runtime the confirmation was shown for.
+    private func confirm(_ update: ChatUpdate, _ choice: String) {
+        let runtime = confirmingRuntime
+        endConfirming()
+        guard let runtime, session.isCurrent(runtime),
+              let requestId = update.card?.requestId,
+              let current = decisions.first(where: { $0.card?.requestId == requestId }) else {
+            Haptics.notification(.error)
+            return
+        }
+        answer(current, choice)
     }
 
     private var confirmTitle: String {
@@ -302,6 +346,8 @@ private struct DecisionDeck: View {
     private func card(_ update: ChatUpdate, index: Int) -> some View {
         let front = index == 0
         return DecisionCard(update: update, open: open)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(front ? "decision-card" : "decision-card-behind")
             .allowsHitTesting(front)
             .accessibilityHidden(!front)
             .scaleEffect(1 - CGFloat(index) * 0.05, anchor: .top)
@@ -324,7 +370,7 @@ private struct DecisionDeck: View {
                 if x > Self.threshold {
                     Haptics.selection()
                     if case .options(_, _?) = InboxLogic.action(for: update.card) {
-                        confirming = update
+                        beginConfirming(update)
                     } else {
                         open(update.chat)
                     }

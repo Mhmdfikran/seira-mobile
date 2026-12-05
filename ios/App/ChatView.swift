@@ -1968,7 +1968,8 @@ struct ChatView: View {
                 current, advanced: advancedMode, learnAllowed: false,
                 goalRunning: GoalChip.text(messages) != nil, context: contextMeter
             )
-            // Basic shows quick replies; Advanced shows the approval mode and the tools in one row instead.
+            // The approval mode stays in view in both modes: it says how freely the bot acts, and it is where
+            // the person lowers that before sending. Advanced puts the tools after it; Basic, the quick replies.
             if advancedMode {
                 let modeChip: AnyView? = ModeChip.visible(current) ? currentBot.map {
                     AnyView(ComposerModeChip(bot: $0, threadId: threadId))
@@ -1977,6 +1978,13 @@ struct ChatView: View {
                     ComposerToolChips(tools: tools, contextPercent: contextMeter?.percent, leading: modeChip, onTool: useTool)
                 }
             } else {
+                if !showCommandHUD, ModeChip.visible(current), let bot = currentBot {
+                    HStack {
+                        ComposerModeChip(bot: bot, threadId: threadId)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 4)
+                }
                 composerSuggestions(text, pendingApproval: snapshot.hasPendingApproval, lastTurnFailed: snapshot.lastTurnFailed)
             }
 

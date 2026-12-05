@@ -335,7 +335,7 @@ private struct DecisionDeck: View {
             Haptics.notification(.error)
             return
         }
-        answer(current, choice)
+        answer(current, choice, confirmedFor: runtime)
     }
 
     private var confirmTitle: String {
@@ -404,10 +404,16 @@ private struct DecisionDeck: View {
         .accessibilityHidden(true)
     }
 
-    private func answer(_ update: ChatUpdate, _ choice: String) {
+    /// The task carries the runtime the person confirmed. The session checks it again when the request goes out,
+    /// against the live pending state of this thread and request, and sends nothing if either has changed since.
+    private func answer(_ update: ChatUpdate, _ choice: String, confirmedFor runtime: RuntimeBinding) {
         guard let card = update.card else { return }
         Haptics.selection()
-        Task { await session.answer(chat: update.chat, card: card, choice: choice, rememberingPermission: false) }
+        Task {
+            await session.answer(
+                chat: update.chat, card: card, choice: choice, rememberingPermission: false, confirmedFor: runtime
+            )
+        }
     }
 }
 

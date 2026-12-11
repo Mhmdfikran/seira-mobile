@@ -633,6 +633,22 @@ class CompanionClient(
     suspend fun systemPrompt(botId: String): SystemPromptPreview =
         send(makeRequest("GET", "/api/bots/${segment(botId)}/system-prompt"))
 
+    suspend fun history(botId: String, limit: Int = 100): BotHistory =
+        send(makeRequest("GET", "/api/bots/${segment(botId)}/history", query = listOf("limit" to limit.toString())))
+
+    /** Puts back the instructions from before history row [rowId]. A changed profile answers 409: reload first. */
+    suspend fun rollbackHistory(botId: String, rowId: String, expectedRevision: String): Bot =
+        send<BotResponse>(
+            makeRequest(
+                "POST",
+                "/api/bots/${segment(botId)}/history/rollback",
+                body = buildJsonObject {
+                    put("id", rowId)
+                    put("expectedRevision", expectedRevision)
+                },
+            ),
+        ).bot
+
     suspend fun createBot(): Bot = createBot(NewBot())
 
     /** Say who a new bot is and how it looks. Anything left null is the computer's to choose. */

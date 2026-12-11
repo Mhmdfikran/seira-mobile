@@ -53,6 +53,9 @@ sealed interface Destination {
     /** The morning deck of decisions. */
     data object Briefing : Destination
 
+    /** The community templates, for adding a whole team. */
+    data object Templates : Destination
+
     /** The team map: who works with whom. */
     data object TeamMap : Destination
 
@@ -217,6 +220,7 @@ class CompanionNavigator(
         private const val SEARCH = "search"
         private const val COMPUTERS = "computers"
         private const val BRIEFING = "briefing"
+        private const val TEMPLATES = "templates"
         private const val TEAM_MAP = "team-map"
         private const val TEAM_MEMORY = "team-memory"
         private const val BOT_PROFILE = "botprofile:"
@@ -240,6 +244,7 @@ class CompanionNavigator(
                 Destination.Search -> SEARCH
                 Destination.Computers -> COMPUTERS
                 Destination.Briefing -> BRIEFING
+                Destination.Templates -> TEMPLATES
                 Destination.TeamMap -> TEAM_MAP
                 Destination.TeamMemory -> TEAM_MEMORY
                 is Destination.BotProfile -> BOT_PROFILE + join(it.botId, it.tab)
@@ -265,6 +270,7 @@ class CompanionNavigator(
                 it == SEARCH -> Destination.Search
                 it == COMPUTERS -> Destination.Computers
                 it == BRIEFING -> Destination.Briefing
+                it == TEMPLATES -> Destination.Templates
                 it == TEAM_MAP -> Destination.TeamMap
                 it == TEAM_MEMORY -> Destination.TeamMemory
                 it.startsWith(BOT_PROFILE) -> split(it.removePrefix(BOT_PROFILE))

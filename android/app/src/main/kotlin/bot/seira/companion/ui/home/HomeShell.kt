@@ -48,6 +48,8 @@ import bot.seira.companion.ui.theme.SeiraMotion
 import bot.seira.companion.ui.theme.rememberReducedMotion
 import bot.seira.companion.ui.theme.seiraTween
 import bot.seira.companion.ui.updates
+import bot.seira.companion.ui.usage.PlanUsageRules
+import bot.seira.companion.ui.usage.PlanUsageSheet
 
 @Composable
 internal fun HomeShell(navigator: CompanionNavigator, callsEnabled: Boolean = BuildConfig.LIVE_CALLS) {
@@ -66,6 +68,18 @@ internal fun HomeShell(navigator: CompanionNavigator, callsEnabled: Boolean = Bu
     var showUpdates by remember { mutableStateOf(false) }
     var showNewChat by remember { mutableStateOf(false) }
     var showNewDepartment by remember { mutableStateOf(false) }
+    var showPlanUsage by remember { mutableStateOf(false) }
+    val planSnapshot by environment.planUsage.snapshot.collectAsState()
+    val canAdminister = connection?.canAdminister == true
+    val planEngines = planSnapshot?.takeIf { it.connectionId == connection?.id }?.report?.engines.orEmpty()
+    val planRings = remember(planEngines, canAdminister) {
+        if (canAdminister) PlanUsageRules.rings(planEngines) else emptyList()
+    }
+    LaunchedEffect(drawerOpen, connection?.id, status, canAdminister) {
+        if (canAdminister && status == Session.Status.Live && !session.aiUsageHidden) {
+            environment.planUsage.refresh(connection?.id) { session.aiUsage() }
+        }
+    }
 
     val progress by animateFloatAsState(
         targetValue = if (drawerOpen) 1f else 0f,
@@ -114,6 +128,7 @@ internal fun HomeShell(navigator: CompanionNavigator, callsEnabled: Boolean = Bu
         onCalendar = { go(Destination.Calendar) },
         onConnectedApps = { go(Destination.ConnectedApps) },
         onAiUsage = { go(Destination.AiUsage) },
+        onPlanUsage = { showPlanUsage = true },
         onSettings = { go(Destination.Settings) },
         onNew = {
             drawerOpen = false
@@ -129,7 +144,8 @@ internal fun HomeShell(navigator: CompanionNavigator, callsEnabled: Boolean = Bu
         allChatsSelected = navigator.homeTab == HomeTab.Chats && sectionFilter == null,
         inboxSelected = navigator.homeTab == HomeTab.Inbox,
         inboxCount = waiting,
-        canAdminister = connection?.canAdminister == true,
+        canAdminister = canAdminister,
+        planRings = planRings,
     )
 
     BackHandler(enabled = drawerOpen) { drawerOpen = false }
@@ -232,6 +248,17 @@ internal fun HomeShell(navigator: CompanionNavigator, callsEnabled: Boolean = Bu
 
     if (showNewDepartment) {
         NewSectionSheet(onDismiss = { showNewDepartment = false })
+    }
+
+    if (showPlanUsage) {
+        PlanUsageSheet(
+            engines = planEngines,
+            onDetails = {
+                showPlanUsage = false
+                go(Destination.AiUsage)
+            },
+            onDismiss = { showPlanUsage = false },
+        )
     }
 }
 

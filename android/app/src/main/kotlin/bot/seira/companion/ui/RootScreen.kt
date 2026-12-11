@@ -510,6 +510,7 @@ internal fun PairedScreen(
                     retainsDraft = navigator::retainsChatDraft,
                     onOpenChat = navigator::open,
                     onOpenBrowser = { navigator.push(Destination.Browser(it)) },
+                    onOpenAiUsage = { navigator.push(Destination.AiUsage) },
                 )
                 is Destination.Computer -> ComputerScreen(
                     botId = destination.botId,

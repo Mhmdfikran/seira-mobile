@@ -71,6 +71,7 @@ internal class DrawerActions(
     val onAiUsage: () -> Unit,
     val onRequestFeature: () -> Unit,
     val onPlanUsage: () -> Unit,
+    val onArchivedBots: () -> Unit = {},
     val onSettings: () -> Unit,
     val onNew: () -> Unit,
 )
@@ -89,6 +90,8 @@ internal data class DrawerState(
     val canAdminister: Boolean,
     /** The plans that report usage. Empty hides the usage card. */
     val planRings: List<PlanRing> = emptyList(),
+    /** Archived bots, counted only when the drawer offers them: Advanced mode, admin pairing. */
+    val archivedBots: Int = 0,
 )
 
 /** The left drawer: computer, search, departments and the workspace pages. */
@@ -204,6 +207,17 @@ internal fun HomeDrawer(state: DrawerState, actions: DrawerActions, modifier: Mo
                 description = stringResource(R.string.shell_drawer_request_feature_a11y),
                 modifier = Modifier.testTag("home-drawer-request-feature"),
             )
+            if (state.archivedBots > 0) {
+                DrawerRow(
+                    icon = SeiraIcons.Inbox,
+                    label = stringResource(R.string.archived_title),
+                    selected = false,
+                    onClick = actions.onArchivedBots,
+                    trailing = state.archivedBots.toString(),
+                    description = stringResource(R.string.archived_count, state.archivedBots),
+                    modifier = Modifier.testTag("drawer-archived-bots"),
+                )
+            }
             Spacer(Modifier.size(8.dp))
         }
         if (state.canAdminister && state.planRings.isNotEmpty()) {

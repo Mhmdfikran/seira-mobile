@@ -800,9 +800,6 @@ public struct BotOverviewGrant: Codable, Hashable, Sendable {
     }
 }
 
-/// A read-only summary of one bot: who it is, what it does, what it can
-/// reach, what it won't do, and its recent activity. No settings and no
-/// transcript — this is the shape a phone is allowed to poll for.
 /// One thing a bot put online (`GET /api/published-apps`).
 public struct PublishedApp: Codable, Hashable, Sendable, Identifiable {
     public struct Owner: Codable, Hashable, Sendable {
@@ -882,6 +879,9 @@ public enum PublishedAppDeleteResult: Equatable, Sendable {
     case refused(reason: String, manageUrl: String?)
 }
 
+/// A read-only summary of one bot: who it is, what it does, what it can
+/// reach, what it won't do, and its recent activity. No settings and no
+/// transcript — this is the shape a phone is allowed to poll for.
 public struct BotOverview: Codable, Hashable, Sendable {
     public var who: BotOverviewWho
     public var does: [String]

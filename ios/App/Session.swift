@@ -3300,6 +3300,35 @@ final class Session: ObservableObject {
         }
     }
 
+    // MARK: - Published apps
+
+    /// What the viewer's bots put online; nil when the read fails, with no action error.
+    func loadPublishedApps() async -> PublishedAppsList? {
+        guard let client else { return nil }
+        let binding = bindRuntime()
+        do {
+            let list = try await withClient(client, call: { try await $0.publishedApps() })
+            guard !Task.isCancelled, isCurrent(binding) else { return nil }
+            return list
+        } catch {
+            return nil
+        }
+    }
+
+    /// A failed request reads as a refusal with no reason, so the page says it couldn't delete.
+    func deletePublishedApp(id: String) async -> PublishedAppDeleteResult {
+        let failed = PublishedAppDeleteResult.refused(reason: "failed", manageUrl: nil)
+        guard let client else { return failed }
+        let binding = bindRuntime()
+        do {
+            let result = try await withClient(client, call: { try await $0.deletePublishedApp(id: id) })
+            guard isCurrent(binding) else { return failed }
+            return result
+        } catch {
+            return failed
+        }
+    }
+
     // MARK: - Team memory
 
     /// The section's shared people, places, decisions and terms.

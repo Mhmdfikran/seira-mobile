@@ -33,6 +33,7 @@ enum HomeRoute: Hashable {
     case search
     case settings
     case teamMap
+    case publishedApps
     case departmentMemory
     case computers
     case botProfiles
@@ -56,6 +57,7 @@ struct HomeTopBar: View {
     let new: (HomeNewAction) -> Void
     /// On iPhone Duo the + and Settings move to the rail.
     var showsActions = true
+    @AppStorage(PrefKey.advancedMode) private var advancedMode = false
 
     private var live: Bool { session.status == .live }
 
@@ -98,6 +100,9 @@ struct HomeTopBar: View {
                     }
                 }
                 Button { route(.teamMap) } label: { Label { Text("Team map") } icon: { SeiraIcon.map.menuImage() } }
+                if advancedMode {
+                    Button { route(.publishedApps) } label: { Label { Text("Published apps") } icon: { SeiraIcon.globe.menuImage() } }
+                }
                 if session.canAdminister {
                     Button { route(.departmentMemory) } label: { Label { Text("Department memory") } icon: { SeiraIcon.book.menuImage() } }
                 }

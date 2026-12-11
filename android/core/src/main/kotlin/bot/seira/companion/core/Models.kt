@@ -23,11 +23,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 
 /** The one JSON configuration used for every sidecar payload. */
@@ -1692,6 +1694,65 @@ object BotOverviewGrantLevelSerializer : KSerializer<BotOverviewGrantLevel> {
     }
 }
 
+/**
+ * One step of the overview's "Setup ideas". [id] is identity, soul, folder,
+ * apps or schedule; [section] names the settings page that does the step
+ * (identity, soul, access, routines), null when no page does.
+ */
+@Serializable
+data class BotSetupStep(val id: String, val label: String, val done: Boolean, val section: String? = null)
+
+/**
+ * What the computer sends the model for one bot, part by part (`GET /api/bots/:id/system-prompt`).
+ * A section this build cannot read is dropped, not the whole preview.
+ */
+@Serializable(with = SystemPromptPreviewSerializer::class)
+data class SystemPromptPreview(
+    val sections: List<Section> = emptyList(),
+    val totalBytes: Long = 0,
+    val approxTokens: Long = 0,
+    val note: String = "",
+) {
+    @Serializable
+    data class Section(val id: String, val label: String, val text: String, val bytes: Long = 0)
+}
+
+object SystemPromptPreviewSerializer : KSerializer<SystemPromptPreview> {
+    override val descriptor: SerialDescriptor = JsonObject.serializer().descriptor
+
+    override fun deserialize(decoder: Decoder): SystemPromptPreview {
+        val input = decoder as? JsonDecoder
+            ?: throw SerializationException("SystemPromptPreview can only be decoded from JSON")
+        val value = input.decodeJsonElement() as? JsonObject
+            ?: throw SerializationException("SystemPromptPreview must be a JSON object")
+        fun long(name: String): Long = runCatching { value[name]?.jsonPrimitive?.long }.getOrNull() ?: 0
+        return SystemPromptPreview(
+            sections = runCatching {
+                value["sections"]?.jsonArray?.mapNotNull { entry ->
+                    runCatching { input.json.decodeFromJsonElement<SystemPromptPreview.Section>(entry) }.getOrNull()
+                } ?: emptyList()
+            }.getOrDefault(emptyList()),
+            totalBytes = long("totalBytes"),
+            approxTokens = long("approxTokens"),
+            note = runCatching { value["note"]?.jsonPrimitive?.contentOrNull }.getOrNull().orEmpty(),
+        )
+    }
+
+    override fun serialize(encoder: Encoder, value: SystemPromptPreview) {
+        val output = encoder as? JsonEncoder
+            ?: throw SerializationException("SystemPromptPreview can only be encoded as JSON")
+        output.encodeJsonElement(buildJsonObject {
+            put(
+                "sections",
+                JsonArray(value.sections.map { output.json.encodeToJsonElement(SystemPromptPreview.Section.serializer(), it) }),
+            )
+            put("totalBytes", JsonPrimitive(value.totalBytes))
+            put("approxTokens", JsonPrimitive(value.approxTokens))
+            put("note", JsonPrimitive(value.note))
+        })
+    }
+}
+
 /** One connected-app service's tool grants, as the overview summarizes them. */
 @Serializable
 data class BotOverviewGrant(
@@ -1720,6 +1781,8 @@ data class BotOverview(
      * is an explicit no-tools record and does draw.
      */
     val grants: List<BotOverviewGrant>? = null,
+    /** Setup ideas, done or not. Older computers send none. */
+    val setup: List<BotSetupStep> = emptyList(),
 )
 
 object BotOverviewSerializer : KSerializer<BotOverview> {
@@ -1757,6 +1820,11 @@ object BotOverviewSerializer : KSerializer<BotOverview> {
                 // no-tools record is an empty array, never this.
                 else -> null
             },
+            setup = runCatching {
+                value["setup"]?.jsonArray?.mapNotNull { entry ->
+                    runCatching { json.decodeFromJsonElement<BotSetupStep>(entry) }.getOrNull()
+                } ?: emptyList()
+            }.getOrDefault(emptyList()),
         )
     }
 
@@ -1777,6 +1845,9 @@ object BotOverviewSerializer : KSerializer<BotOverview> {
                     "grants",
                     JsonArray(grants.map { output.json.encodeToJsonElement(BotOverviewGrant.serializer(), it) }),
                 )
+            }
+            if (value.setup.isNotEmpty()) {
+                put("setup", JsonArray(value.setup.map { output.json.encodeToJsonElement(BotSetupStep.serializer(), it) }))
             }
         })
     }

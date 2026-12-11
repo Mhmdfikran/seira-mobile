@@ -3465,6 +3465,19 @@ class Session(
         }
     }
 
+    /** The prompt preview. A failed read returns null and raises no action error: the preview says so itself. */
+    suspend fun loadSystemPrompt(botId: String): SystemPromptPreview? {
+        val (activeClient, binding) = bound() ?: return null
+        return try {
+            val preview = activeClient.systemPrompt(botId)
+            currentCoroutineContext().ensureActive()
+            preview.takeIf { binding.stillCurrent() }
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
+            null
+        }
+    }
+
     suspend fun loadRoutineRunAvailability(): RoutineRunAvailability? {
         val (activeClient, binding) = bound() ?: return null
         return try {

@@ -1397,6 +1397,11 @@ public struct CompanionClient: Sendable {
         return try await send(try makeRequest("GET", "/api/bots/\(botId)/overview"), as: BotOverview.self)
     }
 
+    public func systemPrompt(botId: String) async throws -> SystemPromptPreview {
+        guard Self.validRouteID(botId) else { throw APIError.badURL }
+        return try await send(try makeRequest("GET", "/api/bots/\(botId)/system-prompt"), as: SystemPromptPreview.self)
+    }
+
     /// What the bot did, newest first: every tool it used and every approval
     /// it asked for, with the outcome. Read-only, like the overview.
     public func activity(botId: String, limit: Int = 200) async throws -> [ActivityRow] {

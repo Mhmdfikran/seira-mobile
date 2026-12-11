@@ -51,6 +51,8 @@ object SeiraIcons {
     val ChevronLeft = strokeIcon("ChevronLeft", "M15 5l-7 7 7 7")
     val ChevronRight = strokeIcon("ChevronRight", "M9 5l7 7-7 7")
     val ChevronDown = strokeIcon("ChevronDown", "M5 9l7 7 7-7")
+    val ChevronUp = strokeIcon("ChevronUp", "M5 15l7-7 7 7")
+    val Circle = strokeIcon("Circle", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18")
     val Phone = strokeIcon("Phone", PHONE)
     val PhoneOff = strokeIcon("PhoneOff", PHONE, SLASH)
     val Mic = strokeIcon("Mic", MIC)

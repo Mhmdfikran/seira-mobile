@@ -630,6 +630,9 @@ class CompanionClient(
     suspend fun overview(botId: String): BotOverview =
         send(makeRequest("GET", "/api/bots/${segment(botId)}/overview"))
 
+    suspend fun systemPrompt(botId: String): SystemPromptPreview =
+        send(makeRequest("GET", "/api/bots/${segment(botId)}/system-prompt"))
+
     suspend fun createBot(): Bot = createBot(NewBot())
 
     /** Say who a new bot is and how it looks. Anything left null is the computer's to choose. */

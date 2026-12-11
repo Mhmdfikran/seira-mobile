@@ -39,6 +39,7 @@ enum HomeRoute: Hashable {
     case briefing
     case connectedApps
     case usage
+    case archivedBots
     case botProfile(String)
 }
 
@@ -57,7 +58,14 @@ struct HomeTopBar: View {
     /// On iPhone Duo the + and Settings move to the rail.
     var showsActions = true
 
+    @AppStorage(PrefKey.advancedMode) private var advancedMode = false
+
     private var live: Bool { session.status == .live }
+
+    /// Archived bots, counted only when the menu offers them: Advanced mode, admin pairing.
+    private var archivedCount: Int {
+        advancedMode && session.canAdminister ? ArchivedBots.of(session.state.bots).count : 0
+    }
 
     private var workspaceName: String? {
         guard workspaces.state.visible, let current = workspaces.state.current else { return nil }
@@ -106,6 +114,12 @@ struct HomeTopBar: View {
                 if session.canAdminister {
                     Button { route(.connectedApps) } label: { Label { Text("Connected apps") } icon: { SeiraIcon.plug.menuImage() } }
                     Button { route(.usage) } label: { Label { Text("AI usage") } icon: { SeiraIcon.gauge.menuImage() } }
+                }
+                if archivedCount > 0 {
+                    Button { route(.archivedBots) } label: {
+                        Label { Text("Archived bots") + Text(verbatim: " · \(archivedCount)") } icon: { SeiraIcon.inbox.menuImage() }
+                    }
+                    .accessibilityIdentifier("menu-archived-bots")
                 }
             }
         } label: {

@@ -1389,6 +1389,7 @@ private fun CardContent(
     var armed by armedState
     // The full request behind a short card, collapsed until asked for.
     var showingDetails by remember(message.id) { mutableStateOf(false) }
+    var showingSkillReview by remember(message.id, card.isPending) { mutableStateOf(card.isPending) }
     // A question's answer in the person's own words.
     var typedAnswer by remember(message.id) { mutableStateOf("") }
     val skillRequest = card.skillRequest
@@ -1481,7 +1482,21 @@ private fun CardContent(
             val reviewed = skill.reviewedSha256
             if (reviewed != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) { showingSkillReview = !showingSkillReview }
+                            .localizedSemantics(
+                                stateDescription = {
+                                    stringResource(
+                                        if (showingSkillReview) R.string.mobile_a11y_expanded
+                                        else R.string.mobile_a11y_collapsed,
+                                    )
+                                },
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
                             stringResource(R.string.mobile_review_the_complete_skill_md_61fb9a9a),
                             fontSize = 12.sp,
@@ -1494,32 +1509,42 @@ private fun CardContent(
                             fontFamily = FontFamily.Monospace,
                             color = secondaryTint,
                         )
-                    }
-                    SelectionContainer {
-                        Text(
-                            stringResource(
-                                R.string.mobile_source_skill_source_unknown_6370895d,
-                                skill.source ?: stringResource(R.string.mobile_unknown_bc7819b3),
-                            ),
-                            fontSize = 11.sp,
-                            color = secondaryTint,
-                        )
-                    }
-                    SelectionContainer {
-                        Text(
-                            skill.preview.orEmpty(),
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = secondaryTint,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 220.dp)
-                                .verticalScroll(rememberScrollState())
-                                .background(
-                                    secondaryTint.copy(alpha = 0.08f),
-                                    RoundedCornerShape(10.dp),
-                                )
-                                .padding(10.dp),
+                                .size(16.dp)
+                                .rotate(if (showingSkillReview) 90f else 0f),
                         )
+                    }
+                    if (showingSkillReview) {
+                        SelectionContainer {
+                            Text(
+                                stringResource(
+                                    R.string.mobile_source_skill_source_unknown_6370895d,
+                                    skill.source ?: stringResource(R.string.mobile_unknown_bc7819b3),
+                                ),
+                                fontSize = 11.sp,
+                                color = secondaryTint,
+                            )
+                        }
+                        SelectionContainer {
+                            Text(
+                                skill.preview.orEmpty(),
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 220.dp)
+                                    .verticalScroll(rememberScrollState())
+                                    .background(
+                                        secondaryTint.copy(alpha = 0.08f),
+                                        RoundedCornerShape(10.dp),
+                                    )
+                                    .padding(10.dp),
+                            )
+                        }
                     }
                 }
             } else {

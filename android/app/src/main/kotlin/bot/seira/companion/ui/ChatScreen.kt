@@ -103,7 +103,6 @@ import bot.seira.companion.core.ThreadRef
 import bot.seira.companion.core.TranscriptRow
 import bot.seira.companion.core.liveNarration
 import bot.seira.companion.core.showsTyping
-import bot.seira.companion.core.takeLastCharacters
 import bot.seira.companion.core.target
 import bot.seira.companion.core.ModelSelection
 import bot.seira.companion.core.transcriptRows
@@ -604,10 +603,8 @@ private fun LoadedChat(
         streaming = streaming, reasoning = reasoning, busy = chat.busy, detail = activityDetail, typing = typing,
     )
     val liveText = streaming?.takeIf { tail == TranscriptTail.STREAM }
-    // The status line's words: the reply as it streams, else the newest
-    // in-between message. Null unless Hidden and the bot is working.
     val liveStatus = if (chat.busy && activityDetail == ActivityDetail.HIDDEN) {
-        streaming?.takeIf { it.isNotBlank() }?.takeLastCharacters(240) ?: live.latest
+        live.latest
     } else {
         null
     }

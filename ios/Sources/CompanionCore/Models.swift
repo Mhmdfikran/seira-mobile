@@ -865,9 +865,11 @@ public struct BotOverview: Codable, Hashable, Sendable {
     /// record. Older computers omit the key entirely (legacy all-tools
     /// behavior); an empty list is an explicit no-tools record.
     public var grants: [BotOverviewGrant]?
+    /// Setup ideas, done or not. Older computers send none.
+    public var setup: [BotSetupStep]
 
     private enum CodingKeys: String, CodingKey {
-        case who, does, reaches, wont, recent, grants
+        case who, does, reaches, wont, recent, grants, setup
     }
 
     public init(
@@ -876,7 +878,8 @@ public struct BotOverview: Codable, Hashable, Sendable {
         reaches: [String],
         wont: [String],
         recent: [BotOverviewRecent],
-        grants: [BotOverviewGrant]? = nil
+        grants: [BotOverviewGrant]? = nil,
+        setup: [BotSetupStep] = []
     ) {
         self.who = who
         self.does = does
@@ -884,6 +887,7 @@ public struct BotOverview: Codable, Hashable, Sendable {
         self.wont = wont
         self.recent = recent
         self.grants = grants
+        self.setup = setup
     }
 
     public init(from decoder: Decoder) throws {
@@ -903,6 +907,50 @@ public struct BotOverview: Codable, Hashable, Sendable {
         } else {
             grants = nil
         }
+        setup = ((try? container.decodeIfPresent([Lossy<BotSetupStep>].self, forKey: .setup)) ?? nil)?.compactMap(\.value) ?? []
+    }
+}
+
+/// One step of the overview's "Setup ideas". `id` is identity, soul, folder, apps or schedule;
+/// `section` names the settings page that does the step (identity, soul, access, routines), nil when no page does.
+public struct BotSetupStep: Codable, Hashable, Sendable {
+    public var id: String
+    public var label: String
+    public var done: Bool
+    public var section: String?
+
+    public init(id: String, label: String, done: Bool, section: String? = nil) {
+        self.id = id
+        self.label = label
+        self.done = done
+        self.section = section
+    }
+}
+
+/// What the computer sends the model for one bot, part by part (`GET /api/bots/:id/system-prompt`).
+public struct SystemPromptPreview: Codable, Hashable, Sendable {
+    public struct Section: Codable, Hashable, Sendable {
+        public var id: String
+        public var label: String
+        public var text: String
+        public var bytes: Int
+    }
+
+    public var sections: [Section]
+    public var totalBytes: Int
+    public var approxTokens: Int
+    public var note: String
+
+    private enum CodingKeys: String, CodingKey {
+        case sections, totalBytes, approxTokens, note
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sections = ((try? container.decodeIfPresent([Lossy<Section>].self, forKey: .sections)) ?? nil)?.compactMap(\.value) ?? []
+        totalBytes = (try? container.decodeIfPresent(Int.self, forKey: .totalBytes)) ?? 0
+        approxTokens = (try? container.decodeIfPresent(Int.self, forKey: .approxTokens)) ?? 0
+        note = (try? container.decodeIfPresent(String.self, forKey: .note)) ?? ""
     }
 }
 

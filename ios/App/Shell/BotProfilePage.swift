@@ -10,6 +10,8 @@ struct BotProfilePage: View {
     var onMessage: (() -> Void)? = nil
 
     @EnvironmentObject private var session: Session
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openChat) private var openChat
     @State private var tab: ProfileTab = .activity
     @State private var showingChangeLook = false
 
@@ -121,7 +123,21 @@ struct BotProfilePage: View {
     private func content(_ bot: Bot) -> some View {
         switch tab {
         case .activity: BotActivityView(bot: bot, embedded: true)
-        case .settings: BotSettingsTab(bot: bot, onDeleted: onDeleted)
+        case .settings:
+            // With neither `onMessage` nor `openChat`, the page sits over the bot's chat, so closing it opens that chat.
+            BotSettingsTab(
+                bot: bot, onDeleted: onDeleted,
+                onOpenTab: { tab = $0 },
+                onOpenChat: {
+                    if let onMessage {
+                        onMessage()
+                    } else if let openChat {
+                        openChat(Chat.bot(bot))
+                    } else {
+                        dismiss()
+                    }
+                }
+            )
         case .library: BotLibraryTab(bot: bot)
         case .computer: ComputerView(bot: bot)
         }
@@ -131,19 +147,30 @@ struct BotProfilePage: View {
 private struct BotSettingsTab: View {
     let bot: Bot
     let onDeleted: () -> Void
+    let onOpenTab: (ProfileTab) -> Void
+    let onOpenChat: () -> Void
 
+    @AppStorage(PrefKey.advancedMode) private var advancedMode = false
     @EnvironmentObject private var session: Session
     @State private var draft: ProfileDraft
     @State private var baseline: ProfileDraft
     @State private var notifications: Bool
     @State private var busy = false
+    @State private var sendingSetup = false
     @State private var confirmingDelete = false
     @State private var movingToDepartment = false
     @State private var pickedDepartment: String?
 
-    init(bot: Bot, onDeleted: @escaping () -> Void) {
+    init(
+        bot: Bot,
+        onDeleted: @escaping () -> Void,
+        onOpenTab: @escaping (ProfileTab) -> Void,
+        onOpenChat: @escaping () -> Void
+    ) {
         self.bot = bot
         self.onDeleted = onDeleted
+        self.onOpenTab = onOpenTab
+        self.onOpenChat = onOpenChat
         let seed = ProfileDraft.of(bot)
         _draft = State(initialValue: seed)
         _baseline = State(initialValue: seed)
@@ -152,6 +179,13 @@ private struct BotSettingsTab: View {
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink {
+                    BotOverviewView(bot: bot, extras: overviewExtras)
+                } label: {
+                    Label("What this bot does", systemImage: "list.bullet.rectangle")
+                }
+            }
             Section("Identity") {
                 TextField("Name", text: $draft.name)
                     .textInputAutocapitalization(.words)
@@ -203,6 +237,30 @@ private struct BotSettingsTab: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This cannot be undone.")
+        }
+    }
+
+    /// The Advanced-mode parts of the overview; nil in Simple mode.
+    private var overviewExtras: OverviewExtras? {
+        guard advancedMode else { return nil }
+        let onSetup: (() -> Void)? = OverviewExtrasRules.canSetUp(canAdminister: session.canAdminister, busy: bot.busy) && !sendingSetup
+            ? { setUp() }
+            : nil
+        return OverviewExtras(
+            onOpenSection: { section in onOpenTab(OverviewExtrasRules.tab(forSection: section)) },
+            onSetup: onSetup
+        )
+    }
+
+    /// Sends `/setup` in the bot's chat, then opens that chat, as on the desktop and Android.
+    private func setUp() {
+        guard !sendingSetup else { return }
+        sendingSetup = true
+        let chat = Chat.bot(bot)
+        Task {
+            await session.send("/setup", to: chat)
+            sendingSetup = false
+            onOpenChat()
         }
     }
 

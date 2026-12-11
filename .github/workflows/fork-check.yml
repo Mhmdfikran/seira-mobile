@@ -1,0 +1,36 @@
+name: Fork check
+on:
+  push:
+    branches: ["ci-check*"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Pick Xcode
+        run: |
+          ls /Applications | grep -i xcode
+          newest=$(ls -d /Applications/Xcode_2[6-9]*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$newest"; xcodebuild -version
+      - run: bash scripts/check-ios-view-shims.sh
+      - name: CompanionCore tests
+        run: |
+          set -o pipefail
+          swift test --package-path ios 2>&1 | tee "$RUNNER_TEMP/swift-test.log" | grep -E "error:|failed|Executed|passed after" | tail -80
+      - name: Generate the Xcode project
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Build the app and the test bundles
+        run: |
+          set -o pipefail
+          cd ios
+          defaults write com.apple.dt.xcodebuild IDEBuildingContinueBuildingAfterErrors -bool YES
+          xcodebuild -project SeiraCompanion.xcodeproj -scheme SeiraCompanion -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            build-for-testing > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
+            || { grep -E '(error|fatal error):' "$RUNNER_TEMP/xcodebuild.log" | sed -E 's#^.*/ios/#ios/#' | sort -u | head -200; tail -30 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+          tail -3 "$RUNNER_TEMP/xcodebuild.log"

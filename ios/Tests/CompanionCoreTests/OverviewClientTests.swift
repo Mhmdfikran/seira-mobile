@@ -88,17 +88,32 @@ final class OverviewClientTests: XCTestCase {
 
     func testFetchesTheSystemPromptPreview() async throws {
         OverviewRequestStub.responseBody = Data(#"""
-        {"sections":[{"id":"soul","label":"Standing instructions","text":"File bugs.","bytes":10},{"label":"no id"}],"totalBytes":1234,"approxTokens":309,"note":"Tools are not shown."}
+        {"sections":[{"id":"soul","label":"Standing instructions","text":"File bugs.","bytes":10},{"id":"skills","label":"Skills","text":"None."},{"label":"no id"}],"totalBytes":1234,"approxTokens":309,"note":"Tools are not shown."}
         """#.utf8)
 
         let preview = try await client.systemPrompt(botId: "bot-1")
 
         XCTAssertEqual(OverviewRequestStub.capturedRequest?.url?.path, "/api/bots/bot-1/system-prompt")
         XCTAssertEqual(OverviewRequestStub.capturedRequest?.httpMethod, "GET")
-        XCTAssertEqual(preview.sections.map(\.id), ["soul"])
+        XCTAssertEqual(preview.sections.map(\.id), ["soul", "skills"])
+        XCTAssertEqual(preview.sections.map(\.bytes), [10, 0])
         XCTAssertEqual(preview.totalBytes, 1234)
         XCTAssertEqual(preview.approxTokens, 309)
         XCTAssertEqual(preview.note, "Tools are not shown.")
+    }
+
+    func testFetchesTheHistoryAndDropsAMalformedRow() async throws {
+        OverviewRequestStub.responseBody = Data(#"""
+        {"rows":[{"id":"h1","at":1788600000000,"actor":"you","via":"desktop","field":"soul","summary":"soul: 0 → 29 bytes","canRestore":true},{"id":"h2","at":1788600100000,"actor":"Kiwi","via":"tool","field":"title","summary":"title changed"},{"summary":"no id"}],"revision":"rev-7"}
+        """#.utf8)
+
+        let history = try await client.history(botId: "bot-1")
+
+        XCTAssertEqual(OverviewRequestStub.capturedRequest?.url?.path, "/api/bots/bot-1/history")
+        XCTAssertEqual(OverviewRequestStub.capturedRequest?.url?.query, "limit=100")
+        XCTAssertEqual(history.rows.map(\.id), ["h1", "h2"])
+        XCTAssertEqual(history.rows.first?.canRestore, true)
+        XCTAssertEqual(history.revision, "rev-7")
     }
 
     func testRejectsAnUnsafeBotID() async {

@@ -3555,6 +3555,35 @@ class Session(
         }
     }
 
+    /** The bot's change history; null when the read fails, with no action error: the screen says so itself. */
+    suspend fun loadHistory(botId: String): BotHistory? {
+        val (activeClient, binding) = bound() ?: return null
+        return try {
+            val history = activeClient.history(botId)
+            currentCoroutineContext().ensureActive()
+            history.takeIf { binding.stillCurrent() }
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
+            null
+        }
+    }
+
+    /** Undoes one instructions change and returns the restored bot. Null when the computer refuses; its reason becomes the action error. */
+    suspend fun rollbackHistory(botId: String, rowId: String, expectedRevision: String): Bot? {
+        val (activeClient, binding) = bound() ?: return null
+        return try {
+            val updated = activeClient.rollbackHistory(botId, rowId, expectedRevision)
+            currentCoroutineContext().ensureActive()
+            if (!binding.commit { it.apply(Frame.Bot(updated)) }) return null
+            updated
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
+            if (error is APIError && error.isUnauthorized) binding.markUnauthorized()
+            binding.reportError(error.message)
+            null
+        }
+    }
+
     suspend fun loadRoutineRunAvailability(): RoutineRunAvailability? {
         val (activeClient, binding) = bound() ?: return null
         return try {

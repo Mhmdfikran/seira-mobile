@@ -65,6 +65,7 @@ internal fun SettingsTab(
     baseline: ProfileDraft,
     onDraft: (ProfileDraft) -> Unit,
     onSaved: (ProfileDraft) -> Unit,
+    onRestored: (Bot) -> Unit,
     onDeleting: (Boolean) -> Unit,
     onDeleted: () -> Unit,
     onOpenTab: (ProfileTab) -> Unit = {},
@@ -79,6 +80,7 @@ internal fun SettingsTab(
     var sendingSetup by remember { mutableStateOf(false) }
     var changingLook by remember { mutableStateOf(false) }
     var showingOverview by remember { mutableStateOf(false) }
+    var showingHistory by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     var overview by remember(bot.id) { mutableStateOf<BotOverview?>(null) }
     var skills by remember(bot.id) { mutableStateOf<List<BotSkill>?>(null) }
@@ -343,12 +345,18 @@ internal fun SettingsTab(
                 } else {
                     null
                 },
+                onViewAll = {
+                    showingOverview = false
+                    showingHistory = true
+                },
             )
         } else {
             null
         }
         OverviewSheet(overview = overview, extras = extras, onDismiss = { showingOverview = false })
     }
+
+    if (showingHistory) BotHistorySheet(bot = bot, onRestored = onRestored, onDismiss = { showingHistory = false })
 
     if (confirmingDelete) {
         AlertDialog(

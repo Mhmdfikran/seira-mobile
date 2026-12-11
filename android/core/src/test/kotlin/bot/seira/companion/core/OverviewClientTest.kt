@@ -1,6 +1,8 @@
 package bot.seira.companion.core
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import kotlin.test.AfterTest
@@ -59,18 +61,48 @@ class OverviewClientTest {
 
     @Test
     fun fetchesTheSystemPromptPreview() = runBlocking {
-        server.enqueue(json("""{"sections":[{"id":"soul","label":"Standing instructions","text":"File bugs.","bytes":10},{"label":"no id"}],"totalBytes":1234,"approxTokens":309,"note":"Tools are not shown."}"""))
+        server.enqueue(json("""{"sections":[{"id":"soul","label":"Standing instructions","text":"File bugs.","bytes":10},{"id":"skills","label":"Skills","text":"None."},{"label":"no id"}],"totalBytes":1234,"approxTokens":309,"note":"Tools are not shown."}"""))
 
         val preview = client.systemPrompt("bot-1")
 
-        assertEquals(listOf("soul"), preview.sections.map { it.id })
-        assertEquals(10L, preview.sections.single().bytes)
+        assertEquals(listOf("soul", "skills"), preview.sections.map { it.id })
+        assertEquals(listOf(10L, 0L), preview.sections.map { it.bytes })
         assertEquals(1234L, preview.totalBytes)
         assertEquals(309L, preview.approxTokens)
         assertEquals("Tools are not shown.", preview.note)
         val request = server.takeRequest()
         assertEquals("GET", request.method)
         assertEquals("/api/bots/bot-1/system-prompt", request.path)
+    }
+
+    @Test
+    fun fetchesTheHistoryAndDropsAMalformedRow() = runBlocking {
+        server.enqueue(json("""{"rows":[{"id":"h1","at":1788600000000,"actor":"you","via":"desktop","field":"soul","summary":"soul: 0 → 29 bytes","canRestore":true},{"id":"h2","at":1788600100000,"actor":"Kiwi","via":"tool","field":"title","summary":"title changed"},{"summary":"no id"}],"revision":"rev-7"}"""))
+
+        val history = client.history("bot-1")
+
+        assertEquals(listOf("h1", "h2"), history.rows.map { it.id })
+        assertEquals(true, history.rows.first().canRestore)
+        assertEquals(null, history.rows.last().canRestore)
+        assertEquals("rev-7", history.revision)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/bots/bot-1/history?limit=100", request.path)
+    }
+
+    @Test
+    fun rollsBackOneInstructionsChange() = runBlocking {
+        val bot = CompanionJson.parseToJsonElement(fixtureText("bot-avatar-profile"))
+            .jsonObject.getValue("bots").jsonArray.first()
+        server.enqueue(json("""{"bot":$bot}"""))
+
+        val restored = client.rollbackHistory("bot-1", "h1", "rev-7")
+
+        assertEquals("avatar-bot", restored.id)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/bots/bot-1/history/rollback", request.path)
+        assertEquals("""{"id":"h1","expectedRevision":"rev-7"}""", request.body.readUtf8())
     }
 
     private fun json(body: String, code: Int = 200): MockResponse = MockResponse()

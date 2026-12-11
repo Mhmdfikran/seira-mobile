@@ -67,6 +67,7 @@ internal class DrawerActions(
     val onCalendar: () -> Unit,
     val onConnectedApps: () -> Unit,
     val onAiUsage: () -> Unit,
+    val onRequestFeature: () -> Unit,
     val onSettings: () -> Unit,
     val onNew: () -> Unit,
 )
@@ -188,6 +189,14 @@ internal fun HomeDrawer(state: DrawerState, actions: DrawerActions, modifier: Mo
                     onClick = actions.onAiUsage,
                 )
             }
+            DrawerRow(
+                icon = SeiraIcons.Lightbulb,
+                label = stringResource(R.string.shell_drawer_request_feature),
+                selected = false,
+                onClick = actions.onRequestFeature,
+                description = stringResource(R.string.shell_drawer_request_feature_a11y),
+                modifier = Modifier.testTag("home-drawer-request-feature"),
+            )
             Spacer(Modifier.size(8.dp))
         }
         DrawerFooter(onSettings = actions.onSettings, onNew = actions.onNew)

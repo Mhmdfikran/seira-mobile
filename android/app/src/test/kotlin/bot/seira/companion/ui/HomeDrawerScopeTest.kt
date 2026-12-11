@@ -1,6 +1,7 @@
 package bot.seira.companion.ui
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,6 +38,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -79,6 +81,17 @@ class HomeDrawerScopeTest {
     fun stop() {
         if (::scene.isInitialized) scene.session.disconnect()
         server.shutdown()
+    }
+
+    @Test
+    fun requestAFeatureShowsForEveryPairingAndOpensTheIdeasPage() {
+        openDrawer(listOf("client"))
+        assertEquals(1, rows("Request a feature"))
+        compose.onNodeWithTag("home-drawer-request-feature").performClick()
+        compose.waitForIdle()
+        val opened = Shadows.shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals(SettingsPolicy.FEATURE_REQUEST_URL, opened.dataString)
     }
 
     @Test

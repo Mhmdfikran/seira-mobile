@@ -396,7 +396,6 @@ public enum MarkdownAutolinks {
         return -1
     }
 
-    /// `<scheme:...>` is an autolink that Markdown already links.
     /// `<https://address|label>`: an http or https address with no space, `|`, `<` or `>`, then a label on one line.
     /// Slack writes links this way; the label links to the address, as on the desktop (seira `markdown-slack-links.ts`).
     private static func slackLink(_ text: [UInt16], _ from: Int) -> Match? {
@@ -429,7 +428,7 @@ public enum MarkdownAutolinks {
             index += 1
         }
         if index >= text.count { return nil }
-        let trimmed = string(text, barIndex + 1, index).trimmingCharacters(in: .whitespaces)
+        let trimmed = string(text, barIndex + 1, index).trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return nil }
         var escaped: [UInt16] = []
         for unit in trimmed.utf16 {
@@ -440,6 +439,7 @@ public enum MarkdownAutolinks {
         return Match(start: from, end: index + 1, kind: .web, target: string(text, from + 1, barIndex), code: false, label: label)
     }
 
+    /// `<scheme:...>` is an autolink that Markdown already links.
     private static func angleAutolinkEnd(_ text: [UInt16], _ from: Int) -> Int {
         var index = from + 1
         let schemeStart = index

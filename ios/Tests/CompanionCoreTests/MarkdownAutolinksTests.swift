@@ -239,23 +239,23 @@ final class MarkdownAutolinksTests: XCTestCase {
     // MARK: Slack link markup (seira markdown-slack-links)
 
     func testLinksASlackLabelToItsAddress() {
-        XCTAssertEqual(MarkdownAutolinks.rewrite("See <https://example.com/docs|docs> now."), "See [docs](<https://example.com/docs>) now.")
+        XCTAssertEqual(MarkdownAutolinks.rewrite("See <https://example.com/docs|docs> now."), "See [docs](https://example.com/docs) now.")
         XCTAssertEqual(
             MarkdownAutolinks.rewrite("See <https://example.com/docs?a=1&b=2|the full docs> now."),
-            "See [the full docs](<https://example.com/docs?a=1&b=2>) now."
+            "See [the full docs](https://example.com/docs?a=1&b=2) now."
         )
     }
 
     func testLinksTwoSlackMarkupsInOneLine() {
         XCTAssertEqual(
             MarkdownAutolinks.rewrite("<https://a.example|one> and <https://b.example|two words>"),
-            "[one](<https://a.example>) and [two words](<https://b.example>)"
+            "[one](https://a.example) and [two words](https://b.example)"
         )
     }
 
     func testShowsASlackLabelAsPlainText() {
-        XCTAssertEqual(MarkdownAutolinks.rewrite("<https://a.example|*not bold*>"), "[\\*not bold\\*](<https://a.example>)")
-        XCTAssertEqual(MarkdownAutolinks.rewrite("<https://a.example| a [b] >"), "[a \\[b\\]](<https://a.example>)")
+        XCTAssertEqual(MarkdownAutolinks.rewrite("<https://a.example|*not bold*>"), "[\\*not bold\\*](https://a.example)")
+        XCTAssertEqual(MarkdownAutolinks.rewrite("<https://a.example| a [b] >"), "[a \\[b\\]](https://a.example)")
     }
 
     func testLeavesOtherAngleMarkupAsItWas() {

@@ -37,6 +37,7 @@ struct ChatListView: View {
     @State private var showingWalkie = false
     @State private var showingNewGroup = false
     @State private var showingNewSection = false
+    @State private var showingPlanUsage = false
     @State private var expandedBots = Set<String>()
     @State private var collapsedFolders = Set<String>()
     @State private var creatingThreads = Set<String>()
@@ -93,6 +94,7 @@ struct ChatListView: View {
                 .navigationDestination(for: Chat.self) { ChatView(chat: $0) }
                 .navigationDestination(for: HomeRoute.self) { route in
                     routePage(route).environment(\.returnToChats, { resetNavigation() })
+                        .environment(\.openChat, { show($0) })
                 }
                 .task {
                     if detailPath.isEmpty,
@@ -152,6 +154,7 @@ struct ChatListView: View {
             .navigationDestination(for: Chat.self) { ChatView(chat: $0) }
             .navigationDestination(for: HomeRoute.self) { route in
                 routePage(route).environment(\.returnToChats, { resetNavigation() })
+                    .environment(\.openChat, { show($0) })
             }
             .onValueChange(of: router.briefingRequest) { _ in
                 resetNavigation()
@@ -317,7 +320,8 @@ struct ChatListView: View {
                 openWorkspaces: { showingWorkspaces = true },
                 route: { show($0) },
                 new: startNew,
-                showsActions: duoForm == .none
+                showsActions: duoForm == .none,
+                openPlanUsage: { showingPlanUsage = true }
             )
             WorkspaceStrip(
                 model: session.workspacePicker,
@@ -341,6 +345,7 @@ struct ChatListView: View {
         .frame(maxWidth: CompanionLayout.rosterWidth, maxHeight: .infinity, alignment: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .modifier(HomeLiveCallDisclosure(bot: $disclosingLiveCall, start: startLiveCall))
+        .modifier(PlanUsageSupport(trigger: "home", showingSheet: $showingPlanUsage))
     }
 
     @ViewBuilder
@@ -450,7 +455,7 @@ struct ChatListView: View {
         case let .botProfile(botId):
             BotProfilePage(botId: botId, onDeleted: { resetNavigation() }, onMessage: {
                 if let bot = session.state.bot(botId) { show(Chat.bot(bot)) }
-            })
+            }, onOpenChat: { show(Chat.bot($0)) })
         }
     }
 

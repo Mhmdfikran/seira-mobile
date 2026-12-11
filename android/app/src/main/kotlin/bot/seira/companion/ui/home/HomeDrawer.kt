@@ -69,6 +69,7 @@ internal class DrawerActions(
     val onAiUsage: () -> Unit,
     val onSettings: () -> Unit,
     val onNew: () -> Unit,
+    val onPublishedApps: () -> Unit = {},
 )
 
 /** What the drawer shows. */
@@ -83,6 +84,8 @@ internal data class DrawerState(
     val inboxCount: Int,
     /** The server answers Department memory, Connected apps and AI usage only for an admin session. */
     val canAdminister: Boolean,
+    /** Published apps shows in Advanced mode only. */
+    val showPublishedApps: Boolean = false,
 )
 
 /** The left drawer: computer, search, departments and the workspace pages. */
@@ -160,6 +163,15 @@ internal fun HomeDrawer(state: DrawerState, actions: DrawerActions, modifier: Mo
                 selected = false,
                 onClick = actions.onTeamMap,
             )
+            if (state.showPublishedApps) {
+                DrawerRow(
+                    icon = SeiraIcons.Globe,
+                    label = stringResource(R.string.published_apps_title),
+                    selected = false,
+                    onClick = actions.onPublishedApps,
+                    modifier = Modifier.testTag("drawer-published-apps"),
+                )
+            }
             if (state.canAdminister) {
                 DrawerRow(
                     icon = SeiraIcons.BookMarked,

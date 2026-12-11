@@ -1124,6 +1124,25 @@ sealed interface LiveCallStart {
 @Serializable
 data class VpsStatus(val configured: Boolean? = null)
 
+/**
+ * What a person paused (`/api/paused`): bots and departments by id, or
+ * every bot. [heldBots] are the bots that take no new work because of it.
+ */
+@Serializable
+data class PauseState(
+    val bots: List<String> = emptyList(),
+    val departments: List<String> = emptyList(),
+    val all: Boolean? = null,
+    val heldBots: List<String> = emptyList(),
+) {
+    /** Paused by itself, not only with its department or with every bot. */
+    fun pausedHere(botId: String): Boolean = botId in bots
+
+    val everyBotPaused: Boolean get() = all == true
+
+    fun held(botId: String): Boolean = botId in heldBots
+}
+
 @Serializable
 data class ConfigStatus(
     val composio: ConfigFlag? = null,

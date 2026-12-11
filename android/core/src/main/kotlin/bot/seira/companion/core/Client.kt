@@ -1294,6 +1294,26 @@ class CompanionClient(
             body = jsonBody("messageId" to messageId, "threadId" to threadId),
         )).activeLeafId
 
+    suspend fun pauseState(): PauseState = send(makeRequest("GET", "/api/paused"))
+
+    /** Pauses or resumes one bot ([id]), or every bot when [id] is null. */
+    suspend fun setPaused(id: String?, paused: Boolean): PauseState =
+        send(
+            makeRequest(
+                "POST",
+                "/api/paused",
+                body = buildJsonObject {
+                    if (id == null) {
+                        put("kind", "all")
+                    } else {
+                        put("kind", "bot")
+                        put("id", id)
+                    }
+                    put("paused", paused)
+                },
+            ),
+        )
+
     suspend fun createTask(botId: String, title: String? = null): Bot {
         val body = buildJsonObject {
             title?.takeIf(String::isNotEmpty)?.let { put("title", it) }

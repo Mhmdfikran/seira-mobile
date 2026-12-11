@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">Modelli di riserva per questo bot</string>
+    <string name="backup_models_uses">Usati in ordine, senza altre impostazioni, quando l\'IA di questo bot raggiunge il limite di utilizzo o il fornitore dimostra che una richiesta non è mai partita. Il lavoro che potrebbe essere già stato eseguito non viene ripetuto. Cambia solo quella conversazione; i predefiniti del bot e le altre conversazioni restano invariati. Il fornitore di riserva può addebitare dei costi.</string>
+    <string name="backup_models_remove">Rimuovi %1$s dall\'elenco di riserva</string>
+    <string name="backup_models_model">Modello per %1$s</string>
+    <string name="backup_models_add">Aggiungi un\'IA di riserva</string>
+    <string name="backup_models_none">Nessun’altra IA disponibile</string>
+    <string name="backup_models_add_option">Aggiungi un’IA…</string>
+    <string name="backup_models_same_account">Stesso account dell’IA principale: condivide il limite di utilizzo.</string>
+    <string name="backup_models_other_sign_in">Un altro accesso all’IA principale: usato solo mentre quella principale è disconnessa, mai al suo limite di utilizzo (termini del fornitore).</string>
+    <string name="backup_models_cancel">Annulla</string>
+    <string name="keep_warm_title">Tieni calda la cache del prompt</string>
+    <string name="keep_warm_help">I thread Claude inattivi con un contesto ampio ricevono una lettura della cache ogni 50 minuti, per la durata impostata in Impostazioni → Tu e i tuoi bot → Limiti.</string>
+    <string name="keep_warm_follow">Come in Impostazioni (%1$s)</string>
+    <string name="keep_warm_on">Attivo</string>
+    <string name="keep_warm_off">Disattivo</string>
+</resources>

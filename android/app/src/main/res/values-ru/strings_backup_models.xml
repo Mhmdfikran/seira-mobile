@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">Резервные модели для этого бота</string>
+    <string name="backup_models_uses">Используются по порядку, без других настроек, когда ИИ этого бота достиг лимита использования или провайдер подтверждает, что запрос так и не был запущен. Работа, которая могла уже выполниться, не воспроизводится заново. Переключается только эта ветка; модель по умолчанию для бота и другие ветки остаются без изменений. Возможна оплата запросов к резервному провайдеру.</string>
+    <string name="backup_models_remove">Убрать %1$s из списка резервных моделей</string>
+    <string name="backup_models_model">Модель для %1$s</string>
+    <string name="backup_models_add">Добавить запасной ИИ</string>
+    <string name="backup_models_none">Нет другого доступного ИИ</string>
+    <string name="backup_models_add_option">Добавить ИИ…</string>
+    <string name="backup_models_same_account">Тот же аккаунт, что и у основного ИИ: лимит использования общий.</string>
+    <string name="backup_models_other_sign_in">Другой вход в основной ИИ: используется только пока основной вышел из аккаунта, никогда при его лимите (условия провайдера).</string>
+    <string name="backup_models_cancel">Отмена</string>
+    <string name="keep_warm_title">Поддерживать прогрев кеша промптов</string>
+    <string name="keep_warm_help">Неактивные ветки Claude с большим контекстом получают одно чтение кеша каждые 50 минут в течение окна из Настройки → Вы и ваши боты → Лимиты.</string>
+    <string name="keep_warm_follow">Как в настройках (%1$s)</string>
+    <string name="keep_warm_on">Вкл</string>
+    <string name="keep_warm_off">Выкл</string>
+</resources>

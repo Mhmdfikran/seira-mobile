@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">Резервні моделі для цього бота</string>
+    <string name="backup_models_uses">Використовуються по черзі, без інших налаштувань, коли ШІ цього бота досяг ліміту використання або провайдер підтверджує, що запит так і не почався. Робота, яка могла вже виконатися, не повторюється. Перемикається лише ця гілка; типові налаштування бота та інші гілки не змінюються. Резервний провайдер може стягувати плату.</string>
+    <string name="backup_models_remove">Прибрати %1$s зі списку резервних</string>
+    <string name="backup_models_model">Модель для %1$s</string>
+    <string name="backup_models_add">Додати запасний ШІ</string>
+    <string name="backup_models_none">Немає іншого доступного ШІ</string>
+    <string name="backup_models_add_option">Додати ШІ…</string>
+    <string name="backup_models_same_account">Той самий обліковий запис, що й основний ШІ: ліміт використання спільний.</string>
+    <string name="backup_models_other_sign_in">Інший вхід в основний ШІ: використовується лише поки основний вийшов з облікового запису, ніколи на його ліміті (умови постачальника).</string>
+    <string name="backup_models_cancel">Скасувати</string>
+    <string name="keep_warm_title">Тримати кеш промпту теплим</string>
+    <string name="keep_warm_help">Неактивні гілки Claude з великим контекстом отримують одне читання кешу кожні 50 хвилин протягом вікна, заданого в Налаштування → Ви і ваші боти → Ліміти.</string>
+    <string name="keep_warm_follow">Як у налаштуваннях (%1$s)</string>
+    <string name="keep_warm_on">Увімк.</string>
+    <string name="keep_warm_off">Вимк.</string>
+</resources>

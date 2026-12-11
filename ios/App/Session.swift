@@ -2938,6 +2938,34 @@ final class Session: ObservableObject {
         }
     }
 
+    /// Saves a bot's backup models; nil when the computer refused, with the action error set.
+    func setBackupModels(_ chain: [BackupModel], for bot: Bot) async -> Bot? {
+        guard let client else { return nil }
+        let binding = bindRuntime()
+        do {
+            let updated = try await client.setBackupModels(botId: bot.id, chain: chain)
+            guard !Task.isCancelled, commit(.bot(updated), for: binding) else { return nil }
+            return updated
+        } catch {
+            if !Task.isCancelled { report(error, for: binding) }
+            return nil
+        }
+    }
+
+    /// Saves a bot's own prompt-cache keep-warm; nil follows the workspace setting.
+    func setCacheKeepWarm(_ on: Bool?, for bot: Bot) async -> Bot? {
+        guard let client else { return nil }
+        let binding = bindRuntime()
+        do {
+            let updated = try await client.setCacheKeepWarm(botId: bot.id, on: on)
+            guard !Task.isCancelled, commit(.bot(updated), for: binding) else { return nil }
+            return updated
+        } catch {
+            if !Task.isCancelled { report(error, for: binding) }
+            return nil
+        }
+    }
+
     /// Pins a bot or marks it unread. True only after the computer answers; the bot then shows its new state.
     func setBotFlags(botId: String, pinned: Bool? = nil, unread: Bool? = nil) async -> Bool {
         guard let client else { return false }

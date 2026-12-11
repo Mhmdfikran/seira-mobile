@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">इस बॉट के बैकअप मॉडल</string>
+    <string name="backup_models_uses">बिना किसी और सेटिंग के, क्रम से इस्तेमाल होते हैं, जब इस बॉट का AI अपनी उपयोग सीमा पर हो या प्रदाता साबित करे कि अनुरोध कभी शुरू ही नहीं हुआ। जो काम चल चुका हो सकता है, उसे दोबारा नहीं चलाया जाता। सिर्फ़ वही थ्रेड बदलता है; बॉट की डिफ़ॉल्ट सेटिंग और बाकी थ्रेड वैसे ही रहते हैं। बैकअप प्रदाता शुल्क ले सकता है।</string>
+    <string name="backup_models_remove">%1$s को बैकअप सूची से हटाएँ</string>
+    <string name="backup_models_model">%1$s के लिए मॉडल</string>
+    <string name="backup_models_add">बैकअप AI जोड़ें</string>
+    <string name="backup_models_none">कोई दूसरा AI उपलब्ध नहीं है</string>
+    <string name="backup_models_add_option">AI जोड़ें…</string>
+    <string name="backup_models_same_account">मुख्य AI जैसा ही खाता: इसकी उपयोग सीमा साझा है।</string>
+    <string name="backup_models_other_sign_in">मुख्य AI में दूसरा साइन-इन: केवल तब उपयोग होता है जब मुख्य वाला साइन आउट हो, उसकी उपयोग सीमा पर कभी नहीं (प्रदाता की शर्तें)।</string>
+    <string name="backup_models_cancel">रद्द करें</string>
+    <string name="keep_warm_title">प्रॉम्प्ट कैश गर्म रखें</string>
+    <string name="keep_warm_help">बड़े कॉन्टेक्स्ट वाले निष्क्रिय Claude थ्रेड को हर 50 मिनट में एक कैश रीड मिलता है, उतनी अवधि के लिए जितनी सेटिंग्स → आप और आपके बॉट → सीमाएँ में तय है।</string>
+    <string name="keep_warm_follow">सेटिंग्स जैसा (%1$s)</string>
+    <string name="keep_warm_on">चालू</string>
+    <string name="keep_warm_off">बंद</string>
+</resources>

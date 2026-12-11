@@ -9,6 +9,7 @@ struct AgentProfileView: View {
 
     @EnvironmentObject private var session: Session
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(PrefKey.advancedMode) private var advancedMode = false
     @State private var name: String
     @State private var title: String
     @State private var description: String
@@ -129,6 +130,9 @@ struct AgentProfileView: View {
                 // chat-only phone is not shown either.
                 if session.canAdminister {
                     modelSection
+                    if advancedMode {
+                        backupSections
+                    }
                 }
                 avatarSection
                 identitySection
@@ -183,6 +187,15 @@ struct AgentProfileView: View {
         } footer: {
             Text("Provider accounts and API keys stay on your computer. Default sends no reasoning level and lets the provider decide.")
         }
+    }
+
+    private var backupSections: some View {
+        BotBackupSections(
+            bot: bot,
+            instances: instances,
+            modelsLoaded: modelsLoaded,
+            workspaceKeepWarm: config?.cacheKeepWarm?.enabled
+        )
     }
 
     @ViewBuilder private var modelPickers: some View {

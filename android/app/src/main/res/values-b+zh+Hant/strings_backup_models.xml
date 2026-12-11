@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">這個機器人的備用模型</string>
+    <string name="backup_models_uses">無需其他設定：當此機器人的 AI 達到使用上限，或供應商證明請求從未開始時，依序使用。可能已經執行過的工作不會重播。只有該對話會切換；機器人的預設值和其他對話保持不變。備用供應商可能會收費。</string>
+    <string name="backup_models_remove">從備用清單中移除 %1$s</string>
+    <string name="backup_models_model">%1$s 的模型</string>
+    <string name="backup_models_add">新增備用 AI</string>
+    <string name="backup_models_none">沒有其他可用的 AI</string>
+    <string name="backup_models_add_option">新增 AI…</string>
+    <string name="backup_models_same_account">與主要 AI 使用同一個帳號：共用用量上限。</string>
+    <string name="backup_models_other_sign_in">主要 AI 的另一個登入帳號：只在主要帳號登出時使用，達到用量上限時不會使用（服務條款）。</string>
+    <string name="backup_models_cancel">取消</string>
+    <string name="keep_warm_title">保持提示快取溫熱</string>
+    <string name="keep_warm_help">內容較多的閒置 Claude 討論串會在「設定 → 你和你的機器人 → 限制」設定的期間內，每 50 分鐘讀取一次快取。</string>
+    <string name="keep_warm_follow">與設定相同（%1$s）</string>
+    <string name="keep_warm_on">開啟</string>
+    <string name="keep_warm_off">關閉</string>
+</resources>

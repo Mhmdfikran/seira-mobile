@@ -2214,6 +2214,16 @@ class Session(
         perform { it.alwaysAllow(bot.id, key, bot.threadId) }
     }
 
+    /** Saves [bot]'s backup models; null when the computer refused, with the action error set. */
+    suspend fun setBackupModels(bot: Bot, chain: List<BackupModel>): Bot? = mutateTask(null) { client ->
+        client.setBackupModels(bot.id, chain).also { updated -> commit { it.apply(Frame.Bot(updated)) } }
+    }
+
+    /** Saves [bot]'s own prompt-cache keep-warm; null when the computer refused, with the action error set. */
+    suspend fun setCacheKeepWarm(bot: Bot, on: Boolean?): Bot? = mutateTask(null) { client ->
+        client.setCacheKeepWarm(bot.id, on).also { updated -> commit { it.apply(Frame.Bot(updated)) } }
+    }
+
     suspend fun createBot(spec: NewBot = NewBot()): Bot? {
         val (activeClient, binding) = bound() ?: return null
         return try {

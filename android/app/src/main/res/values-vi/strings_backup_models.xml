@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">Mô hình dự phòng cho bot này</string>
+    <string name="backup_models_uses">Được dùng theo thứ tự, không cần cài đặt nào khác, khi AI của bot này chạm giới hạn sử dụng hoặc nhà cung cấp xác nhận yêu cầu chưa từng bắt đầu. Công việc có thể đã chạy sẽ không được chạy lại. Chỉ luồng đó chuyển đổi; cài đặt mặc định của bot và các luồng khác vẫn giữ nguyên. Nhà cung cấp dự phòng có thể tính phí.</string>
+    <string name="backup_models_remove">Xóa %1$s khỏi danh sách dự phòng</string>
+    <string name="backup_models_model">Mô hình cho %1$s</string>
+    <string name="backup_models_add">Thêm AI dự phòng</string>
+    <string name="backup_models_none">Không có AI nào khác</string>
+    <string name="backup_models_add_option">Thêm AI…</string>
+    <string name="backup_models_same_account">Cùng tài khoản với AI chính: dùng chung giới hạn sử dụng.</string>
+    <string name="backup_models_other_sign_in">Một lần đăng nhập khác vào AI chính: chỉ dùng khi AI chính đã đăng xuất, không bao giờ dùng khi đạt giới hạn sử dụng (điều khoản nhà cung cấp).</string>
+    <string name="backup_models_cancel">Hủy</string>
+    <string name="keep_warm_title">Giữ ấm bộ nhớ đệm prompt</string>
+    <string name="keep_warm_help">Các luồng Claude nhàn rỗi có ngữ cảnh lớn được đọc bộ nhớ đệm mỗi 50 phút trong khoảng thời gian đặt ở Cài đặt → Bạn và các bot → Giới hạn.</string>
+    <string name="keep_warm_follow">Theo Cài đặt (%1$s)</string>
+    <string name="keep_warm_on">Bật</string>
+    <string name="keep_warm_off">Tắt</string>
+</resources>

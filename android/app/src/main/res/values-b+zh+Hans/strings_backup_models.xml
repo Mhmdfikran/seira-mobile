@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">这个机器人的备用模型</string>
+    <string name="backup_models_uses">无需其他设置：当此机器人的 AI 达到使用上限，或提供方证明请求从未开始时，按顺序使用。可能已经执行过的工作不会重放。只有该对话会切换；机器人的默认设置和其他对话保持不变。备用提供方可能会收费。</string>
+    <string name="backup_models_remove">从备用列表移除 %1$s</string>
+    <string name="backup_models_model">%1$s 的模型</string>
+    <string name="backup_models_add">添加备用 AI</string>
+    <string name="backup_models_none">没有其他可用的 AI</string>
+    <string name="backup_models_add_option">添加 AI…</string>
+    <string name="backup_models_same_account">与主 AI 是同一个账号：共用使用上限。</string>
+    <string name="backup_models_other_sign_in">主 AI 的另一个登录：仅在主 AI 已退出登录时使用，达到使用上限时绝不使用（服务商条款）。</string>
+    <string name="backup_models_cancel">取消</string>
+    <string name="keep_warm_title">保持提示缓存活跃</string>
+    <string name="keep_warm_help">上下文较大的空闲 Claude 线程会在“设置 → 你和你的机器人 → 限制”中设定的时间内每 50 分钟读取一次缓存。</string>
+    <string name="keep_warm_follow">与设置一致（%1$s）</string>
+    <string name="keep_warm_on">开启</string>
+    <string name="keep_warm_off">关闭</string>
+</resources>

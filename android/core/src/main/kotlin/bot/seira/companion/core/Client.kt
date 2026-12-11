@@ -860,6 +860,24 @@ class CompanionClient(
         return send<BotResponse>(request).bot
     }
 
+    /** Replaces a bot's backup models; the computer drops a repeated one. */
+    suspend fun setBackupModels(botId: String, chain: List<BackupModel>): Bot {
+        val body = buildJsonObject {
+            put("fallback", JsonArray(chain.map { entry -> buildJsonObject { put("instanceId", entry.instanceId); put("model", entry.model) } }))
+        }
+        val request = makeRequest("PATCH", "/api/bots/${segment(botId)}", body = body)
+            .newBuilder().header(PAIRED_DEVICE_HEADER, "1").build()
+        return send<BotResponse>(request).bot
+    }
+
+    /** Sets a bot's own prompt-cache keep-warm; null follows the workspace setting. An admin pairing only. */
+    suspend fun setCacheKeepWarm(botId: String, on: Boolean?): Bot {
+        val body = buildJsonObject { put("cacheKeepWarm", on?.let(::JsonPrimitive) ?: JsonNull) }
+        val request = makeRequest("PATCH", "/api/bots/${segment(botId)}", body = body)
+            .newBuilder().header(PAIRED_DEVICE_HEADER, "1").build()
+        return send<BotResponse>(request).bot
+    }
+
     /**
      * Move one bot between no computer and its own server. Exactly one of two
      * bodies, never a server address or any other field.

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">このボットのバックアップモデル</string>
+    <string name="backup_models_uses">ほかの設定なしで、このボットの AI が利用上限に達したとき、またはリクエストが開始されていないことをプロバイダーが確認できたときに、順に使います。実行された可能性のある作業は再実行されません。切り替わるのはそのスレッドだけで、ボットの既定値や他のスレッドは変わりません。バックアップのプロバイダーの料金が発生する場合があります。</string>
+    <string name="backup_models_remove">%1$sをフォールバックのリストから削除</string>
+    <string name="backup_models_model">%1$s のモデル</string>
+    <string name="backup_models_add">予備の AI を追加</string>
+    <string name="backup_models_none">ほかに使える AI はありません</string>
+    <string name="backup_models_add_option">AI を追加…</string>
+    <string name="backup_models_same_account">メインのAIと同じアカウント：利用上限を共有します。</string>
+    <string name="backup_models_other_sign_in">メインのAIへの別のサインイン：メインがサインアウトしている間だけ使われ、利用上限では使われません（提供元の規約）。</string>
+    <string name="backup_models_cancel">キャンセル</string>
+    <string name="keep_warm_title">プロンプトキャッシュを保温</string>
+    <string name="keep_warm_help">大きなコンテキストを持つ待機中のClaudeスレッドは、設定 → あなたとボット → 上限 で決めた期間、50分ごとにキャッシュを1回読み込みます。</string>
+    <string name="keep_warm_follow">設定に従う（%1$s）</string>
+    <string name="keep_warm_on">オン</string>
+    <string name="keep_warm_off">オフ</string>
+</resources>

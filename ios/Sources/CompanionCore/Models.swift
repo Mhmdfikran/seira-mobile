@@ -694,6 +694,10 @@ public struct Bot: Codable, Hashable, Identifiable, Sendable {
     public var soul: String?
     /// `default` or `conversational`. Older computers omit it, and a newer one may add values.
     public var replyStyle: String?
+    /// Backup models, tried in order (`fallback`). Absent means none.
+    public var fallback: [BackupModel]?
+    /// This bot's own prompt-cache keep-warm choice; nil follows the workspace setting.
+    public var cacheKeepWarm: Bool?
 
     /// Routine results are ordinary tasks; only their per-run executions are hidden.
     public var visibleTasks: [BotTask] {
@@ -1293,6 +1297,40 @@ public struct ProviderSnapshot: Codable, Hashable, Sendable {
 public struct ModelOption: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var label: String
+    /// The organization does not allow this model.
+    public var orgBlocked: Bool? = nil
+    /// The engine's command-line tool is too old for this model.
+    public var needsCliUpdate: Bool? = nil
+    /// A model the person added; it works without a sign-in.
+    public var custom: Bool? = nil
+}
+
+/// One backup model of a bot: an engine and one of its models.
+public struct BackupModel: Codable, Hashable, Sendable {
+    public var instanceId: String
+    public var model: String
+
+    public init(instanceId: String, model: String) {
+        self.instanceId = instanceId
+        self.model = model
+    }
+}
+
+/// `cacheKeepWarm` in `/api/config`.
+public struct CacheKeepWarmSettings: Codable, Hashable, Sendable {
+    public var enabled: Bool
+
+    public init(enabled: Bool = false) {
+        self.enabled = enabled
+    }
+
+    /// A missing `enabled` reads as off, as on Android, so the rest of `/api/config` still decodes.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+    }
+
+    private enum CodingKeys: String, CodingKey { case enabled }
 }
 
 public struct ModelCatalog: Codable, Hashable, Sendable {
@@ -1328,6 +1366,8 @@ public struct Instance: Codable, Hashable, Identifiable, Sendable {
     public var snapshot: ProviderSnapshot
     public var models: ModelCatalog
     public var capabilities: InstanceCapabilities? = nil
+    /// "api" when each use is billed; absent or anything else is a subscription.
+    public var access: String? = nil
 
     public var id: String { instanceId }
 }
@@ -1394,6 +1434,8 @@ public struct ConfigStatus: Codable, Sendable {
     public var vps: VpsStatus?
     /// True only on a server that accepts a change of where a bot works from a phone.
     public var phoneWorksOn: Bool?
+    /// The workspace's prompt-cache keep-warm; absent on a computer without it.
+    public var cacheKeepWarm: CacheKeepWarmSettings?
 
     /// Whether synthesis is available on the paired computer. Deliberately
     /// provider-neutral: under ElevenLabs this is a key on file, while under

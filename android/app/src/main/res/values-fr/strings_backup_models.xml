@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">Modèles de secours pour ce bot</string>
+    <string name="backup_models_uses">Utilisés dans l\'ordre, sans autre réglage, quand l\'IA de ce bot atteint sa limite d\'utilisation ou que le fournisseur prouve qu\'une requête n\'a jamais commencé. Le travail qui a pu s\'exécuter n\'est pas rejoué. Seul ce fil change ; les réglages par défaut du bot et les autres fils restent inchangés. Le fournisseur de secours peut facturer.</string>
+    <string name="backup_models_remove">Retirer %1$s de la liste de secours</string>
+    <string name="backup_models_model">Modèle pour %1$s</string>
+    <string name="backup_models_add">Ajouter une IA de secours</string>
+    <string name="backup_models_none">Aucune autre IA disponible</string>
+    <string name="backup_models_add_option">Ajouter une IA…</string>
+    <string name="backup_models_same_account">Même compte que l’IA principale : elle partage la limite d’utilisation.</string>
+    <string name="backup_models_other_sign_in">Une autre connexion à l’IA principale : utilisée seulement tant que la principale est déconnectée, jamais à sa limite d’utilisation (conditions du fournisseur).</string>
+    <string name="backup_models_cancel">Annuler</string>
+    <string name="keep_warm_title">Garder le cache de prompt actif</string>
+    <string name="keep_warm_help">Les fils Claude inactifs avec un grand contexte reçoivent une lecture du cache toutes les 50 minutes, pendant la durée définie dans Réglages → Vous et vos bots → Limites.</string>
+    <string name="keep_warm_follow">Comme dans les réglages (%1$s)</string>
+    <string name="keep_warm_on">Activé</string>
+    <string name="keep_warm_off">Désactivé</string>
+</resources>

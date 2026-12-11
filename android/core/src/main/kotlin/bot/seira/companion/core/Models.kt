@@ -655,7 +655,19 @@ data class Bot(
     val soul: String? = null,
     /** The wire name of the reply style, when the computer sends it; see [ReplyStyle.wire]. */
     val replyStyle: String? = null,
+    /** Backup models, tried in order (`fallback`). Absent means none. */
+    val fallback: List<BackupModel>? = null,
+    /** This bot's own prompt-cache keep-warm choice; null follows the workspace setting. */
+    val cacheKeepWarm: Boolean? = null,
 )
+
+/** `cacheKeepWarm` in `/api/config`. */
+@Serializable
+data class CacheKeepWarmSettings(val enabled: Boolean = false)
+
+/** One backup model of a bot: an engine and one of its models. */
+@Serializable
+data class BackupModel(val instanceId: String, val model: String)
 
 /** Project only task-local controls; the original fleet record stays profile-global. */
 fun Bot.forTask(requestedThreadId: String): Bot? {
@@ -959,7 +971,16 @@ data class ProviderSnapshot(
 }
 
 @Serializable
-data class ModelOption(val id: String, val label: String)
+data class ModelOption(
+    val id: String,
+    val label: String,
+    /** The organization does not allow this model. */
+    val orgBlocked: Boolean? = null,
+    /** The engine's command-line tool is too old for this model. */
+    val needsCliUpdate: Boolean? = null,
+    /** A model the person added; it works without a sign-in. */
+    val custom: Boolean? = null,
+)
 
 @Serializable
 data class ModelCatalog(
@@ -976,6 +997,8 @@ data class Instance(
     val models: ModelCatalog,
     /** Older computers omit capabilities; omission is intentionally not permission. */
     val capabilities: InstanceCapabilities? = null,
+    /** "api" when each use is billed; absent or anything else is a subscription. */
+    val access: String? = null,
 ) {
     val id: String get() = instanceId
 }
@@ -1135,6 +1158,8 @@ data class ConfigStatus(
     val vps: VpsStatus? = null,
     /** True only on a server that accepts a change of where a bot works from a phone. */
     val phoneWorksOn: Boolean? = null,
+    /** The workspace's prompt-cache keep-warm; absent on a computer without it. */
+    val cacheKeepWarm: CacheKeepWarmSettings? = null,
 ) {
     /**
      * "This engine can speak", not "a key is on file" — under the built-in

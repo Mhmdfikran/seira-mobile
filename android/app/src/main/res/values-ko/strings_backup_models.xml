@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">이 봇의 백업 모델</string>
+    <string name="backup_models_uses">다른 설정 없이, 이 봇의 AI가 사용 한도에 도달했거나 제공자가 요청이 시작되지 않았다고 확인하면 순서대로 써요. 이미 실행됐을 수 있는 작업은 다시 실행하지 않아요. 해당 스레드만 전환되고, 봇 기본값과 다른 스레드는 그대로예요. 백업 제공자 요금이 나올 수 있어요.</string>
+    <string name="backup_models_remove">대체 목록에서 %1$s 제거</string>
+    <string name="backup_models_model">%1$s의 모델</string>
+    <string name="backup_models_add">백업 AI 추가</string>
+    <string name="backup_models_none">사용할 수 있는 다른 엔진이 없어요</string>
+    <string name="backup_models_add_option">엔진 추가…</string>
+    <string name="backup_models_same_account">기본 AI와 같은 계정: 사용 한도를 공유합니다.</string>
+    <string name="backup_models_other_sign_in">기본 AI의 다른 로그인: 기본 AI가 로그아웃된 동안에만 쓰이며, 사용 한도에서는 쓰이지 않습니다(제공업체 약관).</string>
+    <string name="backup_models_cancel">취소</string>
+    <string name="keep_warm_title">프롬프트 캐시 유지</string>
+    <string name="keep_warm_help">컨텍스트가 큰 유휴 Claude 스레드는 설정 → 나와 봇 → 한도에서 정한 기간 동안 50분마다 캐시를 한 번 읽습니다.</string>
+    <string name="keep_warm_follow">설정과 동일(%1$s)</string>
+    <string name="keep_warm_on">켜짐</string>
+    <string name="keep_warm_off">꺼짐</string>
+</resources>

@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +74,7 @@ internal fun SettingsTab(
     var overview by remember(bot.id) { mutableStateOf<BotOverview?>(null) }
     var skills by remember(bot.id) { mutableStateOf<List<BotSkill>?>(null) }
 
+    val advanced by LocalCompanion.current.chatPreferences.advancedMode.collectAsState()
     var instances by remember { mutableStateOf<List<Instance>>(emptyList()) }
     var modelsLoaded by remember { mutableStateOf(false) }
     var savedModel by remember(bot.id) { mutableStateOf(bot.modelSelection) }
@@ -176,6 +178,10 @@ internal fun SettingsTab(
                 },
             )
         }
+    }
+
+    if (advanced && session.canAdminister) {
+        BackupModelsSection(bot = bot, instances = instances, loaded = modelsLoaded)
     }
 
     ProfileGroup(title = stringResource(R.string.profile_group_identity)) {

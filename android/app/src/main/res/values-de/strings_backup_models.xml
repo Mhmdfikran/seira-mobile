@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_models_title">Ersatzmodelle für diesen Bot</string>
+    <string name="backup_models_uses">Werden der Reihe nach genutzt, ohne weitere Einstellung, wenn die KI dieses Bots ihr Nutzungslimit erreicht hat oder der Anbieter belegt, dass eine Anfrage nie gestartet ist. Arbeit, die schon gelaufen sein könnte, wird nicht wiederholt. Nur dieser Thread wechselt; Bot-Standards und andere Threads bleiben unverändert. Beim Ersatzanbieter können Kosten anfallen.</string>
+    <string name="backup_models_remove">%1$s aus der Ersatzliste entfernen</string>
+    <string name="backup_models_model">Modell für %1$s</string>
+    <string name="backup_models_add">Ersatz-KI hinzufügen</string>
+    <string name="backup_models_none">Keine andere KI verfügbar</string>
+    <string name="backup_models_add_option">KI hinzufügen…</string>
+    <string name="backup_models_same_account">Gleiches Konto wie die Haupt-KI: Es teilt das Nutzungslimit.</string>
+    <string name="backup_models_other_sign_in">Eine weitere Anmeldung bei der Haupt-KI: wird nur genutzt, solange die Haupt-KI abgemeldet ist, nie bei ihrem Nutzungslimit (Anbieterbedingungen).</string>
+    <string name="backup_models_cancel">Abbrechen</string>
+    <string name="keep_warm_title">Prompt-Cache warm halten</string>
+    <string name="keep_warm_help">Ruhende Claude-Threads mit großem Kontext erhalten alle 50 Minuten einen Cache-Zugriff, für das Zeitfenster unter Einstellungen → Du und deine Bots → Limits.</string>
+    <string name="keep_warm_follow">Wie in den Einstellungen (%1$s)</string>
+    <string name="keep_warm_on">An</string>
+    <string name="keep_warm_off">Aus</string>
+</resources>

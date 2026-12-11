@@ -81,7 +81,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -102,6 +105,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -131,6 +135,7 @@ import bot.seira.companion.core.DownloadedFile
 import bot.seira.companion.core.Message
 import bot.seira.companion.core.OptionCard
 import bot.seira.companion.core.ThreadRef
+import bot.seira.companion.core.UserBubbleTint
 import bot.seira.companion.core.ToolActivity
 import bot.seira.companion.core.forTask
 import bot.seira.companion.core.isStoppedTurn
@@ -610,6 +615,18 @@ private fun TextBubble(
     // Only what you sent sits in a bubble. A reply is plain text under its
     // speaker's header, and a card brings its own surface.
     val bubble = mine && card == null
+    val preferences = LocalCompanion.current.chatPreferences
+    val advancedMode by preferences.advancedMode.collectAsState()
+    val botColorOn by preferences.botColorBubbles.collectAsState()
+    val tint = remember(advancedMode, botColorOn, chat, webhook != null) {
+        UserBubbleTint.colorName(advancedMode, botColorOn, chat is Chat.BotChat, chat.color, isWebhook = webhook != null)?.let(UserBubbleTint::fill)
+    }
+    val bubbleBrush = tint?.let { fill ->
+        Brush.verticalGradient(listOf(Color(0xFF000000 or fill.top.toLong()), Color(0xFF000000 or fill.bottom.toLong())))
+    }
+    val onTint = bubble && tint != null
+    val userInk = if (onTint) AttachmentInk.OnTint.foreground else colors.ink
+    val tintedInk = if (onTint) AttachmentInk.OnTint else null
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
@@ -621,8 +638,7 @@ private fun TextBubble(
                 .widthIn(max = if (mine) USER_BUBBLE_MAX_WIDTH else 640.dp)
                 .then(
                     if (bubble) {
-                        Modifier
-                            .background(colors.bubble, userBubbleShape())
+                        (if (bubbleBrush != null) Modifier.background(bubbleBrush, userBubbleShape()) else Modifier.background(colors.bubble, userBubbleShape()))
                             .padding(horizontal = 16.dp, vertical = 11.dp)
                     } else {
                         Modifier
@@ -641,17 +657,17 @@ private fun TextBubble(
             // Voice notes sit above the attachment gallery, as they do on the
             // desktop transcript: the note is the message, not an appendix to it.
             message.voiceNotes.forEach { note ->
-                VoiceNoteAttachmentView(threadId, message, note)
+                VoiceNoteAttachmentView(threadId, message, note, tintedInk)
             }
             message.generatedImages.forEach { attachment ->
-                SharedAttachmentView(threadId, message, attachment, openAttachment)
+                SharedAttachmentView(threadId, message, attachment, openAttachment, ink = tintedInk ?: AttachmentInk.neutral(Seira.colors.ink))
             }
             // Documents, audio and video a bot sent with attach_file (MOCA-155).
             // The card opens the file sheet; Open hands video to the player.
             message.attachedFiles.forEach { attachment ->
                 SharedAttachmentView(
                     threadId, message, attachment, openAttachment,
-                    foreground = if (mine) colors.ink else MaterialTheme.colorScheme.onSurface,
+                    ink = tintedInk ?: AttachmentInk.neutral(if (mine) userInk else MaterialTheme.colorScheme.onSurface),
                 )
             }
             // Bots get markdown, you do not — the same split the desktop makes.
@@ -675,13 +691,14 @@ private fun TextBubble(
                                 message = message,
                                 attachment = attachment,
                                 onOpen = openAttachment,
+                                ink = tintedInk ?: AttachmentInk.neutral(Seira.colors.ink),
                             )
                         }
                         if (attached.text.isNotEmpty()) {
                             Text(
                                 text = attached.text,
                                 style = SeiraType.body,
-                                color = colors.ink,
+                                color = userInk,
                             )
                         }
                     }
@@ -758,19 +775,20 @@ private fun SharedAttachmentView(
     message: Message,
     attachment: DisplayedMessageAttachment,
     onOpen: ((DisplayedMessageAttachment, Message, DownloadedFile?) -> Unit)?,
-    /** Your own bubble is blue with white text; a bot's file sits on the theme surface. */
-    foreground: Color = Seira.colors.ink,
+    /** The ink and card surface of the bubble the file sits in. */
+    ink: AttachmentInk = AttachmentInk.neutral(Seira.colors.ink),
 ) {
     if (attachment.kind == DisplayedMessageAttachment.Kind.IMAGE) {
-        SharedImageAttachment(threadId, message, attachment, onOpen)
+        SharedImageAttachment(threadId, message, attachment, onOpen, ink.takeIf { it.onTint })
         return
     }
+    val foreground = ink.foreground
     val family = attachment.fileFamily
     Row(
         modifier = Modifier
             .widthIn(max = 360.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(foreground.copy(alpha = 0.10f))
+            .background(ink.surface)
             .clickable(enabled = onOpen != null, role = Role.Button) {
                 onOpen?.invoke(attachment, message, null)
             }
@@ -791,7 +809,7 @@ private fun SharedAttachmentView(
         } else {
             R.string.mobile_tap_to_play
         }
-        Text(stringResource(label), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = foreground.copy(alpha = 0.68f))
+        Text(stringResource(label), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ink.muted(0.68f))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 attachment.name,
@@ -801,7 +819,7 @@ private fun SharedAttachmentView(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(stringResource(hint), fontSize = 12.sp, color = foreground.copy(alpha = 0.68f))
+            Text(stringResource(hint), fontSize = 12.sp, color = ink.muted(0.68f))
         }
     }
 }
@@ -836,8 +854,11 @@ private fun SharedImageAttachment(
     message: Message,
     attachment: DisplayedMessageAttachment,
     onOpen: ((DisplayedMessageAttachment, Message, DownloadedFile?) -> Unit)?,
+    tintedInk: AttachmentInk? = null,
 ) {
-    val foreground = if (message.role == Message.Role.USER) Seira.colors.ink else MaterialTheme.colorScheme.onSurface
+    val ink = tintedInk
+        ?: AttachmentInk.neutral(if (message.role == Message.Role.USER) Seira.colors.ink else MaterialTheme.colorScheme.onSurface)
+    val foreground = ink.foreground
     val session = LocalCompanion.current.session
     val shapeKey = "$threadId\u001F${message.id}\u001F${attachment.path}"
     var attempt by remember(message.id, attachment.path) { mutableStateOf(0) }
@@ -881,7 +902,7 @@ private fun SharedImageAttachment(
         modifier = Modifier
             .widthIn(max = maxWidth.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(foreground.copy(alpha = 0.10f))
+            .background(ink.surface)
             .clickable(enabled = ready != null && onOpen != null, role = Role.Button) {
                 ready?.let { onOpen?.invoke(attachment, message, it.file) }
             }
@@ -904,10 +925,10 @@ private fun SharedImageAttachment(
         ) {
             when (val current = state) {
                 AttachmentThumbnailState.Loading ->
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = ink.spinner)
                 AttachmentThumbnailState.Failed -> AttachmentLoadFailure(
                     label = stringResource(R.string.mobile_image_unavailable),
-                    foreground = foreground,
+                    ink = ink,
                     onRetry = { attempt += 1 },
                 )
                 is AttachmentThumbnailState.Ready -> Image(
@@ -939,16 +960,67 @@ internal const val CARD_ANSWER_FIELD_TAG = "card-answer-field"
 internal const val CARD_ANSWER_SEND_TAG = "card-answer-send"
 
 @Composable
-private fun AttachmentLoadFailure(label: String, foreground: Color = Seira.colors.ink, onRetry: () -> Unit) {
+private fun AttachmentLoadFailure(label: String, ink: AttachmentInk, onRetry: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Icon(
             imageVector = Icons.Filled.Warning,
             contentDescription = null,
-            tint = foreground.copy(alpha = 0.70f),
+            tint = ink.muted(0.70f),
             modifier = Modifier.size(20.dp),
         )
-        Text(label, fontSize = 13.sp, color = foreground.copy(alpha = 0.80f))
-        TextButton(onClick = onRetry) { Text(stringResource(R.string.mobile_retry_9f5cd8a2)) }
+        Text(label, fontSize = 13.sp, color = ink.muted(0.80f))
+        TextButton(
+            onClick = onRetry,
+            colors = if (ink.onTint) ButtonDefaults.textButtonColors(contentColor = ink.foreground) else ButtonDefaults.textButtonColors(),
+        ) { Text(stringResource(R.string.mobile_retry_9f5cd8a2)) }
+    }
+}
+
+/**
+ * The ink and card surface for an attachment. [OnTint] is for your own bubble
+ * when it carries the bot's colour: white ink on a dark scrim, because the
+ * bubble's top stop is dark enough for white text and a black scrim only
+ * darkens it further. [neutral] keeps the theme ink and its faint card.
+ */
+internal class AttachmentInk private constructor(
+    val foreground: Color,
+    val surface: Color,
+    val onTint: Boolean,
+) {
+    /**
+     * Secondary text. On the tint it stays full white: the bubble's top stop only just
+     * reaches 4.5:1 for white, so any fade drops below it.
+     */
+    fun muted(neutralAlpha: Float): Color =
+        if (onTint) foreground else foreground.copy(alpha = neutralAlpha)
+
+    val spinner: Color
+        @Composable get() = if (onTint) foreground else ProgressIndicatorDefaults.circularColor
+
+    val playGlyph: Color get() = if (onTint) TINT_PLAY_GLYPH else Color.White
+
+    fun playButton(themeColor: Color): Color = if (onTint) Color.White else themeColor
+
+    @Composable
+    fun sliderColors(): SliderColors = if (onTint) {
+        SliderDefaults.colors(
+            thumbColor = Color.White,
+            activeTrackColor = Color.White,
+            inactiveTrackColor = Color.White.copy(alpha = 0.35f),
+            disabledThumbColor = Color.White.copy(alpha = 0.5f),
+            disabledActiveTrackColor = Color.White.copy(alpha = 0.5f),
+            disabledInactiveTrackColor = Color.White.copy(alpha = 0.25f),
+        )
+    } else {
+        SliderDefaults.colors()
+    }
+
+    companion object {
+        val OnTint = AttachmentInk(Color.White, Color.Black.copy(alpha = 0.20f), onTint = true)
+
+        fun neutral(foreground: Color) = AttachmentInk(foreground, foreground.copy(alpha = 0.10f), onTint = false)
+
+        private val TINT_PLAY_GLYPH = Color(0xFF1A1A1A)
     }
 }
 
@@ -986,8 +1058,10 @@ private fun VoiceNoteAttachmentView(
     threadId: String,
     message: Message,
     note: DisplayedMessageAttachment,
+    tintedInk: AttachmentInk? = null,
 ) {
-    val foreground = if (message.role == Message.Role.USER) Seira.colors.ink else MaterialTheme.colorScheme.onSurface
+    val ink = tintedInk
+        ?: AttachmentInk.neutral(if (message.role == Message.Role.USER) Seira.colors.ink else MaterialTheme.colorScheme.onSurface)
     val session = LocalCompanion.current.session
     val player = LocalCompanion.current.voiceNotes
     val liveCall by LocalCompanion.current.liveCalls.state.collectAsState()
@@ -1044,7 +1118,7 @@ private fun VoiceNoteAttachmentView(
     if (clip is VoiceNoteClipState.Failed) {
         AttachmentLoadFailure(
             label = stringResource(R.string.mobile_voice_note_unavailable),
-            foreground = foreground,
+            ink = ink,
             onRetry = { clip = VoiceNoteClipState.NotLoaded },
         )
         return
@@ -1062,7 +1136,7 @@ private fun VoiceNoteAttachmentView(
             modifier = Modifier
                 .widthIn(max = 360.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(foreground.copy(alpha = 0.10f))
+                .background(ink.surface)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1071,7 +1145,7 @@ private fun VoiceNoteAttachmentView(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = if (playable) 1f else 0.38f))
+                    .background(ink.playButton(MaterialTheme.colorScheme.primary).copy(alpha = if (playable) 1f else 0.38f))
                     .clickable(role = Role.Button, enabled = playable) {
                         when {
                             playing -> player.pause()
@@ -1096,13 +1170,13 @@ private fun VoiceNoteAttachmentView(
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
                             strokeWidth = 2.dp,
-                            color = Color.White,
+                            color = ink.playGlyph,
                         )
-                    playing -> VoiceNotePauseGlyph(Color.White)
+                    playing -> VoiceNotePauseGlyph(ink.playGlyph)
                     else -> Icon(
                         imageVector = Icons.Filled.PlayArrow,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = ink.playGlyph,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -1120,6 +1194,7 @@ private fun VoiceNoteAttachmentView(
                 },
                 // Like the desktop range input: no scrubbing until the length is known.
                 enabled = active != null && durationMs != null,
+                colors = ink.sliderColors(),
                 modifier = Modifier
                     .weight(1f)
                     .localizedSemantics(contentDescription = { stringResource(R.string.mobile_voice_note_seek) }),
@@ -1127,14 +1202,14 @@ private fun VoiceNoteAttachmentView(
             Text(
                 voiceNoteClock(positionMs) + " / " + (durationMs?.let(::voiceNoteClock) ?: "--:--"),
                 fontSize = 11.sp,
-                color = foreground.copy(alpha = 0.80f),
+                color = ink.muted(0.80f),
             )
         }
         if (!playable) {
             Text(
                 LiveCallRules.VOICE_NOTE_DURING_CALL,
                 fontSize = 11.sp,
-                color = foreground.copy(alpha = 0.80f),
+                color = ink.muted(0.80f),
                 modifier = Modifier.padding(horizontal = 12.dp),
             )
         }

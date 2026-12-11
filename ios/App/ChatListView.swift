@@ -94,6 +94,7 @@ struct ChatListView: View {
                 .navigationDestination(for: Chat.self) { ChatView(chat: $0) }
                 .navigationDestination(for: HomeRoute.self) { route in
                     routePage(route).environment(\.returnToChats, { resetNavigation() })
+                        .environment(\.openChat, { show($0) })
                 }
                 .task {
                     if detailPath.isEmpty,
@@ -153,6 +154,7 @@ struct ChatListView: View {
             .navigationDestination(for: Chat.self) { ChatView(chat: $0) }
             .navigationDestination(for: HomeRoute.self) { route in
                 routePage(route).environment(\.returnToChats, { resetNavigation() })
+                    .environment(\.openChat, { show($0) })
             }
             .onValueChange(of: router.briefingRequest) { _ in
                 resetNavigation()
@@ -447,7 +449,7 @@ struct ChatListView: View {
         case let .botProfile(botId):
             BotProfilePage(botId: botId, onDeleted: { resetNavigation() }, onMessage: {
                 if let bot = session.state.bot(botId) { show(Chat.bot(bot)) }
-            })
+            }, onOpenChat: { show(Chat.bot($0)) })
         }
     }
 

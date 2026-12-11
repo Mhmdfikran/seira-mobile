@@ -76,6 +76,7 @@ internal fun SettingsTab(
     val colors = Seira.colors
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    var sendingSetup by remember { mutableStateOf(false) }
     var changingLook by remember { mutableStateOf(false) }
     var showingOverview by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -325,14 +326,19 @@ internal fun SettingsTab(
                 promptFailed = promptFailed,
                 onOpenSection = { section ->
                     showingOverview = false
-                    // Name, instructions and apps are on this tab; routines are on Activity.
-                    if (section == "routines") onOpenTab(ProfileTab.ACTIVITY)
+                    OverviewSetup.tabFor(section)?.let(onOpenTab)
                 },
-                onSetup = if (session.canAdminister && bot.busy != true) {
+                onSetup = if (OverviewSetup.canStart(session.canAdminister, bot.busy, sendingSetup)) {
                     {
                         showingOverview = false
-                        scope.launch { session.send("/setup", Chat.BotChat(bot)) }
-                        onOpenChat(ChatTarget.Bot(bot.id, bot.threadId))
+                        sendingSetup = true
+                        scope.launch {
+                            try {
+                                OverviewSetup.start(bot, { text, chat -> session.send(text, chat) }, onOpenChat)
+                            } finally {
+                                sendingSetup = false
+                            }
+                        }
                     }
                 } else {
                     null
@@ -406,5 +412,23 @@ private fun OverviewSheet(overview: BotOverview?, extras: OverviewExtras?, onDis
         ) {
             if (overview != null) OverviewBody(overview, extras)
         }
+    }
+}
+
+/** The "Set up with the bot" action of the overview sheet. */
+internal object OverviewSetup {
+    fun canStart(canAdminister: Boolean, botBusy: Boolean?, sending: Boolean): Boolean =
+        canAdminister && botBusy != true && !sending
+
+    /** Name, instructions and apps are on the Settings tab; routines are on Activity. */
+    fun tabFor(section: String): ProfileTab? = if (section == "routines") ProfileTab.ACTIVITY else null
+
+    /**
+     * Opening the chat ends the profile screen and cancels its scope, so the
+     * chat opens only after the send returns.
+     */
+    suspend fun start(bot: Bot, send: suspend (String, Chat) -> Unit, openChat: (ChatTarget) -> Unit) {
+        send("/setup", Chat.BotChat(bot))
+        openChat(ChatTarget.Bot(bot.id, bot.threadId))
     }
 }

@@ -156,6 +156,7 @@ private struct BotSettingsTab: View {
     @State private var baseline: ProfileDraft
     @State private var notifications: Bool
     @State private var busy = false
+    @State private var sendingSetup = false
     @State private var confirmingDelete = false
     @State private var movingToDepartment = false
     @State private var pickedDepartment: String?
@@ -242,7 +243,7 @@ private struct BotSettingsTab: View {
     /// The Advanced-mode parts of the overview; nil in Simple mode.
     private var overviewExtras: OverviewExtras? {
         guard advancedMode else { return nil }
-        let onSetup: (() -> Void)? = OverviewExtrasRules.canSetUp(canAdminister: session.canAdminister, busy: bot.busy)
+        let onSetup: (() -> Void)? = OverviewExtrasRules.canSetUp(canAdminister: session.canAdminister, busy: bot.busy) && !sendingSetup
             ? { setUp() }
             : nil
         return OverviewExtras(
@@ -251,11 +252,16 @@ private struct BotSettingsTab: View {
         )
     }
 
-    /// Sends `/setup` in the bot's chat and opens that chat, as on the desktop.
+    /// Sends `/setup` in the bot's chat, then opens that chat, as on the desktop and Android.
     private func setUp() {
+        guard !sendingSetup else { return }
+        sendingSetup = true
         let chat = Chat.bot(bot)
-        Task { await session.send("/setup", to: chat) }
-        onOpenChat()
+        Task {
+            await session.send("/setup", to: chat)
+            sendingSetup = false
+            onOpenChat()
+        }
     }
 
     private func save() async {

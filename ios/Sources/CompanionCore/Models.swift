@@ -663,6 +663,16 @@ public struct Bot: Codable, Hashable, Identifiable, Sendable {
     /// Desktop sidebar section. Missing or blank means the built-in Bots area.
     public var section: String?
     public var chiefOfStaff: Bool?
+    /// Who may see the bot. A copy keeps any restriction from its first moment.
+    public var visibility: JSONValue?
+    /// Which tools the bot may use, kept as sent.
+    public var toolScope: JSONValue?
+    /// False when the bot may not use the helper model.
+    public var helperModel: JSONValue?
+    public var autoStartVps: Bool?
+    public var avatarZoom: Double?
+    public var avatarFocusX: Double?
+    public var avatarFocusY: Double?
     /// ask, auto, full, or custom. Missing on older harnesses; autoApprove
     /// remains the compatibility mirror for older companion builds.
     public var approvalMode: String?
@@ -2130,4 +2140,51 @@ extension Message {
     /// A request a person spoke on a Live call. Only user lines get the
     /// label: the bot's answers on a call are ordinary answers.
     public var isViaCall: Bool { role == .user && via == "call" }
+}
+
+/// `bot-duplicate.ts` on desktop: what a copy of a bot is made with.
+public enum BotCopy {
+    /// The create request: a restricted source makes a restricted copy, never a later patch.
+    public static func createRequest(_ source: Bot) -> [String: JSONValue] {
+        var body: [String: JSONValue] = [:]
+        if let visibility = source.visibility, visibility != .null, visibility != .string("everyone") {
+            body["visibility"] = visibility
+        }
+        var settings: [String: JSONValue] = [:]
+        if let toolScope = source.toolScope { settings["toolScope"] = toolScope }
+        if !helperModelAllowed(source) { settings["helperModel"] = .bool(false) }
+        if !settings.isEmpty { body["settings"] = .object(settings) }
+        return body
+    }
+
+    /// `helperModelAllowed` in the phone protocol: unset or true.
+    public static func helperModelAllowed(_ bot: Bot) -> Bool {
+        bot.helperModel == nil || bot.helperModel == .null || bot.helperModel == .bool(true)
+    }
+
+    /// What the copy takes from its source, patched in one request.
+    public static func profile(_ source: Bot) -> [String: JSONValue] {
+        var body: [String: JSONValue] = [
+            "name": .string("\(source.name) copy"),
+            "title": .string(source.title),
+            "description": .string(source.description),
+            "notifications": .bool(source.notifications),
+            "modelSelection": .object(["instanceId": .string(source.modelSelection.instanceId), "model": .string(source.modelSelection.model)]),
+        ]
+        if let effort = source.modelSelection.effort, case var .object(selection)? = body["modelSelection"] {
+            selection["effort"] = .string(effort)
+            body["modelSelection"] = .object(selection)
+        }
+        if let soul = source.soul { body["soul"] = .string(soul) }
+        if let computer = source.computer { body["computer"] = .string(computer) }
+        if let backend = source.cloudBackend { body["cloudBackend"] = .string(backend) }
+        if let autoStart = source.autoStartVps { body["autoStartVps"] = .bool(autoStart) }
+        if let alias = source.vpsAlias { body["vpsAlias"] = .string(alias) }
+        if let url = source.avatarUrl { body["avatarUrl"] = .string(url) }
+        if let crop = source.avatarCrop { body["avatarCrop"] = .string(crop.rawValue) }
+        if let zoom = source.avatarZoom { body["avatarZoom"] = .number(zoom) }
+        if let x = source.avatarFocusX { body["avatarFocusX"] = .number(x) }
+        if let y = source.avatarFocusY { body["avatarFocusY"] = .number(y) }
+        return body
+    }
 }

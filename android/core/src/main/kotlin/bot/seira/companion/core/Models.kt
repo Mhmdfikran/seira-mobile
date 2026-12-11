@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -628,6 +629,16 @@ data class Bot(
     /** Desktop sidebar section. Missing or blank means the built-in Bots area. */
     val section: String? = null,
     val chiefOfStaff: Boolean? = null,
+    /** Who may see the bot. A copy keeps any restriction from its first moment. */
+    val visibility: JsonElement? = null,
+    /** Which tools the bot may use, kept as sent. */
+    val toolScope: JsonElement? = null,
+    /** False when the bot may not use the helper model. */
+    val helperModel: JsonElement? = null,
+    val autoStartVps: Boolean? = null,
+    val avatarZoom: Double? = null,
+    val avatarFocusX: Double? = null,
+    val avatarFocusY: Double? = null,
     /** ask, auto, full, or custom; null when paired to an older harness. */
     val approvalMode: String? = null,
     val autoApprove: Boolean? = null,
@@ -996,6 +1007,8 @@ data class InstanceCapabilities(
     val queueing: Boolean? = null,
     /** The engine has computer tools, so it can work on a cloud computer. */
     val computerMcp: Boolean? = null,
+    /** The engine can run other bots as agents, which Teach a task needs. */
+    val agentsMcp: Boolean? = null,
 )
 
 @Serializable
@@ -1837,3 +1850,47 @@ data class MessageImageAttachment(
     /** The file's name as the bot sent it, for `kind == "file"`. Presentation only; basenamed before display. */
     val name: String? = null,
 )
+
+/** `bot-duplicate.ts` on desktop: what a copy of a bot is made with. */
+object BotCopy {
+    /** The create request: a restricted source makes a restricted copy, never a later patch. */
+    fun createRequest(source: Bot): JsonObject = buildJsonObject {
+        val visibility = source.visibility
+        if (visibility != null && visibility != JsonNull && (visibility as? JsonPrimitive)?.contentOrNull != "everyone") put("visibility", visibility)
+        val settings = buildJsonObject {
+            source.toolScope?.let { put("toolScope", it) }
+            if (!helperModelAllowed(source)) put("helperModel", false)
+        }
+        if (settings.isNotEmpty()) put("settings", settings)
+    }
+
+    /** `helperModelAllowed` in the phone protocol: unset or true. */
+    fun helperModelAllowed(bot: Bot): Boolean =
+        bot.helperModel == null || bot.helperModel == JsonNull || (bot.helperModel as? JsonPrimitive)?.booleanOrNull == true
+
+    /** What the copy takes from its source, patched in one request. */
+    fun profile(source: Bot): JsonObject = buildJsonObject {
+        put("name", "${source.name} copy")
+        put("title", source.title)
+        put("description", source.description)
+        source.soul?.let { put("soul", it) }
+        put("notifications", source.notifications)
+        put(
+            "modelSelection",
+            buildJsonObject {
+                put("instanceId", source.modelSelection.instanceId)
+                put("model", source.modelSelection.model)
+                source.modelSelection.effort?.let { put("effort", it) }
+            },
+        )
+        source.computer?.let { put("computer", it) }
+        source.cloudBackend?.let { put("cloudBackend", it) }
+        source.autoStartVps?.let { put("autoStartVps", it) }
+        source.vpsAlias?.let { put("vpsAlias", it) }
+        source.avatarUrl?.let { put("avatarUrl", it) }
+        source.avatarCrop?.let { put("avatarCrop", it.name.lowercase()) }
+        source.avatarZoom?.let { put("avatarZoom", it) }
+        source.avatarFocusX?.let { put("avatarFocusX", it) }
+        source.avatarFocusY?.let { put("avatarFocusY", it) }
+    }
+}

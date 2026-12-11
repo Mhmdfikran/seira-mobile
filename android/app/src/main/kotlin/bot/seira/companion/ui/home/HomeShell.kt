@@ -1,5 +1,11 @@
 package bot.seira.companion.ui.home
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import bot.seira.companion.ui.SettingsPolicy
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -85,6 +91,7 @@ internal fun HomeShell(navigator: CompanionNavigator, callsEnabled: Boolean = Bu
         if (HomeShellRules.staleFilter(fleetLoaded, departments.map { it.name }, sectionFilter)) navigator.showChats(null)
     }
 
+    val context = LocalContext.current
     val closeDrawer = { drawerOpen = false }
     val go: (Destination) -> Unit = { destination ->
         drawerOpen = false
@@ -114,6 +121,10 @@ internal fun HomeShell(navigator: CompanionNavigator, callsEnabled: Boolean = Bu
         onCalendar = { go(Destination.Calendar) },
         onConnectedApps = { go(Destination.ConnectedApps) },
         onAiUsage = { go(Destination.AiUsage) },
+        onRequestFeature = {
+            drawerOpen = false
+            openExternal(context, SettingsPolicy.FEATURE_REQUEST_URL)
+        },
         onSettings = { go(Destination.Settings) },
         onNew = {
             drawerOpen = false
@@ -239,4 +250,11 @@ internal object HomeShellRules {
     /** A department filter is dropped only after the fleet has arrived, so a restored filter survives the wait. */
     fun staleFilter(fleetLoaded: Boolean, departments: List<String>, filter: String?): Boolean =
         fleetLoaded && filter != null && filter !in departments
+}
+
+private fun openExternal(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+    }
 }

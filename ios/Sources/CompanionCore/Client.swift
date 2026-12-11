@@ -2024,6 +2024,23 @@ public struct CompanionClient: Sendable {
         ).activeLeafId
     }
 
+    public func pauseState() async throws -> PauseState {
+        try await send(try makeRequest("GET", "/api/paused"), as: PauseState.self)
+    }
+
+    /// Pauses or resumes one bot (`id`), or every bot when `id` is nil.
+    public func setPaused(id: String?, paused: Bool) async throws -> PauseState {
+        var body: [String: Any] = ["paused": paused]
+        if let id {
+            guard Self.validRouteID(id) else { throw APIError.badURL }
+            body["kind"] = "bot"
+            body["id"] = id
+        } else {
+            body["kind"] = "all"
+        }
+        return try await send(try makeRequest("POST", "/api/paused", body: body), as: PauseState.self)
+    }
+
     public func createTask(botId: String, title: String? = nil) async throws -> Bot {
         var body: [String: Any] = [:]
         if let title, !title.isEmpty { body["title"] = title }

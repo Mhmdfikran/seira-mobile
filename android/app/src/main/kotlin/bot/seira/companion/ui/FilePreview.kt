@@ -88,6 +88,7 @@ enum class FilePreviewKind {
     MARKDOWN,
     /** Monospace, in the app. */
     TEXT,
+    PDF,
     /** Handed to whatever app opens it — Android's Quick Look. */
     OTHER,
 }
@@ -103,6 +104,7 @@ object FilePreviewRules {
         if (mime.startsWith("image/") || suffix in setOf("png", "jpg", "jpeg", "gif", "webp")) {
             return FilePreviewKind.IMAGE
         }
+        if (mime == "application/pdf" || suffix == "pdf") return FilePreviewKind.PDF
         if (mime == "text/markdown" || suffix == "md" || suffix == "markdown") return FilePreviewKind.MARKDOWN
         if (mime.startsWith("text/") || mime == "application/json") return FilePreviewKind.TEXT
         return FilePreviewKind.OTHER
@@ -554,6 +556,7 @@ internal fun FilePreviewSheet(
                             )
                         }
                     }
+                    FilePreviewKind.PDF -> PdfFilePreview(item)
                     FilePreviewKind.OTHER -> GenericFilePreview(item)
                 }
             }
@@ -586,7 +589,7 @@ private fun FullScreenImage(item: FilePreviewItem) {
 }
 
 @Composable
-private fun ZoomableImage(image: ImageBitmap, name: String) {
+internal fun ZoomableImage(image: ImageBitmap, name: String, allowParentScroll: Boolean = false) {
     var scale by remember(image) { mutableFloatStateOf(1f) }
     var offset by remember(image) { mutableStateOf(Offset.Zero) }
     var viewport by remember(image) { mutableStateOf(IntSize.Zero) }
@@ -615,7 +618,7 @@ private fun ZoomableImage(image: ImageBitmap, name: String) {
                     translationX = offset.x
                     translationY = offset.y
                 }
-                .transformable(transform),
+                .transformable(transform, canPan = { !allowParentScroll || scale > 1f }),
         )
         if (scale > 1.01f) {
             TextButton(
@@ -656,7 +659,7 @@ object ImagePanRules {
 }
 
 @Composable
-private fun GenericFilePreview(item: FilePreviewItem) {
+internal fun GenericFilePreview(item: FilePreviewItem) {
     val suffix = item.filename.substringAfterLast('.', "file").uppercase().take(8)
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),

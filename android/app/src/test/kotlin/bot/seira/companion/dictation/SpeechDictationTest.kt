@@ -596,6 +596,24 @@ class SpeechDictationTest {
     }
 
     @Test
+    fun aListenUntilPauseEndsWithTheFirstPhraseOrWithSilence() {
+        val fake = FakeEngineFactory()
+        val dictation = newDictation(fake, granted = true)
+        dictation.hold(untilPause = true)
+        fake.engine!!.listener!!.onReady()
+        fake.engine!!.listener!!.onFinal("check the logs")
+        assertFalse(dictation.isListening.value)
+        assertEquals("check the logs", dictation.transcript.value)
+
+        dictation.hold(untilPause = true)
+        fake.engine!!.listener!!.onReady()
+        fake.engine!!.listener!!.onError(SpeechEngine.ErrorKind.SILENCE)
+        assertFalse(dictation.isListening.value || dictation.isStarting.value)
+        assertNull(dictation.error.value)
+        assertEquals("", dictation.transcript.value)
+    }
+
+    @Test
     fun silenceOutsideAHeldListenStillEndsWithAnError() {
         val fake = FakeEngineFactory()
         val dictation = newDictation(fake, granted = true)

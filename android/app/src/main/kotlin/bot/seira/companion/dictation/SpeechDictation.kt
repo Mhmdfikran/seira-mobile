@@ -93,6 +93,8 @@ class SpeechDictation internal constructor(
     /** Hold-to-talk: the words of every phrase stay, and only [release] or [stop] ends the listen. */
     private var holding: Boolean = false
     private var releasing: Boolean = false
+    /** A held listen that the first pause after words, or silence, ends. */
+    private var untilPause: Boolean = false
     private var settled: String = ""
     private var phrase: String = ""
 
@@ -126,9 +128,9 @@ class SpeechDictation internal constructor(
         synchronized(lock) { stopLocked() }
     }
 
-    /** Listen until [release]. A pause in the speech does not end the listen. */
-    fun hold() {
-        synchronized(lock) { startLocked(capturing = "", hold = true) }
+    /** Listen until [release]. A pause in the speech ends the listen only with [untilPause]. */
+    fun hold(untilPause: Boolean = false) {
+        synchronized(lock) { startLocked(capturing = "", hold = true, untilPause = untilPause) }
     }
 
     /** Ask the recognizer for its last words. The listen ends when they arrive; the caller limits the wait with [stop]. */
@@ -198,9 +200,10 @@ class SpeechDictation internal constructor(
         }
     }
 
-    private fun startLocked(capturing: String, hold: Boolean = false) {
+    private fun startLocked(capturing: String, hold: Boolean = false, untilPause: Boolean = false) {
         if (_isListening.value || _isStarting.value) return
         holding = hold
+        this.untilPause = untilPause
         releasing = false
         settled = ""
         phrase = ""
@@ -465,7 +468,7 @@ class SpeechDictation internal constructor(
         override fun onFinal(text: String) {
             synchronized(lock) {
                 if (!live() || !_isListening.value) return
-                if (releasing) {
+                if (releasing || (untilPause && ready)) {
                     hearLocked(text)
                     stopLocked()
                     return
@@ -516,7 +519,9 @@ class SpeechDictation internal constructor(
                         )
                     }
                     SpeechEngine.ErrorKind.SILENCE ->
-                        if (holding && ready) {
+                        if (untilPause && ready) {
+                            stopLocked()
+                        } else if (holding && ready) {
                             keepListeningLocked(openers, locales, openerIndex, localeIndex, gen)
                         } else {
                             runtimeFailureLocked(openers, locales, openerIndex, gen)

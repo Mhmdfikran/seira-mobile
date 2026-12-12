@@ -1,24 +1,118 @@
 package bot.seira.companion.assistant
 
-import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import bot.seira.companion.SeiraApp
+import bot.seira.companion.core.Chat
+import bot.seira.companion.dictation.SpeechDictation
+import bot.seira.companion.dictation.preferredLanguageTags
+import bot.seira.companion.locale.AppLanguage
 import bot.seira.companion.notifications.LocalNotificationPoster
+import bot.seira.companion.notifications.NotificationIntents
 import bot.seira.companion.tile.NewTaskIntents
+import bot.seira.companion.ui.CompanionTheme
+import bot.seira.companion.widget.WidgetSnapshotStore
 
 /**
- * The assistant gesture of Android: opens a new message to the chief of staff and starts dictation.
+ * The assistant gesture of Android: a panel on top of the current app that listens for a message to the chief of staff.
  *
- * Any app can send `ACTION_ASSIST`. So this reads nothing from the intent, never sends a message and never starts a
- * call. It asks for dictation only when the person chose Seira as the assistant, and the words stay in the draft.
+ * Any app can send `ACTION_ASSIST`. So this reads nothing from the intent, sends nothing before the person taps Send and
+ * never starts a call. It listens only when the person chose Seira as the assistant, and shows nothing on a locked phone.
  */
-class AssistActivity : Activity() {
+class AssistActivity : ComponentActivity() {
+    /** The panel was on the screen, so leaving it closes it. Behind the lock screen it waits for the unlock. */
+    private var shown = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val composer = NewTaskIntents.intent(this)
-        if (DefaultAssistant.isSeira(this)) {
-            composer.getStringExtra(LocalNotificationPoster.EXTRA_THREAD_ID)?.let { AssistDictation.request(it) }
+        val threadId = composer.getStringExtra(LocalNotificationPoster.EXTRA_THREAD_ID)
+        val app = applicationContext as? SeiraApp
+        val assistant = threadId != null && DefaultAssistant.isSeira(this)
+        if (app == null || !assistant || !app.permissions.recordAudioGranted()) {
+            // The chat can ask for the microphone and starts dictation after that.
+            if (assistant) AssistDictation.request(threadId)
+            startActivity(composer)
+            finish()
+            return
         }
-        startActivity(composer)
+        // The system restores a panel whose words are gone.
+        if (savedInstanceState != null) return finish()
+        if (locked()) unlock()
+        showPanel(app)
+    }
+
+    private fun showPanel(app: SeiraApp) {
+        enableEdgeToEdge()
+        val dictation = SpeechDictation(
+            context = this,
+            hasRecordAudio = { app.permissions.recordAudioGranted() },
+            requestRecordAudio = { it(app.permissions.recordAudioGranted()) },
+            preferredLanguages = { preferredLanguageTags(this) },
+            chosenLanguage = { app.chatPreferences.voiceLanguage.value },
+        )
+        val chiefName = WidgetSnapshotStore.forContext(this).read()?.chief?.name
+        setContent {
+            val themeMode by app.chatPreferences.themeMode.collectAsState()
+            CompanionTheme(mode = themeMode) {
+                AssistPanel(
+                    session = app.session,
+                    dictation = dictation,
+                    calls = app.liveCalls.state,
+                    preferences = app.chatPreferences,
+                    avatars = app.avatars,
+                    savedName = chiefName,
+                    canListen = { !locked() },
+                    onOpenChat = ::openChat,
+                    onClose = ::finish,
+                )
+            }
+        }
+    }
+
+    private fun openChat(chat: Chat.BotChat) {
+        startActivity(
+            NotificationIntents.openIntent(this, chat.bot.id, chat.bot.threadId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
         finish()
+    }
+
+    private fun locked() = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+
+    private fun unlock() {
+        getSystemService(KeyguardManager::class.java)?.requestDismissKeyguard(
+            this,
+            object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissCancelled() = finish()
+                override fun onDismissError() = finish()
+            },
+        )
+    }
+
+    /** The gesture again closes the panel. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        finish()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!locked()) shown = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (shown) finish()
     }
 }

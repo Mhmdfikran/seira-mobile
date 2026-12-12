@@ -1,6 +1,8 @@
 package bot.seira.companion.assistant
 
+import android.Manifest
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.role.RoleManager
 import android.content.Intent
 import android.provider.Settings
@@ -75,6 +77,47 @@ class AssistActivityTest {
         gesture()
         assertEquals("chief-thread", AssistDictation.requests.value?.threadId)
         assertTrue(AssistDictation.take("chief-thread"))
+    }
+
+    /** Seira is the assistant, may use the microphone and knows its chief of staff. */
+    private fun ready() {
+        WidgetSnapshotStore.forContext(context).write(
+            WidgetSnapshot(writtenAt = 1, connectionId = "c", chief = WidgetSnapshot.Chief("chief", "Seira", threadId = "chief-thread")),
+        )
+        shadowOf(context).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        val roles = shadowOf(context.getSystemService(RoleManager::class.java))
+        roles.addAvailableRole(RoleManager.ROLE_ASSISTANT)
+        roles.addHeldRole(RoleManager.ROLE_ASSISTANT)
+    }
+
+    @Test
+    fun `the gesture shows the panel over the app, and the gesture again or leaving closes it`() {
+        ready()
+        val again = Robolectric.buildActivity(AssistActivity::class.java, Intent(Intent.ACTION_ASSIST)).setup()
+        assertNull(shadowOf(again.get()).nextStartedActivity)
+        assertFalse(again.get().isFinishing)
+        again.newIntent(Intent(Intent.ACTION_ASSIST))
+        assertTrue(again.get().isFinishing)
+
+        // The running app has no computer, and cleared the saved chief.
+        ready()
+        val left = Robolectric.buildActivity(AssistActivity::class.java, Intent(Intent.ACTION_ASSIST)).setup()
+        left.pause()
+        assertFalse(left.get().isFinishing)
+        left.stop()
+        assertTrue(left.get().isFinishing)
+    }
+
+    @Test
+    fun `on a locked phone the panel waits for the unlock`() {
+        ready()
+        val keyguard = shadowOf(context.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        val panel = Robolectric.buildActivity(AssistActivity::class.java, Intent(Intent.ACTION_ASSIST)).create().start().stop()
+        assertFalse(panel.get().isFinishing)
+        keyguard.setKeyguardLocked(false)
+        panel.restart().start().resume().pause().stop()
+        assertTrue(panel.get().isFinishing)
     }
 
     @Test

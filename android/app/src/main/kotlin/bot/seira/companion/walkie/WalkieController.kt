@@ -63,13 +63,24 @@ internal class WalkieController(
     private var hearing: Job? = null
     private var inFront = true
 
-    fun pressBegan() {
+    /** Listen without a held button: the first pause after words ends it, or [pressEnded]. */
+    fun listen() = begin(untilPause = true)
+
+    fun pressBegan() = begin(untilPause = false)
+
+    private fun begin(untilPause: Boolean) {
         if (phase !in TALKABLE) return
         speaker.stop()
         _state.update { it.copy(phase = WalkiePhase.LISTENING, heard = "", note = null) }
         hearing?.cancel()
-        dictation.hold()
+        dictation.hold(untilPause)
         hearing = scope.launch {
+            if (untilPause) {
+                launch {
+                    awaitSilence()
+                    pressEnded()
+                }
+            }
             dictation.transcript.collect { words ->
                 if (phase == WalkiePhase.LISTENING || phase == WalkiePhase.TRANSCRIBING) _state.update { it.copy(heard = words) }
             }
@@ -81,9 +92,7 @@ internal class WalkieController(
         _state.update { it.copy(phase = WalkiePhase.TRANSCRIBING) }
         dictation.release()
         scope.launch {
-            withTimeoutOrNull(FINAL_WORDS_MS) {
-                combine(dictation.isListening, dictation.isStarting) { listening, starting -> listening || starting }.first { !it }
-            }
+            withTimeoutOrNull(FINAL_WORDS_MS) { awaitSilence() }
             dictation.stop()
             hearing?.cancel()
             if (phase != WalkiePhase.TRANSCRIBING) return@launch
@@ -95,6 +104,10 @@ internal class WalkieController(
                 _state.update { it.copy(phase = WalkiePhase.REVIEW, heard = words, draft = words) }
             }
         }
+    }
+
+    private suspend fun awaitSilence() {
+        combine(dictation.isListening, dictation.isStarting) { listening, starting -> listening || starting }.first { !it }
     }
 
     fun edit(draft: String) {

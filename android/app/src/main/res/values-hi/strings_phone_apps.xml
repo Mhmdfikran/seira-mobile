@@ -4,7 +4,7 @@
     <string name="phone_apps_calendar">कैलेंडर</string>
     <string name="phone_apps_calendar_body">बॉट इस फ़ोन का कैलेंडर पढ़ और बदल सकते हैं।</string>
     <string name="phone_apps_reminders">रिमाइंडर और अलार्म</string>
-    <string name="phone_apps_reminders_body">बॉट ऐसे रिमाइंडर और अलार्म सेट कर सकते हैं जो इस फ़ोन पर बजते हैं।</string>
+    <string name="phone_apps_reminders_body">बॉट ऐसे रिमाइंडर, अलार्म और कॉल सेट कर सकते हैं जो इस फ़ोन पर बजते हैं।</string>
     <string name="phone_apps_exact">सटीक अलार्म की अनुमति दें</string>
     <string name="phone_apps_exact_body">इसके बिना अलार्म कुछ मिनट देर से बज सकता है।</string>
     <string name="phone_apps_upcoming">आपके बॉट ने सेट किए</string>

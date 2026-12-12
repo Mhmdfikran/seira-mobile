@@ -4,7 +4,7 @@
     <string name="phone_apps_calendar">Calendario</string>
     <string name="phone_apps_calendar_body">I bot possono leggere e modificare il calendario di questo telefono.</string>
     <string name="phone_apps_reminders">Promemoria e sveglie</string>
-    <string name="phone_apps_reminders_body">I bot possono impostare promemoria e sveglie che suonano su questo telefono.</string>
+    <string name="phone_apps_reminders_body">I bot possono impostare promemoria, sveglie e chiamate che suonano su questo telefono.</string>
     <string name="phone_apps_exact">Consenti sveglie esatte</string>
     <string name="phone_apps_exact_body">Senza questo, una sveglia può suonare con qualche minuto di ritardo.</string>
     <string name="phone_apps_upcoming">Impostati dai tuoi bot</string>

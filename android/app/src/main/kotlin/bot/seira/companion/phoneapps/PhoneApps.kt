@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
+import bot.seira.companion.BuildConfig
 import bot.seira.companion.core.PhoneCapability
 import bot.seira.companion.core.PhoneJob
 import bot.seira.companion.core.PhoneJobApi
@@ -38,6 +39,7 @@ data class PhoneAppsState(
     val calendarGranted: Boolean = false,
     val notificationsOn: Boolean = false,
     val exactAlarms: Boolean = true,
+    val fullScreenCalls: Boolean = true,
 ) {
     val calendar: Boolean get() = calendarWanted && calendarGranted
     val reminders: Boolean get() = remindersWanted && notificationsOn
@@ -87,9 +89,15 @@ class PhoneApps internal constructor(
     private val appVersion: String,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    constructor(context: Context, deviceName: () -> String, appVersion: String) : this(
+    constructor(context: Context, deviceName: () -> String, appVersion: String, inCall: () -> Boolean) : this(
         preferences = PhoneAppsPreferences(context),
-        reminders = ReminderCenter(PhoneReminderStore(context), ReminderAlarms(context), ReminderNotifications(context)),
+        reminders = ReminderCenter(
+            PhoneReminderStore(context),
+            ReminderAlarms(context),
+            ReminderNotifications(context),
+            callsEnabled = BuildConfig.LIVE_CALLS,
+            inCall = inCall,
+        ),
         calendar = PhoneCalendar(context.contentResolver),
         calendarGranted = {
             CALENDAR_PERMISSIONS.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
@@ -99,7 +107,7 @@ class PhoneApps internal constructor(
         appVersion = appVersion,
     )
 
-    private val reminderTools = PhoneReminders(reminders.store, exact = reminders::exactAllowed)
+    private val reminderTools = PhoneReminders(reminders.store, exact = reminders::exactAllowed, calls = BuildConfig.LIVE_CALLS)
     private val _state = MutableStateFlow(read())
     val state: StateFlow<PhoneAppsState> = _state.asStateFlow()
 
@@ -181,7 +189,7 @@ class PhoneApps internal constructor(
             when (capability) {
                 PhoneCapability.CALENDAR -> calendar.run(job.tool, arguments)
                 PhoneCapability.REMINDERS -> reminderTools.run(job.tool, arguments).also {
-                    if (job.tool != "PHONE_LIST_REMINDERS") reminders.schedule()
+                    if (job.tool != "PHONE_LIST_REMINDERS") reminders.changed()
                 }
             },
         )
@@ -193,6 +201,7 @@ class PhoneApps internal constructor(
         calendarGranted = calendarGranted(),
         notificationsOn = notificationsOn(),
         exactAlarms = reminders.exactAllowed(),
+        fullScreenCalls = !BuildConfig.LIVE_CALLS || reminders.fullScreenAllowed(),
     )
 
     companion object {

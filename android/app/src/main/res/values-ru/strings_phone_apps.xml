@@ -4,7 +4,7 @@
     <string name="phone_apps_calendar">Календарь</string>
     <string name="phone_apps_calendar_body">Боты могут читать и менять календарь на этом телефоне.</string>
     <string name="phone_apps_reminders">Напоминания и будильники</string>
-    <string name="phone_apps_reminders_body">Боты могут ставить напоминания и будильники, которые звонят на этом телефоне.</string>
+    <string name="phone_apps_reminders_body">Боты могут ставить напоминания, будильники и звонки, которые звонят на этом телефоне.</string>
     <string name="phone_apps_exact">Разрешить точные будильники</string>
     <string name="phone_apps_exact_body">Без этого будильник может прозвонить на несколько минут позже.</string>
     <string name="phone_apps_upcoming">Поставили ваши боты</string>

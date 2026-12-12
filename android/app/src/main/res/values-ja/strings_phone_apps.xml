@@ -4,7 +4,7 @@
     <string name="phone_apps_calendar">カレンダー</string>
     <string name="phone_apps_calendar_body">ボットがこのスマートフォンのカレンダーを読み取り、変更できます。</string>
     <string name="phone_apps_reminders">リマインダーとアラーム</string>
-    <string name="phone_apps_reminders_body">ボットが、このスマートフォンで鳴るリマインダーとアラームを設定できます。</string>
+    <string name="phone_apps_reminders_body">ボットが、このスマートフォンで鳴るリマインダー、アラーム、通話を設定できます。</string>
     <string name="phone_apps_exact">正確なアラームを許可</string>
     <string name="phone_apps_exact_body">許可しないと、アラームが数分遅れて鳴ることがあります。</string>
     <string name="phone_apps_upcoming">ボットが設定したもの</string>

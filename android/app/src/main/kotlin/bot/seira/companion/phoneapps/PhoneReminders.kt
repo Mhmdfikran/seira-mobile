@@ -20,6 +20,8 @@ internal class PhoneReminders(
     private val store: PhoneReminderStore,
     /** False when the phone may ring some minutes late. */
     private val exact: () -> Boolean = { true },
+    /** False in a build without Live calls. Its list "Calls" then shows notifications only. */
+    private val calls: Boolean = true,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val clock: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -100,7 +102,7 @@ internal class PhoneReminders(
     }
 
     private fun lists() = buildJsonArray {
-        ReminderList.entries.forEach { list ->
+        ReminderList.entries.filter { calls || it != ReminderList.CALLS }.forEach { list ->
             add(
                 buildJsonObject {
                     put("name", list.title)

@@ -4,7 +4,7 @@
     <string name="phone_apps_calendar">Calendrier</string>
     <string name="phone_apps_calendar_body">Les bots peuvent lire et modifier le calendrier de ce téléphone.</string>
     <string name="phone_apps_reminders">Rappels et alarmes</string>
-    <string name="phone_apps_reminders_body">Les bots peuvent régler des rappels et des alarmes qui sonnent sur ce téléphone.</string>
+    <string name="phone_apps_reminders_body">Les bots peuvent régler des rappels, des alarmes et des appels qui sonnent sur ce téléphone.</string>
     <string name="phone_apps_exact">Autoriser les alarmes exactes</string>
     <string name="phone_apps_exact_body">Sans cela, une alarme peut sonner avec quelques minutes de retard.</string>
     <string name="phone_apps_upcoming">Réglés par vos bots</string>

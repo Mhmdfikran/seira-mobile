@@ -4,7 +4,7 @@
     <string name="phone_apps_calendar">캘린더</string>
     <string name="phone_apps_calendar_body">봇이 이 휴대폰의 캘린더를 읽고 변경할 수 있습니다.</string>
     <string name="phone_apps_reminders">미리 알림 및 알람</string>
-    <string name="phone_apps_reminders_body">봇이 이 휴대폰에서 울리는 미리 알림과 알람을 설정할 수 있습니다.</string>
+    <string name="phone_apps_reminders_body">봇이 이 휴대폰에서 울리는 미리 알림, 알람, 전화를 설정할 수 있습니다.</string>
     <string name="phone_apps_exact">정확한 알람 허용</string>
     <string name="phone_apps_exact_body">허용하지 않으면 알람이 몇 분 늦게 울릴 수 있습니다.</string>
     <string name="phone_apps_upcoming">봇이 설정한 항목</string>

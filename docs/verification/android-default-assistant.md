@@ -7,8 +7,9 @@ gesture shows a panel on top of the current app.
 ## Rules
 
 - The microphone stays off until the person taps Talk. The first pause after
-  words ends the listen. The words go to the chief of staff only after Send, and the phone reads the
-  answer aloud, with the rules of [Walkie](android-walkie.md).
+  words ends the listen. The words go to the chief of staff only after Send,
+  and the phone reads the answer aloud, with the rules of
+  [Walkie](android-walkie.md).
 - Another app can send the same intent. So the activity reads nothing from the
   intent, never turns on the microphone by itself, sends nothing by itself and
   never starts a Live call. The assistant role does not change this, because

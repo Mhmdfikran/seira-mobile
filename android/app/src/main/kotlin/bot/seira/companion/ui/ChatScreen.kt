@@ -73,10 +73,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import bot.seira.companion.assistant.AssistDictation
 import bot.seira.companion.BuildConfig
 import bot.seira.companion.R
 import bot.seira.companion.audio.MicrophoneAccess
@@ -718,15 +715,6 @@ private fun LoadedChat(
     }
     LaunchedEffect(dictationListening) {
         if (dictationListening) focusManager.clearFocus()
-    }
-    // The assistant gesture starts dictation in the chat that it opened.
-    LaunchedEffect(threadId, lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            AssistDictation.requests.collect { request ->
-                if (request?.threadId != threadId || !AssistDictation.take(threadId)) return@collect
-                if (!liveCalls.state.value.holdsMedia && !dictation.locksComposer()) dictation.toggle(capturing = composer.text)
-            }
-        }
     }
     // Stop when computer / tasks / profile / plus open — matching ChatView.swift.
     LaunchedEffect(showingPlus) { if (showingPlus) dictation.stop() }

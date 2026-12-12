@@ -24,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSpeechRecognizer
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -61,24 +62,6 @@ class AssistActivityTest {
         assertTrue(activity.isFinishing)
     }
 
-    @Test
-    fun `another app cannot start dictation when seira is not the assistant`() {
-        WidgetSnapshotStore.forContext(context).write(
-            WidgetSnapshot(writtenAt = 1, connectionId = "c", chief = WidgetSnapshot.Chief("chief", "Seira", threadId = "chief-thread")),
-        )
-        fun gesture() = Robolectric.buildActivity(AssistActivity::class.java, Intent(Intent.ACTION_ASSIST)).create()
-
-        gesture()
-        assertNull(AssistDictation.requests.value)
-
-        val roles = shadowOf(context.getSystemService(RoleManager::class.java))
-        roles.addAvailableRole(RoleManager.ROLE_ASSISTANT)
-        roles.addHeldRole(RoleManager.ROLE_ASSISTANT)
-        gesture()
-        assertEquals("chief-thread", AssistDictation.requests.value?.threadId)
-        assertTrue(AssistDictation.take("chief-thread"))
-    }
-
     /** Seira is the assistant, may use the microphone and knows its chief of staff. */
     private fun ready() {
         WidgetSnapshotStore.forContext(context).write(
@@ -88,6 +71,16 @@ class AssistActivityTest {
         val roles = shadowOf(context.getSystemService(RoleManager::class.java))
         roles.addAvailableRole(RoleManager.ROLE_ASSISTANT)
         roles.addHeldRole(RoleManager.ROLE_ASSISTANT)
+    }
+
+    @Test
+    fun `another app cannot turn on the microphone, even when seira is the assistant and may record`() {
+        ready()
+        val sent = Intent(Intent.ACTION_ASSIST).putExtra("dictate", true)
+        val panel = Robolectric.buildActivity(AssistActivity::class.java, sent).setup()
+
+        assertFalse(panel.get().isFinishing)
+        assertNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
     }
 
     @Test
@@ -118,16 +111,6 @@ class AssistActivityTest {
         keyguard.setKeyguardLocked(false)
         panel.restart().start().resume().pause().stop()
         assertTrue(panel.get().isFinishing)
-    }
-
-    @Test
-    fun `one chat takes a fresh request once`() {
-        AssistDictation.request("a", now = 100)
-        assertFalse(AssistDictation.take("b", now = 100))
-        assertTrue(AssistDictation.take("a", now = 200))
-        assertFalse(AssistDictation.take("a", now = 200))
-        AssistDictation.request("a", now = 100)
-        assertFalse(AssistDictation.take("a", now = 60_000))
     }
 
     @Test

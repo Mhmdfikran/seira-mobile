@@ -237,8 +237,8 @@
           The assistant gesture, when the person chose Seira as the digital
           assistant app. Exported, because the system starts it and lists the
           app by it. It ignores its Intent and shows a panel on top of the
-          current app; nothing is sent before the person taps Send, and it
-          never starts a call. configChanges: the spoken words are never saved,
+          current app; the microphone stays off until the person taps Talk,
+          nothing is sent before Send, and it never starts a call. configChanges: the spoken words are never saved,
           so a rotation must not recreate it.
         -->
         <activity

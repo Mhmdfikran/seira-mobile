@@ -2,23 +2,18 @@ package bot.seira.companion.assistant
 
 import android.app.Activity
 import android.os.Bundle
-import bot.seira.companion.notifications.LocalNotificationPoster
 import bot.seira.companion.tile.NewTaskIntents
 
 /**
- * The assistant gesture of Android: opens a new message to the chief of staff and starts dictation.
+ * The assistant gesture of Android: opens a new message to the chief of staff.
  *
- * Any app can send `ACTION_ASSIST`. So this reads nothing from the intent, never sends a message and never starts a
- * call. It asks for dictation only when the person chose Seira as the assistant, and the words stay in the draft.
+ * Any app can send `ACTION_ASSIST`, and Android does not say who sent it. So this reads nothing from the intent, never
+ * turns on the microphone, never sends a message and never starts a call. The person taps the microphone in the chat.
  */
 class AssistActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val composer = NewTaskIntents.intent(this)
-        if (DefaultAssistant.isSeira(this)) {
-            composer.getStringExtra(LocalNotificationPoster.EXTRA_THREAD_ID)?.let { AssistDictation.request(it) }
-        }
-        startActivity(composer)
+        startActivity(NewTaskIntents.intent(this))
         finish()
     }
 }

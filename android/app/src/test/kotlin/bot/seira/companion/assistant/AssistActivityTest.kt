@@ -1,11 +1,14 @@
 package bot.seira.companion.assistant
 
+import android.Manifest
 import android.app.Application
 import android.app.role.RoleManager
 import android.content.Intent
+import android.os.Looper
 import android.provider.Settings
 import bot.seira.companion.MainActivity
 import bot.seira.companion.notifications.LocalNotificationPoster
+import bot.seira.companion.tile.NewTaskIntents
 import bot.seira.companion.tile.TalkIntents
 import bot.seira.companion.widget.WidgetSnapshot
 import bot.seira.companion.widget.WidgetSnapshotStore
@@ -22,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSpeechRecognizer
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -60,31 +64,23 @@ class AssistActivityTest {
     }
 
     @Test
-    fun `another app cannot start dictation when seira is not the assistant`() {
+    fun `another app cannot turn on the microphone, even when seira is the assistant and may record`() {
         WidgetSnapshotStore.forContext(context).write(
             WidgetSnapshot(writtenAt = 1, connectionId = "c", chief = WidgetSnapshot.Chief("chief", "Seira", threadId = "chief-thread")),
         )
-        fun gesture() = Robolectric.buildActivity(AssistActivity::class.java, Intent(Intent.ACTION_ASSIST)).create()
-
-        gesture()
-        assertNull(AssistDictation.requests.value)
-
+        shadowOf(context).grantPermissions(Manifest.permission.RECORD_AUDIO)
         val roles = shadowOf(context.getSystemService(RoleManager::class.java))
         roles.addAvailableRole(RoleManager.ROLE_ASSISTANT)
         roles.addHeldRole(RoleManager.ROLE_ASSISTANT)
-        gesture()
-        assertEquals("chief-thread", AssistDictation.requests.value?.threadId)
-        assertTrue(AssistDictation.take("chief-thread"))
-    }
 
-    @Test
-    fun `one chat takes a fresh request once`() {
-        AssistDictation.request("a", now = 100)
-        assertFalse(AssistDictation.take("b", now = 100))
-        assertTrue(AssistDictation.take("a", now = 200))
-        assertFalse(AssistDictation.take("a", now = 200))
-        AssistDictation.request("a", now = 100)
-        assertFalse(AssistDictation.take("a", now = 60_000))
+        val sent = Intent(Intent.ACTION_ASSIST).putExtra("dictate", true)
+        val assist = Robolectric.buildActivity(AssistActivity::class.java, sent).create().get()
+        val opened = assertNotNull(shadowOf(assist).nextStartedActivity)
+        val newTask = NewTaskIntents.intent(context)
+        assertEquals(newTask.action, opened.action)
+        assertEquals(newTask.extras?.keySet().orEmpty(), opened.extras?.keySet().orEmpty())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
     }
 
     @Test

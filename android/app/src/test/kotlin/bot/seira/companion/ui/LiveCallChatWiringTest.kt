@@ -17,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import bot.seira.companion.TestWaits
-import bot.seira.companion.assistant.AssistDictation
 import bot.seira.companion.audio.LiveCallPhase
 import bot.seira.companion.audio.LiveCallTransport
 import bot.seira.companion.audio.MicrophoneAccess
@@ -270,21 +269,6 @@ class LiveCallChatWiringTest {
         }
         compose.waitFor { compose.onAllNodesWithText("From your computer").fetchSemanticsNodes().isNotEmpty() }
         assertNewestAbove("Live call on another device")
-    }
-
-    @Test
-    fun `the assistant gesture starts dictation only in the chat it names`() {
-        mount { chatScreen() }
-        val dictation = scene.environment.dictation
-        compose.runOnIdle { AssistDictation.request("other-thread") }
-        compose.waitForIdle()
-        assertNull(dictation.error.value)
-
-        // The scene denies the microphone, so a start settles on the denied notice.
-        compose.runOnIdle { AssistDictation.request(fixture.threadId) }
-        compose.waitFor { compose.runOnIdle { dictation.error.value } != null }
-        assertNull(AssistDictation.requests.value)
-        assertTrue(requests.none { it.path == "/api/live/session" }, "the gesture never starts a call")
     }
 
     @Test

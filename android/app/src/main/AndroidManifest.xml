@@ -234,8 +234,8 @@
           The assistant gesture, when the person chose Seira as the digital
           assistant app. Exported, because the system starts it and lists the
           app by it. It ignores its Intent, opens the composer of the chief of
-          staff with dictation and finishes; it never sends a message or starts
-          a call.
+          staff and finishes; it never turns on the microphone, sends a message
+          or starts a call.
         -->
         <activity
             android:name=".assistant.AssistActivity"

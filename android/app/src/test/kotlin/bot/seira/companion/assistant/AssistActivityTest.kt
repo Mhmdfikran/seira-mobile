@@ -7,6 +7,8 @@ import android.provider.Settings
 import bot.seira.companion.MainActivity
 import bot.seira.companion.notifications.LocalNotificationPoster
 import bot.seira.companion.tile.TalkIntents
+import bot.seira.companion.widget.WidgetSnapshot
+import bot.seira.companion.widget.WidgetSnapshotStore
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +57,34 @@ class AssistActivityTest {
         assertNull(opened.getStringExtra(LocalNotificationPoster.EXTRA_BOT_ID))
         assertTrue(opened.action != TalkIntents.ACTION_TALK)
         assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun `another app cannot start dictation when seira is not the assistant`() {
+        WidgetSnapshotStore.forContext(context).write(
+            WidgetSnapshot(writtenAt = 1, connectionId = "c", chief = WidgetSnapshot.Chief("chief", "Seira", threadId = "chief-thread")),
+        )
+        fun gesture() = Robolectric.buildActivity(AssistActivity::class.java, Intent(Intent.ACTION_ASSIST)).create()
+
+        gesture()
+        assertNull(AssistDictation.requests.value)
+
+        val roles = shadowOf(context.getSystemService(RoleManager::class.java))
+        roles.addAvailableRole(RoleManager.ROLE_ASSISTANT)
+        roles.addHeldRole(RoleManager.ROLE_ASSISTANT)
+        gesture()
+        assertEquals("chief-thread", AssistDictation.requests.value?.threadId)
+        assertTrue(AssistDictation.take("chief-thread"))
+    }
+
+    @Test
+    fun `one chat takes a fresh request once`() {
+        AssistDictation.request("a", now = 100)
+        assertFalse(AssistDictation.take("b", now = 100))
+        assertTrue(AssistDictation.take("a", now = 200))
+        assertFalse(AssistDictation.take("a", now = 200))
+        AssistDictation.request("a", now = 100)
+        assertFalse(AssistDictation.take("a", now = 60_000))
     }
 
     @Test

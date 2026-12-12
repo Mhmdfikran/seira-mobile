@@ -21,10 +21,11 @@ import bot.seira.companion.ui.CompanionTheme
 import bot.seira.companion.widget.WidgetSnapshotStore
 
 /**
- * The assistant gesture of Android: a panel on top of the current app that listens for a message to the chief of staff.
+ * The assistant gesture of Android: a panel on top of the current app for a message to the chief of staff.
  *
- * Any app can send `ACTION_ASSIST`. So this reads nothing from the intent, sends nothing before the person taps Send and
- * never starts a call. It listens only when the person chose Seira as the assistant, and shows nothing on a locked phone.
+ * Any app can send `ACTION_ASSIST`, and Android does not say who sent it. So this reads nothing from the intent, turns on
+ * the microphone only when the person taps Talk, sends nothing before Send and never starts a call. It shows nothing on a
+ * locked phone.
  */
 class AssistActivity : ComponentActivity() {
     /** The panel was on the screen, so leaving it closes it. Behind the lock screen it waits for the unlock. */
@@ -39,10 +40,8 @@ class AssistActivity : ComponentActivity() {
         val composer = NewTaskIntents.intent(this)
         val threadId = composer.getStringExtra(LocalNotificationPoster.EXTRA_THREAD_ID)
         val app = applicationContext as? SeiraApp
-        val assistant = threadId != null && DefaultAssistant.isSeira(this)
-        if (app == null || !assistant || !app.permissions.recordAudioGranted()) {
-            // The chat can ask for the microphone and starts dictation after that.
-            if (assistant) AssistDictation.request(threadId)
+        val ready = threadId != null && DefaultAssistant.isSeira(this) && app?.permissions?.recordAudioGranted() == true
+        if (app == null || !ready) {
             startActivity(composer)
             finish()
             return
@@ -73,7 +72,6 @@ class AssistActivity : ComponentActivity() {
                     preferences = app.chatPreferences,
                     avatars = app.avatars,
                     savedName = chiefName,
-                    canListen = { !locked() },
                     onOpenChat = ::openChat,
                     onClose = ::finish,
                 )

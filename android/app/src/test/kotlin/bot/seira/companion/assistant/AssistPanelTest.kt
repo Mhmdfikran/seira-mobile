@@ -39,6 +39,8 @@ import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,7 +132,6 @@ class AssistPanelTest {
                         preferences = scene.environment.chatPreferences,
                         avatars = scene.environment.avatars,
                         savedName = "Scout",
-                        canListen = { true },
                         onOpenChat = opened::add,
                         onClose = { shown = false },
                         speaker = voice,
@@ -169,6 +170,11 @@ class AssistPanelTest {
         }
     }
 
+    private fun talk() {
+        compose.onNodeWithTag("assist-talk").performClick()
+        compose.waitForIdle()
+    }
+
     private fun hear(words: String) {
         compose.runOnIdle {
             engine.listener!!.onReady()
@@ -178,7 +184,20 @@ class AssistPanelTest {
     }
 
     @Test
-    fun `it listens at once, a pause shows the words, and Send brings the answer`() {
+    fun `the microphone stays off until a tap on Talk`() {
+        connect()
+        assertNull(engine.listener)
+        assertTrue(!scene.environment.dictation.locksComposer())
+        compose.onNodeWithTag("walkie-text").assertTextEquals("Tap Talk. You see the words before the phone sends them.")
+        shot("5-panel-open")
+
+        talk()
+        assertNotNull(engine.listener)
+    }
+
+    @Test
+    fun `Talk listens, a pause shows the words, and Send brings the answer`() {
+        talk()
         compose.runOnIdle {
             engine.listener!!.onReady()
             engine.listener!!.onPartial("check the")
@@ -208,6 +227,7 @@ class AssistPanelTest {
 
     @Test
     fun `silence explains itself and Talk listens again`() {
+        talk()
         compose.runOnIdle {
             engine.listener!!.onReady()
             engine.listener!!.onError(SpeechEngine.ErrorKind.SILENCE)
@@ -223,6 +243,8 @@ class AssistPanelTest {
 
     @Test
     fun `a tap outside closes it and stops the microphone, a tap inside does not`() {
+        talk()
+        compose.runOnIdle { assertTrue(scene.environment.dictation.locksComposer()) }
         compose.onNodeWithTag("assist-panel").performTouchInput { click(topCenter) }
         compose.runOnIdle { assertTrue(shown) }
         compose.onNodeWithTag("assist-scrim").performTouchInput { click(topCenter) }

@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,8 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.withResumed
 import bot.seira.companion.R
 import bot.seira.companion.audio.LiveCallSnapshot
 import bot.seira.companion.avatar.AvatarImageStore
@@ -59,7 +56,11 @@ import bot.seira.companion.walkie.rememberWalkieController
 import bot.seira.companion.walkie.walkieCopy
 import kotlinx.coroutines.flow.StateFlow
 
-/** The Walkie turn in a panel at the bottom of the screen: it listens at once, and a pause ends the listen. */
+/**
+ * The Walkie turn in a panel at the bottom of the screen. A pause ends the listen.
+ *
+ * Any app can open this panel, so the microphone starts only when the person taps Talk.
+ */
 @Composable
 internal fun AssistPanel(
     session: Session,
@@ -69,7 +70,6 @@ internal fun AssistPanel(
     avatars: AvatarImageStore,
     /** The chief of staff by name, while the computer is not connected yet. */
     savedName: String?,
-    canListen: () -> Boolean,
     onOpenChat: (Chat.BotChat) -> Unit,
     onClose: () -> Unit,
     speaker: WalkieSpeaker? = null,
@@ -84,11 +84,6 @@ internal fun AssistPanel(
     val inCall = calls.collectAsState().value.holdsMedia
     val target = fleet.talkChief()
     val name = target?.name ?: savedName
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(Unit) {
-        // Behind the lock screen the panel is not resumed.
-        owner.lifecycle.withResumed { if (canListen() && !calls.value.holdsMedia) controller.listen() }
-    }
 
     Box(Modifier.fillMaxSize()) {
         val close = stringResource(R.string.assistant_panel_close)

@@ -50,9 +50,12 @@ import bot.seira.companion.ui.theme.SeiraIcons
 import bot.seira.companion.ui.theme.SeiraType
 import bot.seira.companion.walkie.LiveCard
 import bot.seira.companion.walkie.ReviewBar
+import bot.seira.companion.walkie.WalkieController
 import bot.seira.companion.walkie.WalkiePhase
 import bot.seira.companion.walkie.WalkieSpeaker
+import bot.seira.companion.walkie.WalkieTarget
 import bot.seira.companion.walkie.rememberWalkieController
+import bot.seira.companion.walkie.targetGone
 import bot.seira.companion.walkie.walkieCopy
 import kotlinx.coroutines.flow.StateFlow
 
@@ -68,8 +71,8 @@ internal fun AssistPanel(
     calls: StateFlow<LiveCallSnapshot>,
     preferences: ChatPreferences,
     avatars: AvatarImageStore,
-    /** The chief of staff by name, while the computer is not connected yet. */
-    savedName: String?,
+    /** The conversation with the chief of staff, while the computer is not connected yet. */
+    saved: WalkieTarget?,
     onOpenChat: (Chat.BotChat) -> Unit,
     onClose: () -> Unit,
     speaker: WalkieSpeaker? = null,
@@ -82,8 +85,15 @@ internal fun AssistPanel(
     val fleet by session.state.collectAsState()
     val status by session.status.collectAsState()
     val inCall = calls.collectAsState().value.holdsMedia
-    val target = fleet.talkChief()
-    val name = target?.name ?: savedName
+    val connection by session.connection.collectAsState()
+    val voice by preferences.walkieVoice.collectAsState()
+    val chief = fleet.talkChief()
+    val next = WalkieTarget.of(connection?.id, chief) ?: saved
+    // Words that the person speaks or checks keep their bot, also when the chief of staff changes.
+    val addressed = state.phase in WalkieController.ADDRESSED || state.phase == WalkiePhase.SENDING
+    val target = if (addressed) state.target?.on(connection?.id, fleet) else chief
+    val lost = addressed && target == null && fleet.bots.isNotEmpty()
+    val name = if (lost) null else target?.name ?: state.target?.name?.takeIf { addressed } ?: saved?.name
 
     Box(Modifier.fillMaxSize()) {
         val close = stringResource(R.string.assistant_panel_close)
@@ -134,22 +144,40 @@ internal fun AssistPanel(
                         Text(computerStatusPhrase(status), style = SeiraType.caption, color = colors.ink3, modifier = Modifier.testTag("assist-status"))
                     }
                 }
+                ControlCircleButton(
+                    icon = if (voice) SeiraIcons.Volume2 else SeiraIcons.VolumeOff,
+                    contentDescription = stringResource(if (voice) R.string.walkie_voice_on else R.string.walkie_voice_off),
+                    onClick = {
+                        preferences.setWalkieVoice(!voice)
+                        if (voice) controller.silence()
+                    },
+                    modifier = Modifier.testTag("assist-voice"),
+                )
                 ControlCircleButton(SeiraIcons.X, close, onClick = onClose, modifier = Modifier.testTag("assist-close"))
             }
             LiveCard(
                 state = state,
                 targetName = name,
-                blocked = if (inCall) stringResource(R.string.assistant_panel_live_call) else null,
+                blocked = when {
+                    lost -> targetGone(state.target)
+                    inCall -> stringResource(R.string.assistant_panel_live_call)
+                    else -> null
+                },
                 copy = copy,
                 onEdit = controller::edit,
+                onAllowNetwork = {
+                    preferences.setNetworkSpeech(true)
+                    controller.clearNote()
+                },
                 modifier = Modifier.weight(1f, fill = false),
                 hint = R.string.assistant_panel_hint,
                 notHeard = R.string.assistant_panel_not_heard,
             )
             if (state.phase == WalkiePhase.REVIEW || state.phase == WalkiePhase.SENDING) {
-                ReviewBar(state, name, canSend = target != null, onDiscard = controller::discard) {
+                val other = if (lost && state.phase == WalkiePhase.REVIEW) WalkieTarget.of(connection?.id, chief) else null
+                ReviewBar(state, name, canSend = target != null, onDiscard = controller::discard, other = other, onChoose = controller::choose) {
                     haptics.play(HapticCue.SEND)
-                    controller.send(target)
+                    controller.send()
                 }
             } else {
                 Row(
@@ -171,7 +199,7 @@ internal fun AssistPanel(
                         modifier = Modifier.weight(1f),
                     ) {
                         haptics.play(HapticCue.SELECT)
-                        if (state.phase == WalkiePhase.LISTENING) controller.pressEnded() else controller.listen()
+                        if (state.phase == WalkiePhase.LISTENING) controller.pressEnded() else controller.listen(next)
                     }
                 }
             }

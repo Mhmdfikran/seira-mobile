@@ -36,6 +36,7 @@ import bot.seira.companion.ui.WiringScene
 import bot.seira.companion.ui.bot
 import bot.seira.companion.waitFor
 import bot.seira.companion.walkie.WalkieSpeaker
+import bot.seira.companion.walkie.WalkieTarget
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -78,7 +79,9 @@ class AssistPanelTest {
     private val voice = FakeVoice()
     private val opened = mutableListOf<Chat.BotChat>()
     private lateinit var scene: WiringScene
+    private var onDevice = true
     @Volatile private var sendCode = 200
+    @Volatile private var sendBody = """{"ok":true,"message":{"id":"u1"}}"""
     private val calls = MutableStateFlow(LiveCallSnapshot())
     private var shown by mutableStateOf(true)
 
@@ -91,7 +94,7 @@ class AssistPanelTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.method == "POST" && request.path == "/api/bots/bot-1/messages") {
                     sent += request
-                    return MockResponse().setResponseCode(sendCode).setHeader("Content-Type", "application/json").setBody("{}")
+                    return MockResponse().setResponseCode(sendCode).setHeader("Content-Type", "application/json").setBody(sendBody)
                 }
                 return MockResponse().setResponseCode(404)
             }
@@ -101,7 +104,7 @@ class AssistPanelTest {
             connection = Connection(id = "panel", name = "Desk", host = "127.0.0.1", port = server.port),
             fleet = Fleet(listOf(scout, nova), emptyList()),
             dictation = SpeechDictation(
-                engineFactory = { listOf(EngineOpener(isOnDevice = false) { engine }) },
+                engineFactory = { listOf(EngineOpener(isOnDevice = onDevice) { engine }) },
                 hasRecordAudio = { true },
                 requestRecordAudio = { it(true) },
                 focus = object : DictationAudioFocus {
@@ -132,7 +135,7 @@ class AssistPanelTest {
                         calls = calls,
                         preferences = scene.environment.chatPreferences,
                         avatars = scene.environment.avatars,
-                        savedName = "Scout",
+                        saved = WalkieTarget("panel", "bot-1", scout.threadId, "Scout"),
                         onOpenChat = opened::add,
                         onClose = { shown = false },
                         speaker = voice,
@@ -159,6 +162,16 @@ class AssistPanelTest {
         assertTrue(frames.tryEmit(StreamFrame(frame, seq = null)))
         compose.waitForIdle()
     }
+
+    /** The line of the person as the computer stored it, and the turn that it starts. */
+    private fun accepted(id: String = "u1", queueId: String? = null) =
+        frame(Frame.Message(scout.threadId, Message(id, Message.Role.USER, Message.Kind.TEXT, 2.0, text = "Mine", queueId = queueId)))
+
+    private fun answer(id: String, text: String) =
+        frame(Frame.Message(scout.threadId, Message(id, Message.Role.BOT, Message.Kind.TEXT, 3.0, text = text)))
+
+    private fun waitForText(text: String) =
+        compose.waitFor { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun shot(name: String) {
         val folder = System.getenv("WALKIE_SHOTS") ?: return
@@ -220,12 +233,43 @@ class AssistPanelTest {
             compose.onAllNodes(hasText("Scout is working on it")).fetchSemanticsNodes().size == 1
         }
 
-        frame(Frame.Message(scout.threadId, Message("m2", Message.Role.BOT, Message.Kind.TEXT, 2.0, text = "**Two** errors")))
+        accepted()
+        answer("m2", "**Two** errors")
         compose.waitFor { compose.runOnIdle { voice.spoken.isNotEmpty() } }
         assertEquals(listOf("Two errors."), voice.spoken)
         shot("7-panel-answer")
         compose.onNodeWithTag("assist-open").performClick()
         assertEquals("bot-1", opened.single().id)
+    }
+
+    @Test
+    fun `a new chief of staff does not get the words without a choice`() {
+        connect()
+        talk()
+        hear("hello")
+        frame(Frame.Bot(nova.copy(chiefOfStaff = true, messages = null)))
+        frame(Frame.BotDeleted("bot-1"))
+        waitForText("Scout is not available now. Choose who gets these words.")
+        compose.onNodeWithTag("walkie-send").assertDoesNotExist()
+        shot("9-panel-new-chief")
+        compose.onNodeWithText("Choose Nova").performClick()
+        compose.onNodeWithText("Send to Nova").assertExists()
+        compose.onNodeWithTag("walkie-draft").assertTextContains("hello")
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun `the panel can be muted`() {
+        connect()
+        compose.onNodeWithTag("assist-voice").performClick()
+        talk()
+        hear("hello")
+        compose.onNodeWithTag("walkie-send").performClick()
+        waitForText("Scout is working on it")
+        accepted()
+        answer("m2", "Hi.")
+        waitForText("Hi.")
+        assertTrue(voice.spoken.isEmpty())
     }
 
     @Test

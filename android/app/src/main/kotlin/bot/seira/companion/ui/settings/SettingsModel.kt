@@ -15,7 +15,7 @@ internal enum class SettingsGroup {
 
 internal enum class AppearanceRowKind { THEME, DISPLAY_LANGUAGE, BOT_COLOR_BUBBLES, TEXT_SIZE }
 
-internal enum class ChatRowKind { ACTIVITY, QUICK_REPLIES, DENSITY, VOICE_LANGUAGE, VOICE, CAPTIONS, ASSISTANT }
+internal enum class ChatRowKind { ACTIVITY, QUICK_REPLIES, DENSITY, VOICE_LANGUAGE, NETWORK_SPEECH, VOICE, CAPTIONS, ASSISTANT }
 
 internal object SettingsLayout {
     fun groups(
@@ -52,6 +52,7 @@ internal object SettingsLayout {
         add(ChatRowKind.QUICK_REPLIES)
         add(ChatRowKind.DENSITY)
         add(ChatRowKind.VOICE_LANGUAGE)
+        add(ChatRowKind.NETWORK_SPEECH)
         if (paired && callsEnabled) {
             add(ChatRowKind.VOICE)
             add(ChatRowKind.CAPTIONS)

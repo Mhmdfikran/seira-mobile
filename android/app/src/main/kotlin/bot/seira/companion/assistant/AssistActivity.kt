@@ -18,6 +18,7 @@ import bot.seira.companion.notifications.LocalNotificationPoster
 import bot.seira.companion.notifications.NotificationIntents
 import bot.seira.companion.tile.NewTaskIntents
 import bot.seira.companion.ui.CompanionTheme
+import bot.seira.companion.walkie.WalkieTarget
 import bot.seira.companion.widget.WidgetSnapshotStore
 
 /**
@@ -61,7 +62,9 @@ class AssistActivity : ComponentActivity() {
             preferredLanguages = { preferredLanguageTags(this) },
             chosenLanguage = { app.chatPreferences.voiceLanguage.value },
         )
-        val chiefName = WidgetSnapshotStore.forContext(this).read()?.chief?.name
+        val saved = WidgetSnapshotStore.forContext(this).read()?.let { snapshot ->
+            snapshot.chief?.let { WalkieTarget(snapshot.connectionId, it.botId, it.threadId, it.name) }
+        }
         setContent {
             val themeMode by app.chatPreferences.themeMode.collectAsState()
             CompanionTheme(mode = themeMode) {
@@ -71,7 +74,7 @@ class AssistActivity : ComponentActivity() {
                     calls = app.liveCalls.state,
                     preferences = app.chatPreferences,
                     avatars = app.avatars,
-                    savedName = chiefName,
+                    saved = saved,
                     onOpenChat = ::openChat,
                     onClose = ::finish,
                 )

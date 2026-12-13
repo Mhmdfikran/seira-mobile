@@ -100,6 +100,7 @@ internal fun SettingsScreen(
     val themeMode by environment.chatPreferences.themeMode.collectAsState()
     val rosterDensity by environment.chatPreferences.rosterDensity.collectAsState()
     val voiceLanguage by environment.chatPreferences.voiceLanguage.collectAsState()
+    val networkSpeech by environment.chatPreferences.networkSpeech.collectAsState()
     val liveCaptions by environment.chatPreferences.liveCaptions.collectAsState()
     val advancedMode by environment.chatPreferences.advancedMode.collectAsState()
     val botColorBubbles by environment.chatPreferences.botColorBubbles.collectAsState()
@@ -374,6 +375,14 @@ internal fun SettingsScreen(
                                                         ?: stringResource(R.string.settings_language_follow_phone),
                                                 )
                                             },
+                                        )
+
+                                        ChatRowKind.NETWORK_SPEECH -> SwitchRow(
+                                            title = stringResource(R.string.settings_network_speech_title),
+                                            subtitle = stringResource(R.string.settings_network_speech_body),
+                                            icon = null,
+                                            checked = networkSpeech,
+                                            onToggle = { environment.chatPreferences.setNetworkSpeech(!networkSpeech) },
                                         )
 
                                         ChatRowKind.VOICE -> DesignRow(

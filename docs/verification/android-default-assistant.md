@@ -7,9 +7,12 @@ gesture shows a panel on top of the current app.
 ## Rules
 
 - The microphone stays off until the person taps Talk. The first pause after
-  words ends the listen. The words go to the chief of staff only after Send,
-  and the phone reads the answer aloud, with the rules of
-  [Walkie](android-walkie.md).
+  words ends the listen. The words go to the chief of staff only after Send.
+  The rules of [Walkie](android-walkie.md) for the speech service, the voice and
+  the matching answer are the same here.
+- The speaker button in the panel turns the voice on and off.
+- If the chief of staff changes while words are in the panel, the person must
+  choose the new one before Send.
 - Another app can send the same intent. So the activity reads nothing from the
   intent, never turns on the microphone by itself, sends nothing by itself and
   never starts a Live call. The assistant role does not change this, because
@@ -32,7 +35,7 @@ replaces the recognizer of the phone for all apps.
   the setting before Android 10, the system page, the lock screen, and what
   closes the panel.
 - `AssistPanelTest`: the microphone that stays off until a tap; listen, Send and the spoken answer with the real session
-  and a loopback server; silence; a tap outside; a Live call.
+  and a loopback server; silence; a tap outside; a Live call; a new chief of staff; the muted voice.
 
 ## Needs a real device
 
@@ -42,7 +45,7 @@ replaces the recognizer of the phone for all apps.
    or a swipe from a bottom corner). The panel must show, with the other app
    visible behind it. The phone must not show that the microphone is in use.
 4. Tap Talk. Say a sentence and wait. The words must show. Edit a word: the keyboard must
-   not cover Send. Tap Send. The phone must read the answer.
+   not cover Send. Turn the voice on. Tap Send. The phone must read the answer.
 5. Open the panel again. Tap outside it, use Back, and do the gesture again.
    Each one must close it, and the other app must be usable at once.
 6. Send a message and close the panel before the answer. The answer must come as

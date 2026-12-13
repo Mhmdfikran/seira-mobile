@@ -61,15 +61,17 @@ internal fun rememberWalkieController(
             ),
             copy = { currentCopy },
             fleet = { session.state.value },
+            connectionId = { session.connection.value?.id },
             deliver = { words, bot ->
-                val sent = session.send(words, emptyList(), Chat.BotChat(bot))
+                val receipt = session.sendForReceipt(words, emptyList(), Chat.BotChat(bot))
                 val error = session.actionError
                 // The screen shows the error itself.
-                if (!sent) session.actionError = null
-                if (sent) null else error.orEmpty()
+                if (receipt == null) session.actionError = null
+                if (receipt == null) WalkieDelivery(error = error.orEmpty()) else WalkieDelivery(sent = Walkie.sent(receipt))
             },
             interrupt = session::interrupt,
             speaks = { preferences.walkieVoice.value },
+            network = { preferences.networkSpeech.value },
         )
     }
     val fleet by session.state.collectAsState()

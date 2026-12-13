@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,8 +27,26 @@ internal enum class WalkiePhase { IDLE, LISTENING, TRANSCRIBING, REVIEW, SENDING
 /** One line that needs attention: a string of this app with an optional bot name, or an error from the session. */
 internal data class WalkieNote(@param:StringRes val id: Int? = null, val name: String? = null, val error: String? = null)
 
+/** The conversation that the words are for. It is fixed when the person starts to talk, and only the person changes it. */
+internal data class WalkieTarget(val connectionId: String, val botId: String, val threadId: String, val name: String) {
+    /** The bot in exactly this conversation, or null when the words cannot go there now. */
+    fun on(connectionId: String?, fleet: CompanionState): Bot? =
+        if (this.connectionId != connectionId) null else fleet.bot(botId)?.takeIf { it.hidden != true }?.forTask(threadId)
+
+    companion object {
+        fun of(connectionId: String?, bot: Bot?): WalkieTarget? =
+            if (connectionId == null || bot == null) null else WalkieTarget(connectionId, bot.id, bot.threadId, bot.name)
+    }
+}
+
+/** What became of a Send: an [error], or the message on the computer when the computer names it. */
+internal data class WalkieDelivery(val error: String? = null, val sent: Walkie.Sent? = null)
+
 internal data class WalkieState(
     val phase: WalkiePhase = WalkiePhase.IDLE,
+    val target: WalkieTarget? = null,
+    /** The conversation whose answer is still due. */
+    val waitingFor: WalkieTarget? = null,
     val heard: String = "",
     val draft: String = "",
     val reply: String = "",
@@ -39,7 +58,8 @@ internal data class WalkieState(
  * Hold to talk, check the words, send, hear the answer. Port of `WalkieController.swift`, with the recognizer and the
  * text-to-speech engine of the phone.
  *
- * The spoken words stay in memory and leave the phone only through [send].
+ * The spoken words stay in memory and reach a bot only through [send]. A speech service hears the voice over the network
+ * only when [network] allows it.
  */
 internal class WalkieController(
     private val scope: CoroutineScope,
@@ -47,12 +67,14 @@ internal class WalkieController(
     private val speaker: WalkieSpeaker,
     private val copy: () -> Walkie.Copy,
     private val fleet: () -> CompanionState,
-    /** Sends the words to the thread of the bot. Returns the error, or null when the computer has them. */
-    private val deliver: suspend (String, Bot) -> String?,
+    private val connectionId: () -> String?,
+    /** Sends the words to the thread of the bot. */
+    private val deliver: suspend (String, Bot) -> WalkieDelivery,
     private val interrupt: suspend (Bot) -> Unit,
     private val speaks: () -> Boolean,
+    private val network: () -> Boolean,
 ) {
-    private data class Pending(val threadId: String, val name: String, val baseline: Set<String>)
+    private data class Pending(val target: WalkieTarget, val sent: Walkie.Sent)
 
     private val _state = MutableStateFlow(WalkieState())
     val state: StateFlow<WalkieState> = _state.asStateFlow()
@@ -64,22 +86,26 @@ internal class WalkieController(
     private var inFront = true
 
     /** Listen without a held button: the first pause after words ends it, or [pressEnded]. */
-    fun listen() = begin(untilPause = true)
+    fun listen(target: WalkieTarget?) = begin(target, untilPause = true)
 
-    fun pressBegan() = begin(untilPause = false)
+    fun pressBegan(target: WalkieTarget?) = begin(target, untilPause = false)
 
-    private fun begin(untilPause: Boolean) {
+    private fun begin(target: WalkieTarget?, untilPause: Boolean) {
         if (phase !in TALKABLE) return
         speaker.stop()
-        _state.update { it.copy(phase = WalkiePhase.LISTENING, heard = "", note = null) }
+        _state.update { it.copy(phase = WalkiePhase.LISTENING, target = target, heard = "", note = null) }
         hearing?.cancel()
-        dictation.hold(untilPause)
+        dictation.hold(untilPause, network = network())
         hearing = scope.launch {
             if (untilPause) {
                 launch {
                     awaitSilence()
                     pressEnded()
                 }
+            }
+            launch {
+                dictation.error.filterNotNull().first()
+                pressEnded()
             }
             dictation.transcript.collect { words ->
                 if (phase == WalkiePhase.LISTENING || phase == WalkiePhase.TRANSCRIBING) _state.update { it.copy(heard = words) }
@@ -99,7 +125,13 @@ internal class WalkieController(
             val words = dictation.transcript.value.trim()
             if (words.isEmpty()) {
                 val error = dictation.error.value
-                rest(if (error != null) WalkieNote(error = error) else WalkieNote(R.string.walkie_not_heard))
+                rest(
+                    when (error) {
+                        null -> WalkieNote(R.string.walkie_not_heard)
+                        SpeechDictation.NETWORK_NEEDED_MESSAGE -> WalkieNote(R.string.walkie_network_ask)
+                        else -> WalkieNote(error = error)
+                    },
+                )
             } else {
                 _state.update { it.copy(phase = WalkiePhase.REVIEW, heard = words, draft = words) }
             }
@@ -114,36 +146,48 @@ internal class WalkieController(
         if (phase == WalkiePhase.REVIEW) _state.update { it.copy(draft = draft) }
     }
 
+    /** The person picks who gets the words that are not sent yet. */
+    fun choose(target: WalkieTarget?) {
+        if (target != null && phase in ADDRESSED) _state.update { it.copy(target = target, note = null) }
+    }
+
+    fun clearNote() {
+        _state.update { it.copy(note = null) }
+    }
+
     fun discard() {
         if (phase == WalkiePhase.REVIEW) rest(null)
     }
 
-    fun send(target: Bot?) {
+    fun send() {
         if (phase != WalkiePhase.REVIEW) return
         val words = _state.value.draft.trim()
         if (words.isEmpty()) return discard()
-        if (target == null) {
-            _state.update { it.copy(note = WalkieNote(R.string.walkie_pick_first)) }
+        val target = _state.value.target
+        val bot = target?.on(connectionId(), fleet())
+        if (target == null || bot == null) {
+            val note = if (target == null) WalkieNote(R.string.walkie_pick_first) else WalkieNote(R.string.walkie_target_gone, target.name)
+            _state.update { it.copy(note = note) }
             return
         }
         _state.update { it.copy(phase = WalkiePhase.SENDING, heard = words, note = null) }
         scope.launch {
-            val baseline = fleet().transcript(target.threadId).mapTo(mutableSetOf()) { it.id }
             // The person can leave the screen while the words are on their way.
-            val error = withContext(NonCancellable) { deliver(words, target) }
+            val delivery = withContext(NonCancellable) { deliver(words, bot) }
             if (phase != WalkiePhase.SENDING) return@launch
-            if (error != null) {
-                _state.update { it.copy(phase = WalkiePhase.REVIEW, note = WalkieNote(error = error)) }
+            if (delivery.error != null) {
+                _state.update { it.copy(phase = WalkiePhase.REVIEW, note = WalkieNote(error = delivery.error)) }
                 return@launch
             }
-            pending = Pending(target.threadId, target.name, baseline)
-            _state.update { it.copy(phase = WalkiePhase.WAITING, draft = "", reply = "", replyFrom = "") }
-            patience?.cancel()
+            forgetPending()
+            _state.update { it.copy(draft = "", reply = "", replyFrom = "") }
+            // Without the name of the message, an answer of another turn looks the same.
+            if (delivery.sent == null) return@launch rest(WalkieNote(R.string.walkie_still_working, target.name))
+            pending = Pending(target, delivery.sent)
+            _state.update { it.copy(phase = WalkiePhase.WAITING, waitingFor = target) }
             patience = launch {
                 delay(PATIENCE_MS)
-                val late = pending ?: return@launch
-                pending = null
-                if (phase == WalkiePhase.WAITING) rest(WalkieNote(R.string.walkie_still_working, late.name))
+                giveUp()
             }
             observe(fleet())
         }
@@ -152,12 +196,20 @@ internal class WalkieController(
     /** Call this for every new [fleet]: it reads the answer when the turn ends. */
     fun observe(fleet: CompanionState) {
         val waiting = pending ?: return
+        if (waiting.target.connectionId != connectionId()) return giveUp()
         if (phase != WalkiePhase.WAITING) return
-        val busy = fleet.botForThread(waiting.threadId)?.forTask(waiting.threadId)?.busy == true
-        val answer = Walkie.settledReply(fleet.transcript(waiting.threadId), waiting.baseline, busy, copy()) ?: return
+        val threadId = waiting.target.threadId
+        val busy = fleet.botForThread(threadId)?.busy == true
+        val answer = Walkie.settledReply(fleet.transcript(threadId), waiting.sent, busy, copy()) ?: return
         forgetPending()
-        _state.update { it.copy(phase = WalkiePhase.IDLE, reply = answer, replyFrom = waiting.name, note = null) }
+        _state.update { it.copy(phase = WalkiePhase.IDLE, reply = answer, replyFrom = waiting.target.name, note = null) }
         if (inFront && speaks()) replay()
+    }
+
+    private fun giveUp() {
+        val late = pending ?: return
+        forgetPending()
+        if (phase == WalkiePhase.WAITING) rest(WalkieNote(R.string.walkie_still_working, late.target.name))
     }
 
     fun replay() {
@@ -175,7 +227,7 @@ internal class WalkieController(
         if (target == null || !isBusy(target) || phase !in TALKABLE) return
         scope.launch {
             interrupt(target)
-            if (pending?.threadId == target.threadId) forgetPending()
+            if (pending?.target?.threadId == target.threadId) forgetPending()
             if (phase in TALKABLE) rest(WalkieNote(R.string.walkie_stopped, target.name))
         }
     }
@@ -217,11 +269,14 @@ internal class WalkieController(
         pending = null
         patience?.cancel()
         patience = null
+        _state.update { it.copy(waitingFor = null) }
     }
 
     companion object {
         private const val FINAL_WORDS_MS = 1_200L
         private const val PATIENCE_MS = 10 * 60 * 1_000L
+        /** The words of these phases belong to [WalkieState.target]. */
+        val ADDRESSED = setOf(WalkiePhase.LISTENING, WalkiePhase.TRANSCRIBING, WalkiePhase.REVIEW)
         private val TALKABLE = setOf(WalkiePhase.IDLE, WalkiePhase.WAITING, WalkiePhase.SPEAKING)
 
         fun isBusy(bot: Bot): Boolean = bot.forTask(bot.threadId)?.busy == true

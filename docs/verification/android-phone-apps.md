@@ -30,6 +30,8 @@ answers.
   The first call on a phone shows the Live call disclosure first.
 - A call does not ring during a Live call, during another ring, or when it is
   more than 10 minutes late. It becomes a missed call.
+- An answer is for the call that rang. When a bot cancels or moves the call
+  before the phone is unlocked, no Live call starts.
 - Only the ring screen of this app can answer. The ring screen is not exported,
   and the answer stays in process memory.
 - An alarm that is more than 10 minutes late shows a notification and does not
@@ -46,7 +48,7 @@ answers.
 | `PhoneTimeTest`, `ReminderRulesTest` | Times, all-day days, free time, reminder rules |
 | `PhoneCalendarTest` | The calendar tools on a SQLite copy of the calendar provider |
 | `PhoneRemindersTest`, `ReminderCenterTest` | The reminder tools, the system alarm, the notifications and their buttons |
-| `IncomingCallTest` | Ring, missed call, decline, one ring at a time, answer, unlock before the answer counts |
+| `IncomingCallTest` | Ring, missed call, decline, one ring at a time, answer, unlock before the answer counts, cancel or move during the unlock |
 | `PhoneAppsTest` | Off by default, permission, registration, denied jobs, two computers, a job that stops an alarm |
 | `PhoneAppsSectionTest` | The switches and the permission rows in Settings |
 | `PhoneAppsManifestTest` | Permissions, receiver not exported, restart permission in release |

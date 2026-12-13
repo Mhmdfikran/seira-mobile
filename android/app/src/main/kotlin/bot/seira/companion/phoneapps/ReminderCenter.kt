@@ -57,10 +57,28 @@ internal class ReminderCenter(
         }
     }
 
-    /** Nobody answered. The call stays open, so the person can snooze it. */
+    /** Nobody answered. The call stays open, so the person can snooze it. A call that was moved still has to ring. */
     fun missed(id: String) {
         stopRinging(id)
-        reminders.value.firstOrNull { it.id == id && it.open }?.let(notifications::missedCall)
+        reminders.value.firstOrNull { it.id == id && it.open && it.pendingAlert == null }?.let(notifications::missedCall)
+    }
+
+    /**
+     * Completes the call that rang at [due]. False when it was completed, deleted or moved since then, for example while
+     * the person unlocked the phone: then nothing may start.
+     */
+    fun answer(id: String, due: Long): Boolean {
+        var open = false
+        try {
+            update { all ->
+                open = all.any { it.id == id && it.open && it.due == due }
+                if (open) ReminderRules.complete(all, id, clock()) else all
+            }
+        } catch (_: IOException) {
+            // The person answered this call. A full disk must not refuse it.
+        }
+        if (open) stopRinging(id)
+        return open
     }
 
     fun stopRinging(id: String) {

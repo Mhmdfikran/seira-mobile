@@ -97,11 +97,11 @@ internal open class ReminderNotifications(private val context: Context) {
                 NotificationCompat.CallStyle.forIncomingCall(
                     person,
                     action(ReminderReceiver.ACTION_DONE, call.id),
-                    callScreen(IncomingCallActivity.ACTION_ANSWER, call.id),
+                    callScreen(IncomingCallActivity.ACTION_ANSWER, call),
                 ),
             )
-            .setFullScreenIntent(callScreen(IncomingCallActivity.ACTION_RING, call.id), true)
-            .setContentIntent(callScreen(IncomingCallActivity.ACTION_RING, call.id))
+            .setFullScreenIntent(callScreen(IncomingCallActivity.ACTION_RING, call), true)
+            .setContentIntent(callScreen(IncomingCallActivity.ACTION_RING, call))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -112,10 +112,10 @@ internal open class ReminderNotifications(private val context: Context) {
             .apply { flags = flags or Notification.FLAG_INSISTENT }
     }
 
-    private fun callScreen(action: String, id: String): PendingIntent = PendingIntent.getActivity(
+    private fun callScreen(action: String, call: PhoneReminder): PendingIntent = PendingIntent.getActivity(
         context,
         0,
-        IncomingCallActivity.intent(context, action, id),
+        IncomingCallActivity.intent(context, action, call),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

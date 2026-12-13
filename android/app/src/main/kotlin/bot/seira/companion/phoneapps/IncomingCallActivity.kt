@@ -44,6 +44,7 @@ import bot.seira.companion.MainActivity
 import bot.seira.companion.R
 import bot.seira.companion.SeiraApp
 import bot.seira.companion.character.SeiraCharacter
+import bot.seira.companion.core.PhoneReminder
 import bot.seira.companion.core.SeiraLook
 import bot.seira.companion.locale.AppLanguage
 import bot.seira.companion.shortcuts.talkChief
@@ -81,15 +82,16 @@ class IncomingCallActivity : ComponentActivity() {
     private fun show(intent: Intent) {
         val center = center
         val id = intent.data?.lastPathSegment
-        if (center == null || id == null) return finish()
-        if (intent.action == ACTION_ANSWER) return answer(center, id)
+        val due = intent.data?.getQueryParameter(DUE)?.toLongOrNull()
+        if (center == null || id == null || due == null) return finish()
+        if (intent.action == ACTION_ANSWER) return answer(center, id, due)
         val bot = (application as? SeiraApp)?.session?.state?.value?.talkChief()
         val caller = callerName(this)
         setContent {
             val ringing by center.ringing.collectAsState()
-            val call = ringing?.takeIf { it.id == id }
+            val call = ringing?.takeIf { it.id == id && it.due == due }
             LaunchedEffect(call == null) { if (call == null && !answering) finish() }
-            LaunchedEffect(id) {
+            LaunchedEffect(id, due) {
                 delay(ReminderCenter.RING_MS)
                 if (!answering) center.missed(id)
             }
@@ -98,24 +100,27 @@ class IncomingCallActivity : ComponentActivity() {
                     caller = caller,
                     look = bot?.let(SeiraLook::from) ?: SeiraLook.SEIRA,
                     reason = call?.title?.takeIf { !locked() },
-                    onAnswer = { answer(center, id) },
+                    onAnswer = { answer(center, id, due) },
                     onDecline = { center.done(id) },
                 )
             }
         }
     }
 
-    /** Stops the ring at once. The call counts as answered only when the phone is unlocked. */
-    private fun answer(center: ReminderCenter, id: String) {
+    /**
+     * Stops the ring at once. The call counts as answered only when the phone is unlocked. A bot can cancel or move the
+     * call before that, so the answer is for the call that rang at [due] and for no other.
+     */
+    private fun answer(center: ReminderCenter, id: String, due: Long) {
         if (answering) return
         answering = true
         center.stopRinging(id)
         val keyguard = getSystemService(KeyguardManager::class.java)
-        if (keyguard == null || !keyguard.isKeyguardLocked) return openCall(center, id)
+        if (keyguard == null || !keyguard.isKeyguardLocked) return openCall(center, id, due)
         keyguard.requestDismissKeyguard(
             this,
             object : KeyguardManager.KeyguardDismissCallback() {
-                override fun onDismissSucceeded() = openCall(center, id)
+                override fun onDismissSucceeded() = openCall(center, id, due)
 
                 override fun onDismissCancelled() = miss(center, id)
 
@@ -124,8 +129,8 @@ class IncomingCallActivity : ComponentActivity() {
         )
     }
 
-    private fun openCall(center: ReminderCenter, id: String) {
-        center.done(id)
+    private fun openCall(center: ReminderCenter, id: String, due: Long) {
+        if (!center.answer(id, due)) return finish()
         IncomingCallAnswer.request()
         startActivity(
             Intent(this, MainActivity::class.java)
@@ -158,10 +163,12 @@ class IncomingCallActivity : ComponentActivity() {
         const val ACTION_RING = "bot.seira.companion.call.RING"
         const val ACTION_ANSWER = "bot.seira.companion.call.ANSWER"
 
-        fun intent(context: Context, action: String, id: String): Intent =
+        private const val DUE = "due"
+
+        fun intent(context: Context, action: String, call: PhoneReminder): Intent =
             Intent(context, IncomingCallActivity::class.java)
                 .setAction(action)
-                .setData(Uri.parse("seira://reminder/${Uri.encode(id)}"))
+                .setData(Uri.parse("seira://reminder/${Uri.encode(call.id)}?$DUE=${call.due}"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

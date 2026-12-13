@@ -164,6 +164,35 @@ class IncomingCallTest {
     }
 
     @Test
+    fun aBotThatMovesTheCallStopsTheRingAndLeavesNoMissedCall() {
+        val center = center().apply { set("a") }
+        now += 1
+        center.alertDue()
+        center.update { all -> all.map { it.copy(due = now + 60_000) } }
+        assertNull(center.ringing.value)
+        center.missed("a")
+        assertNull(shown("a"))
+        assertEquals(listOf(now + 60_000), ringEnds())
+    }
+
+    @Test
+    fun anAnswerIsForTheCallThatRangOnly() {
+        val center = center().apply { set("a") }
+        val first = now + 1
+        now += 1
+        center.alertDue()
+        center.update { all -> all.map { it.copy(due = now + 1) } }
+        now += 1
+        center.alertDue()
+
+        assertFalse(center.answer("a", first))
+        assertEquals("a", center.ringing.value?.id)
+        assertTrue(center.answer("a", now))
+        assertNull(center.ringing.value)
+        assertFalse(center.answer("a", now))
+    }
+
+    @Test
     fun aBuildWithoutLiveCallsShowsANotification() {
         val center = center(callsEnabled = false).apply { set("a") }
         now += 1
@@ -193,7 +222,11 @@ class IncomingCallTest {
 
     private fun answer() = Robolectric.buildActivity(
         IncomingCallActivity::class.java,
-        IncomingCallActivity.intent(context, IncomingCallActivity.ACTION_ANSWER, "x"),
+        IncomingCallActivity.intent(
+            context,
+            IncomingCallActivity.ACTION_ANSWER,
+            (context as SeiraApp).phoneApps.reminders.reminders.value.single(),
+        ),
     ).create().get()
 
     @Test
@@ -227,4 +260,29 @@ class IncomingCallTest {
         assertNotNull(shadowOf(activity).nextStartedActivity)
         assertNotEquals(0L, IncomingCallAnswer.requests.value)
     }
+
+    /** The person taps Answer on a locked phone, then a bot changes the list, then the phone is unlocked. */
+    private fun unlockAfter(change: (List<PhoneReminder>) -> List<PhoneReminder>) {
+        val keyguard = shadowOf(context.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        val center = ringInApp()
+        val activity = answer()
+        center.store.update(change)
+
+        keyguard.setKeyguardLocked(false)
+
+        assertEquals(0L, IncomingCallAnswer.requests.value)
+        assertNull(shadowOf(activity).nextStartedActivity)
+        assertTrue(activity.isFinishing)
+        assertNull(shown("x"))
+    }
+
+    @Test
+    fun aCallThatIsCancelledDuringTheUnlockDoesNotStart() = unlockAfter { emptyList() }
+
+    @Test
+    fun aCallThatIsCompletedDuringTheUnlockDoesNotStart() = unlockAfter { ReminderRules.complete(it, "x", now) }
+
+    @Test
+    fun aCallThatIsMovedDuringTheUnlockDoesNotStart() = unlockAfter { listOf(it.single().copy(due = 4_000_000_000_000L)) }
 }

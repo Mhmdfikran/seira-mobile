@@ -179,6 +179,33 @@ class PhoneCalendarTest {
     }
 
     @Test
+    fun aRefusedGuestLeavesNoPartOfANewEvent() {
+        provider.refusedGuest = "bad@example.com"
+        fails(
+            "PHONE_CREATE_EVENT",
+            """{"title":"Plan","start":"2026-12-14T09:00:00+07:00","end":"2026-12-14T10:00:00+07:00","attendees":["ana@example.com","bad@example.com"]}""",
+        )
+        assertEquals("0", provider.value("SELECT count(*) FROM events"))
+        assertEquals("0", provider.value("SELECT count(*) FROM attendees"))
+    }
+
+    @Test
+    fun aRefusedGuestLeavesTheEventAndItsGuestsAsTheyWere() {
+        val id = provider.event(2, "Offsite", nine, nine + HOUR)
+        provider.attendee(id, "ana@example.com")
+        provider.refusedGuest = "bad@example.com"
+
+        fails("PHONE_UPDATE_EVENT", """{"id":"$id","title":"Moved","attendees":["budi@example.com","bad@example.com"]}""")
+
+        assertEquals("Offsite", provider.value("SELECT title FROM events WHERE _id=$id"))
+        assertEquals("ana@example.com", provider.value("SELECT group_concat(attendeeEmail) FROM attendees"))
+
+        run("PHONE_UPDATE_EVENT", """{"id":"$id","title":"Moved","attendees":["budi@example.com"]}""")
+        assertEquals("Moved", provider.value("SELECT title FROM events WHERE _id=$id"))
+        assertEquals("budi@example.com", provider.value("SELECT group_concat(attendeeEmail) FROM attendees"))
+    }
+
+    @Test
     fun aReadOnlyCalendarIsNotChanged() {
         val id = provider.event(1, "Holiday", nine, nine + HOUR)
         assertEquals(PhoneJobCode.DENIED, fails("PHONE_UPDATE_EVENT", """{"id":"$id","title":"X"}""").code)

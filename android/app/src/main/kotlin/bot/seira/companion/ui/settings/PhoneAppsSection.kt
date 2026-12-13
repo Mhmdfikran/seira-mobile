@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -55,25 +56,31 @@ internal fun PhoneAppsSection(apps: PhoneApps, environment: CompanionEnvironment
             title = stringResource(R.string.phone_apps_calendar),
             subtitle = stringResource(R.string.phone_apps_calendar_body),
             icon = SeiraIcons.Calendar,
-            checked = state.calendar,
+            checked = state.calendarWanted,
             onToggle = {
-                val turnOn = !state.calendar
+                val turnOn = !state.calendarWanted
                 apps.setCalendar(turnOn)
                 if (turnOn && !state.calendarGranted) askForCalendar(context, apps, environment)
             },
         )
+        if (state.calendarWanted && !state.calendarGranted) {
+            AccessRow(R.string.phone_apps_calendar_access) { askForCalendar(context, apps, environment) }
+        }
         RowDivider()
         SwitchRow(
             title = stringResource(R.string.phone_apps_reminders),
             subtitle = stringResource(R.string.phone_apps_reminders_body),
             icon = SeiraIcons.Clock,
-            checked = state.reminders,
+            checked = state.remindersWanted,
             onToggle = {
-                val turnOn = !state.reminders
+                val turnOn = !state.remindersWanted
                 apps.setReminders(turnOn)
                 if (turnOn && !state.notificationsOn) environment.notifications.act()
             },
         )
+        if (state.remindersWanted && !state.notificationsOn) {
+            AccessRow(R.string.phone_apps_notifications_access) { environment.notifications.act() }
+        }
         if (state.reminders && !state.exactAlarms) {
             RowDivider()
             DesignRow(
@@ -98,6 +105,19 @@ internal fun PhoneAppsSection(apps: PhoneApps, environment: CompanionEnvironment
     if (showingSaved && open.isNotEmpty()) {
         SavedRemindersSheet(open, onDelete = { apps.deleteReminder(it.id) }, onDismiss = { showingSaved = false })
     }
+}
+
+/** The choice of the person stays on while Android blocks the app, so this says why bots cannot use it. */
+@Composable
+private fun AccessRow(@StringRes title: Int, onClick: () -> Unit) {
+    RowDivider()
+    DesignRow(
+        title = stringResource(title),
+        subtitle = stringResource(R.string.phone_apps_access_body),
+        minHeight = 64.dp,
+        onClick = onClick,
+        trailing = { Chevron() },
+    )
 }
 
 @Composable

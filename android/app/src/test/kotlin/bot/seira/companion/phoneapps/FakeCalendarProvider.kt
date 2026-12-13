@@ -1,6 +1,8 @@
 package bot.seira.companion.phoneapps
 
 import android.content.ContentProvider
+import android.content.ContentProviderOperation
+import android.content.ContentProviderResult
 import android.content.ContentUris
 import android.content.ContentValues
 import android.database.Cursor
@@ -14,6 +16,9 @@ import android.provider.CalendarContract
  */
 internal class FakeCalendarProvider : ContentProvider() {
     private lateinit var db: SQLiteDatabase
+
+    /** The provider answers null when it does not save this guest. */
+    var refusedGuest: String? = null
 
     override fun onCreate(): Boolean {
         db = SQLiteDatabase.create(null)
@@ -108,8 +113,18 @@ internal class FakeCalendarProvider : ContentProvider() {
         }
     }
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri {
+    override fun applyBatch(operations: ArrayList<ContentProviderOperation>): Array<ContentProviderResult> {
+        db.beginTransaction()
+        try {
+            return super.applyBatch(operations).also { db.setTransactionSuccessful() }
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? {
         values!!
+        if (refusedGuest != null && values.getAsString("attendeeEmail") == refusedGuest) return null
         if (uri.pathSegments.first() == "exception") {
             val refused = values.keySet() - EXCEPTION_COLUMNS
             require(refused.isEmpty()) { "Exceptions can't overwrite $refused" }

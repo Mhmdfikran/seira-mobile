@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -99,7 +99,6 @@ class PhoneApps internal constructor(
         appVersion = appVersion,
     )
 
-    private val reminderTools = PhoneReminders(reminders.store, exact = reminders::exactAllowed)
     private val _state = MutableStateFlow(read())
     val state: StateFlow<PhoneAppsState> = _state.asStateFlow()
 
@@ -128,26 +127,31 @@ class PhoneApps internal constructor(
     fun start(scope: CoroutineScope, session: Session) {
         scope.launch(io) { reminders.alertDue() }
         scope.launch {
-            session.restoreState.map { it is Session.RestoreState.Unpaired }.distinctUntilChanged().collect { unpaired ->
-                if (unpaired) withContext(io) { reminders.clear() }
+            // The session sets the computers before the state, so the state must be read first. Before the session has
+            // read them, the list is empty too, and every reminder would go.
+            merge(session.restoreState, session.connections).collect {
+                if (session.restoreState.value is Session.RestoreState.Pending) return@collect
+                val computers = session.connections.value.map { it.id }.toSet()
+                withContext(io) { reminders.keepOnly(computers) }
             }
         }
         scope.launch {
             combine(session.status, session.runtimeEpoch, state) { status, _, apps ->
                 (if (status is Session.Status.Live) session.accessBinding() else null) to apps.allowed
             }.distinctUntilChanged().collectLatest { (binding, allowed) ->
-                if (binding != null) serve(session.phoneJobs(binding), allowed)
+                val computer = binding?.runtime?.connectionId
+                if (binding != null && computer != null) serve(session.phoneJobs(binding), allowed, computer)
             }
         }
     }
 
-    internal suspend fun serve(api: PhoneJobApi, allowed: Set<PhoneCapability>) {
+    internal suspend fun serve(api: PhoneJobApi, allowed: Set<PhoneCapability>, connectionId: String) {
         if (allowed.isEmpty()) {
             if (preferences.everOffered) withdraw(api)
             return
         }
         preferences.everOffered = true
-        PhoneJobRunner(api, ::run).serve(registration(allowed))
+        PhoneJobRunner(api, run = { run(it, connectionId) }).serve(registration(allowed))
     }
 
     private suspend fun withdraw(api: PhoneJobApi) {
@@ -170,7 +174,7 @@ class PhoneApps internal constructor(
     )
 
     /** Checks the choice again for each job: it can change while a job is on its way. */
-    internal suspend fun run(job: PhoneJob): PhoneJobOutcome = withContext(io) {
+    internal suspend fun run(job: PhoneJob, connectionId: String): PhoneJobOutcome = withContext(io) {
         val capability = PhoneCapability.of(job.tool)
             ?: throw PhoneJobException("This phone does not support ${job.tool}.", PhoneJobCode.UNSUPPORTED)
         if (capability !in read().allowed) {
@@ -180,9 +184,8 @@ class PhoneApps internal constructor(
         PhoneJobOutcome.Ok(
             when (capability) {
                 PhoneCapability.CALENDAR -> calendar.run(job.tool, arguments)
-                PhoneCapability.REMINDERS -> reminderTools.run(job.tool, arguments).also {
-                    if (job.tool != "PHONE_LIST_REMINDERS") reminders.schedule()
-                }
+                PhoneCapability.REMINDERS ->
+                    PhoneReminders(reminders.store, connectionId, reminders::update, reminders::exactAllowed).run(job.tool, arguments)
             },
         )
     }

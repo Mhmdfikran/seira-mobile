@@ -31,6 +31,8 @@ data class PhoneReminder(
     val createdAt: Long = 0,
     /** The due time that already alerted. A new due time alerts again. */
     val alertedDue: Long? = null,
+    /** The saved connection of the computer whose bot set it. */
+    val connectionId: String? = null,
 ) {
     val open: Boolean get() = completedAt == null
     val alert: ReminderAlert get() = ReminderList.named(list)?.alert ?: ReminderAlert.NOTIFICATION
@@ -66,7 +68,8 @@ object ReminderRules {
     fun complete(all: List<PhoneReminder>, id: String, now: Long): List<PhoneReminder> {
         find(all, id)
         val changed = all.map { if (it.id == id && it.open) it.copy(completedAt = now) else it }
-        val kept = changed.filter { !it.open }.sortedByDescending { it.completedAt }.take(MAX_COMPLETED).map { it.id }.toSet()
+        val kept = changed.filter { !it.open }.groupBy { it.connectionId }.values
+            .flatMap { done -> done.sortedByDescending { it.completedAt }.take(MAX_COMPLETED) }.map { it.id }.toSet()
         return changed.filter { it.open || it.id in kept }
     }
 

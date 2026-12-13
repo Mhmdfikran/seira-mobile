@@ -54,7 +54,7 @@ class ReminderCenterTest {
     }
 
     private fun set(id: String, due: Long?, list: ReminderList = ReminderList.REMINDERS) {
-        center.store.update { ReminderRules.add(it, PhoneReminder(id, "Title $id", list = list.title, due = due), now) }
+        center.store.update { ReminderRules.add(it, PhoneReminder(id, "Title $id", list = list.title, due = due, connectionId = "air"), now) }
         center.schedule()
     }
 
@@ -160,9 +160,20 @@ class ReminderCenterTest {
     }
 
     @Test
-    fun clearRemovesEverything() {
-        set("a", now + MINUTE)
-        center.clear()
+    fun aRemovedComputerLeavesNothingBehind() {
+        set("a", now + MINUTE, ReminderList.ALARMS)
+        set("b", now + 2 * MINUTE)
+        now += MINUTE
+        center.alertDue()
+        center.keepOnly(setOf("air"))
+        assertNotNull(shown("a"))
+
+        center.keepOnly(emptySet())
+        assertNull(shown("a"))
+        assertTrue(center.reminders.value.isEmpty())
+        assertTrue(scheduled().isEmpty())
+
+        center.update { it + PhoneReminder("late", "A job that ends after the removal", due = now + MINUTE, connectionId = "air") }
         assertTrue(center.reminders.value.isEmpty())
         assertTrue(scheduled().isEmpty())
     }

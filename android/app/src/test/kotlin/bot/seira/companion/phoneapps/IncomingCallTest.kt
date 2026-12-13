@@ -156,10 +156,9 @@ class IncomingCallTest {
         val center = center().apply { set("a") }
         now += 1
         center.alertDue()
-        center.changed()
+        center.update { all -> all.map { it.copy(title = "New title") } }
         assertEquals("a", center.ringing.value?.id)
-        center.store.update { emptyList() }
-        center.changed()
+        center.update { emptyList() }
         assertNull(center.ringing.value)
         assertNull(shown("a"))
     }

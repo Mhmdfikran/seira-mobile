@@ -19,6 +19,9 @@ internal class ReminderCenter(
     private val inCall: () -> Boolean = { false },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    /** The computers that this phone still knows, or null before the session has read them. */
+    @Volatile private var computers: Set<String>? = null
+
     private val _ringing = MutableStateFlow<PhoneReminder?>(null)
 
     /** The call that rings now. */
@@ -29,13 +32,6 @@ internal class ReminderCenter(
     fun exactAllowed(): Boolean = alarms.exactAllowed()
 
     fun fullScreenAllowed(): Boolean = notifications.fullScreenAllowed()
-
-    /** A bot changed the list. A call that it moved, completed or deleted stops ringing. */
-    fun changed() {
-        val call = _ringing.value
-        if (call != null && reminders.value.none { it.id == call.id && it.open && it.due == call.due }) stopRinging(call.id)
-        schedule()
-    }
 
     fun schedule() = alarms.schedule(ReminderRules.next(reminders.value))
 
@@ -81,17 +77,40 @@ internal class ReminderCenter(
 
     fun delete(id: String) = change(id) { ReminderRules.delete(it, id) }
 
-    fun clear() {
-        reminders.value.forEach { stopRinging(it.id) }
-        save { emptyList() }
+    /** Deletes what the bots of other computers set. Their bots cannot change it any more. */
+    fun keepOnly(computers: Set<String>) {
+        this.computers = computers
+        try {
+            update { it }
+        } catch (_: IOException) {
+            // Tried again with the next change and at the next start.
+        }
+    }
+
+    /**
+     * The way to change the list, for bots and for the person. The alert of a reminder that is gone, completed or moved
+     * leaves the screen. A job that ends after its computer was removed saves nothing.
+     */
+    fun update(edit: (List<PhoneReminder>) -> List<PhoneReminder>) {
+        var before = emptyList<PhoneReminder>()
+        store.update { all ->
+            before = all
+            val known = computers
+            edit(all).filter { known == null || it.connectionId in known }
+        }
+        val after = reminders.value.associateBy { it.id }
+        before.filter { old -> old.open && after[old.id].let { it == null || !it.open || it.due != old.due } }
+            .forEach { stopRinging(it.id) }
         schedule()
     }
 
     private fun change(id: String, edit: (List<PhoneReminder>) -> List<PhoneReminder>) {
         try {
-            save(edit)
+            update(edit)
         } catch (_: PhoneJobException) {
             // A bot can delete the reminder while its notification is still on the screen.
+        } catch (_: IOException) {
+            // The reminder stays as it was. Its button must still close the notification.
         }
         stopRinging(id)
         schedule()

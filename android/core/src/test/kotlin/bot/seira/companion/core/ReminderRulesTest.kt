@@ -27,6 +27,13 @@ class ReminderRulesTest {
     }
 
     @Test
+    fun theLimitOfCompletedRemindersIsForEachComputer() {
+        val done = List(ReminderRules.MAX_COMPLETED) { reminder("a$it", completedAt = it.toLong()).copy(connectionId = "air") }
+        val all = done + reminder("p0", completedAt = -1).copy(connectionId = "pro") + reminder("p1").copy(connectionId = "pro")
+        assertEquals(all.map { it.id }, ReminderRules.complete(all, "p1", now).map { it.id })
+    }
+
+    @Test
     fun aFullListTakesNoMore() {
         val full = List(ReminderRules.MAX_OPEN) { reminder("$it") }
         assertFailsWith<PhoneJobException> { ReminderRules.add(full, reminder("x"), now) }

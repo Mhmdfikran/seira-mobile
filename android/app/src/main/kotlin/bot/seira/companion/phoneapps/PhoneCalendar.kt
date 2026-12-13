@@ -1,10 +1,15 @@
 package bot.seira.companion.phoneapps
 
+import android.content.ContentProviderOperation
+import android.content.ContentProviderResult
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.OperationApplicationException
 import android.database.Cursor
 import android.net.Uri
+import android.os.RemoteException
+import android.provider.CalendarContract
 import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
@@ -123,10 +128,12 @@ internal class PhoneCalendar(
             arguments.text("location")?.let { put(Events.EVENT_LOCATION, it) }
             arguments.text("notes")?.let { put(Events.DESCRIPTION, it) }
         }
-        val uri = resolver.insert(Events.CONTENT_URI, values) ?: throw PhoneJobException("The phone's calendar did not save the event.")
-        val ref = EventRef(ContentUris.parseId(uri))
-        val skipped = invite(ref.eventId, arguments.list("attendees").orEmpty())
-        return saved(ref, skipped)
+        val (guests, skipped) = guests(arguments.list("attendees").orEmpty())
+        val results = save(
+            listOf(ContentProviderOperation.newInsert(Events.CONTENT_URI).withValues(values).build()) +
+                guests.map { invitation(it).withValueBackReference(Attendees.EVENT_ID, 0).build() },
+        )
+        return saved(EventRef(ContentUris.parseId(results.first().uri ?: throw notSaved())), skipped)
     }
 
     private fun update(arguments: ToolArguments): JsonElement {
@@ -157,20 +164,36 @@ internal class PhoneCalendar(
             throw PhoneJobException("The phone cannot change who is invited to a repeating event.", PhoneJobCode.UNSUPPORTED)
         }
         if (values.size() == 0 && attendees == null) throw PhoneJobException("There is nothing to change.")
-        var ref = event.ref
-        if (values.size() > 0) ref = write(event, values)
-        val skipped = if (attendees == null) {
-            emptyList()
-        } else {
-            resolver.delete(
-                Attendees.CONTENT_URI,
-                "${Attendees.EVENT_ID}=? AND ${Attendees.ATTENDEE_RELATIONSHIP}!=? AND ${Attendees.ATTENDEE_EMAIL}!=?",
-                arrayOf("${event.ref.eventId}", "${Attendees.RELATIONSHIP_ORGANIZER}", event.owner.orEmpty()),
-            )
-            invite(event.ref.eventId, attendees.filterNot { it.equals(event.owner, ignoreCase = true) })
-        }
-        return saved(ref, skipped)
+        if (attendees == null) return saved(write(event, values), emptyList())
+        val id = event.ref.eventId
+        val (guests, skipped) = guests(attendees.filterNot { it.equals(event.owner, ignoreCase = true) })
+        save(
+            buildList {
+                if (values.size() > 0) {
+                    add(ContentProviderOperation.newUpdate(eventUri(id)).withValues(values).withExpectedCount(1).build())
+                }
+                add(
+                    ContentProviderOperation.newDelete(Attendees.CONTENT_URI).withSelection(
+                        "${Attendees.EVENT_ID}=? AND ${Attendees.ATTENDEE_RELATIONSHIP}!=? AND ${Attendees.ATTENDEE_EMAIL}!=?",
+                        arrayOf("$id", "${Attendees.RELATIONSHIP_ORGANIZER}", event.owner.orEmpty()),
+                    ).build(),
+                )
+                guests.forEach { add(invitation(it).withValue(Attendees.EVENT_ID, id).build()) }
+            },
+        )
+        return saved(event.ref, skipped)
     }
+
+    /** Saves all of [operations] or none: the calendar provider runs a batch in one transaction. */
+    private fun save(operations: List<ContentProviderOperation>): Array<ContentProviderResult> = try {
+        resolver.applyBatch(CalendarContract.AUTHORITY, ArrayList(operations))
+    } catch (_: OperationApplicationException) {
+        throw notSaved()
+    } catch (_: RemoteException) {
+        throw notSaved()
+    }
+
+    private fun notSaved() = PhoneJobException("The phone's calendar did not save this. The event and its guests did not change.")
 
     private fun delete(arguments: ToolArguments): JsonElement {
         val event = find(arguments.required("id"))
@@ -234,23 +257,17 @@ internal class PhoneCalendar(
         }
     }
 
-    /** Adds the attendees that have an email address, and returns the others. */
-    private fun invite(eventId: Long, people: List<String>): List<String> {
+    /** The people that have an email address, and the others. */
+    private fun guests(people: List<String>): Pair<List<String>, List<String>> {
         val (emails, others) = people.partition { EMAIL.matches(it) }
-        emails.distinctBy { it.lowercase() }.forEach { email ->
-            resolver.insert(
-                Attendees.CONTENT_URI,
-                ContentValues().apply {
-                    put(Attendees.EVENT_ID, eventId)
-                    put(Attendees.ATTENDEE_EMAIL, email)
-                    put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE)
-                    put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
-                    put(Attendees.ATTENDEE_STATUS, Attendees.ATTENDEE_STATUS_INVITED)
-                },
-            )
-        }
-        return others
+        return emails.distinctBy { it.lowercase() } to others
     }
+
+    private fun invitation(email: String) = ContentProviderOperation.newInsert(Attendees.CONTENT_URI)
+        .withValue(Attendees.ATTENDEE_EMAIL, email)
+        .withValue(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE)
+        .withValue(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
+        .withValue(Attendees.ATTENDEE_STATUS, Attendees.ATTENDEE_STATUS_INVITED)
 
     private class Times(val start: Long, val end: Long, val allDay: Boolean, val timeZone: String) {
         val duration: String get() = if (allDay) "P${(end - start) / DAY_MS}D" else "P${(end - start) / 1000}S"

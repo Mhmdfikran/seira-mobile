@@ -27,12 +27,18 @@ class PhoneRemindersTest {
     private val store by lazy { PhoneReminderStore(file) }
     private var exact = true
     private var ids = 0
-    private val tools by lazy {
-        PhoneReminders(store, exact = { exact }, zone = { ZoneId.of("Asia/Jakarta") }, clock = { now }, newId = { "r${++ids}" })
-    }
 
-    private fun run(tool: String, arguments: String) =
-        tools.run(tool, ToolArguments(CompanionJson.parseToJsonElement(arguments).jsonObject)).jsonObject
+    private fun tools(computer: String) = PhoneReminders(
+        store,
+        computer,
+        exact = { exact },
+        zone = { ZoneId.of("Asia/Jakarta") },
+        clock = { now },
+        newId = { "r${++ids}" },
+    )
+
+    private fun run(tool: String, arguments: String, computer: String = "air") =
+        tools(computer).run(tool, ToolArguments(CompanionJson.parseToJsonElement(arguments).jsonObject)).jsonObject
 
     private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.content
 
@@ -50,7 +56,7 @@ class PhoneRemindersTest {
 
     @Test
     fun aBuildWithoutLiveCallsDoesNotOfferCalls() {
-        val quiet = PhoneReminders(store, calls = false)
+        val quiet = PhoneReminders(store, "air", calls = false)
         val lists = quiet.run("PHONE_LIST_REMINDERS", ToolArguments(JsonObject(emptyMap()))).jsonObject.getValue("lists").jsonArray
         assertEquals(listOf("Reminders", "Alarms"), lists.map { it.jsonObject.text("name") })
     }
@@ -84,6 +90,21 @@ class PhoneRemindersTest {
         run("PHONE_DELETE_REMINDER", """{"id":"r1"}""")
         val error = assertFailsWith<PhoneJobException> { run("PHONE_DELETE_REMINDER", """{"id":"r1"}""") }
         assertEquals(PhoneJobCode.NOT_FOUND, error.code)
+    }
+
+    @Test
+    fun aComputerReachesOnlyItsOwnReminders() {
+        run("PHONE_CREATE_REMINDER", """{"title":"Milk"}""")
+        assertEquals(0, run("PHONE_LIST_REMINDERS", "{}", computer = "pro").getValue("reminders").jsonArray.size)
+        for ((tool, arguments) in listOf(
+            "PHONE_UPDATE_REMINDER" to """{"id":"r1","title":"X"}""",
+            "PHONE_COMPLETE_REMINDER" to """{"id":"r1"}""",
+            "PHONE_DELETE_REMINDER" to """{"id":"r1"}""",
+        )) {
+            val error = assertFailsWith<PhoneJobException> { run(tool, arguments, computer = "pro") }
+            assertEquals(PhoneJobCode.NOT_FOUND, error.code)
+        }
+        assertEquals("Milk", store.reminders.value.single { it.open }.title)
     }
 
     @Test

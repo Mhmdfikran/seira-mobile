@@ -5,6 +5,9 @@
     <string name="phone_apps_calendar_body">Los bots pueden leer y cambiar el calendario de este teléfono.</string>
     <string name="phone_apps_reminders">Recordatorios y alarmas</string>
     <string name="phone_apps_reminders_body">Los bots pueden poner recordatorios, alarmas y llamadas que suenan en este teléfono.</string>
+    <string name="phone_apps_calendar_access">Permitir acceso al calendario</string>
+    <string name="phone_apps_notifications_access">Permitir notificaciones</string>
+    <string name="phone_apps_access_body">Los bots no pueden usar esto hasta que lo permitas en Android.</string>
     <string name="phone_apps_exact">Permitir alarmas exactas</string>
     <string name="phone_apps_exact_body">Sin esto, una alarma puede sonar unos minutos tarde.</string>
     <string name="phone_apps_upcoming">Puestos por tus bots</string>

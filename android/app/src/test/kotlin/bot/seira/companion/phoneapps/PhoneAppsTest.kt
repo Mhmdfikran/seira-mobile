@@ -1,7 +1,11 @@
 package bot.seira.companion.phoneapps
 
+import android.Manifest
+import android.app.AlarmManager
 import android.app.Application
+import android.app.NotificationManager
 import android.content.Context
+import bot.seira.companion.core.Connection
 import bot.seira.companion.core.PhoneCapability
 import bot.seira.companion.core.PhoneJob
 import bot.seira.companion.core.PhoneJobApi
@@ -9,15 +13,21 @@ import bot.seira.companion.core.PhoneJobCode
 import bot.seira.companion.core.PhoneJobException
 import bot.seira.companion.core.PhoneJobOutcome
 import bot.seira.companion.core.PhoneRegistration
+import bot.seira.companion.ui.WiringScene
 import java.io.File
+import java.time.Instant
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -29,6 +39,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -42,6 +53,7 @@ class PhoneAppsTest {
     private lateinit var apps: PhoneApps
     private var calendarGranted = true
     private var notificationsOn = true
+    private var now = System.currentTimeMillis()
 
     private class Computer : PhoneJobApi {
         val registrations = mutableListOf<PhoneRegistration>()
@@ -69,7 +81,7 @@ class PhoneAppsTest {
                 PhoneReminderStore(File(folder.root, "reminders.json")),
                 ReminderAlarms(context),
                 ReminderNotifications(context),
-            ),
+            ) { now },
             calendar = PhoneCalendar(context.contentResolver),
             calendarGranted = { calendarGranted },
             notificationsOn = { notificationsOn },
@@ -79,13 +91,29 @@ class PhoneAppsTest {
         )
     }
 
+    private fun job(tool: String, vararg arguments: Pair<String, String>) =
+        PhoneJob("j", tool, JsonObject(arguments.associate { (name, value) -> name to JsonPrimitive(value) }))
+
+    private fun at(millis: Long) = Instant.ofEpochMilli(millis).toString()
+
+    /** A bot of [computer] sets an alarm, one minute ahead. */
+    private suspend fun alarm(title: String, computer: String, due: Long = now + 60_000): String {
+        apps.run(job("PHONE_CREATE_REMINDER", "title" to title, "list" to "Alarms", "due" to at(due)), computer)
+        return apps.savedReminders.value.single { it.title == title }.id
+    }
+
+    private fun shown(id: String) = shadowOf(context.getSystemService(NotificationManager::class.java))
+        .getNotification(id, ReminderNotifications.NOTIFICATION_ID)
+
+    private fun scheduled() = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+
     private fun create() = PhoneJob("j", "PHONE_CREATE_REMINDER", JsonObject(mapOf("title" to JsonPrimitive("Milk"))))
 
     @Test
     fun everythingIsOffUntilThePersonTurnsItOn() = runTest {
         assertEquals(emptySet(), apps.state.value.allowed)
         val computer = Computer()
-        apps.serve(computer, apps.state.value.allowed)
+        apps.serve(computer, apps.state.value.allowed, "air")
         assertTrue(computer.registrations.isEmpty())
         assertEquals(0, computer.withdrawn)
     }
@@ -109,7 +137,7 @@ class PhoneAppsTest {
         apps.setReminders(true)
         val computer = Computer()
         repeat(2) {
-            val serving = launch { apps.serve(computer, apps.state.value.allowed) }
+            val serving = launch { apps.serve(computer, apps.state.value.allowed, "air") }
             runCurrent()
             serving.cancelAndJoin()
         }
@@ -125,29 +153,29 @@ class PhoneAppsTest {
     fun turningTheLastAppOffWithdrawsThePhone() = runTest {
         apps.setReminders(true)
         val computer = Computer()
-        val serving = launch { apps.serve(computer, apps.state.value.allowed) }
+        val serving = launch { apps.serve(computer, apps.state.value.allowed, "air") }
         runCurrent()
         serving.cancelAndJoin()
 
         apps.setReminders(false)
-        apps.serve(computer, apps.state.value.allowed)
+        apps.serve(computer, apps.state.value.allowed, "air")
         assertEquals(1, computer.withdrawn)
     }
 
     @Test
     fun aJobForAnAppThatIsOffIsDenied() = runTest {
-        val error = assertFailsWith<PhoneJobException> { apps.run(create()) }
+        val error = assertFailsWith<PhoneJobException> { apps.run(create(), "air") }
         assertEquals(PhoneJobCode.DENIED, error.code)
         assertTrue(apps.savedReminders.value.isEmpty())
 
         apps.setReminders(true)
-        assertIs<PhoneJobOutcome.Ok>(apps.run(create()))
+        assertIs<PhoneJobOutcome.Ok>(apps.run(create(), "air"))
         assertEquals("Milk", apps.savedReminders.value.single().title)
     }
 
     @Test
     fun aToolOfAnotherPhoneAppIsUnsupported() = runTest {
-        val error = assertFailsWith<PhoneJobException> { apps.run(PhoneJob("j", "PHONE_SEND_MESSAGE")) }
+        val error = assertFailsWith<PhoneJobException> { apps.run(PhoneJob("j", "PHONE_SEND_MESSAGE"), "air") }
         assertEquals(PhoneJobCode.UNSUPPORTED, error.code)
     }
 
@@ -155,5 +183,85 @@ class PhoneAppsTest {
     fun theSystemQuestionIsAskedOnce() {
         assertTrue(apps.takeCalendarQuestion())
         assertEquals(false, apps.takeCalendarQuestion())
+    }
+
+    @Test
+    fun aJobOfABotStopsTheAlarmThatRings() = runTest {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        apps.setReminders(true)
+        val jobs = listOf<(String) -> PhoneJob>(
+            { job("PHONE_COMPLETE_REMINDER", "id" to it) },
+            { job("PHONE_DELETE_REMINDER", "id" to it) },
+            { job("PHONE_UPDATE_REMINDER", "id" to it, "due" to at(now + 3_600_000)) },
+        )
+        jobs.forEachIndexed { index, change ->
+            val rings = alarm("Rings $index", "air")
+            now += 60_000
+            val other = alarm("Waits $index", "air", due = now + 120_000)
+            apps.reminders.alertDue()
+            assertNotNull(shown(rings))
+
+            assertIs<PhoneJobOutcome.Ok>(apps.run(change(rings), "air"))
+
+            assertNull(shown(rings), "job $index")
+            assertEquals(now + 120_000, scheduled().single().triggerAtMs)
+            apps.deleteReminder(other)
+        }
+    }
+
+    @Test
+    fun aNewTitleLeavesTheAlarmRinging() = runTest {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        apps.setReminders(true)
+        val id = alarm("Wake up", "air")
+        now += 60_000
+        apps.reminders.alertDue()
+        apps.run(job("PHONE_UPDATE_REMINDER", "id" to id, "title" to "Get up"), "air")
+        assertNotNull(shown(id))
+    }
+
+    @Test
+    fun removingOneComputerKeepsTheRemindersOfTheOther() = runTest {
+        val scene = WiringScene(
+            connection = Connection(id = "air", name = "Desk", host = "127.0.0.1", port = 1),
+            otherComputers = listOf(Connection(id = "pro", name = "Laptop", host = "127.0.0.1", port = 1) to "other-token"),
+        )
+        val session = scene.session
+        apps.setReminders(true)
+        val kept = alarm("Pro", "pro", due = now + 120_000)
+        alarm("Air", "air")
+        val work = CoroutineScope(Dispatchers.Unconfined)
+        apps.start(work, session)
+        assertEquals(2, apps.savedReminders.value.size, "nothing is deleted before the session is restored")
+        session.awaitRestored()
+        assertEquals(2, apps.savedReminders.value.size)
+
+        session.forgetConnection("air")
+        assertEquals("pro", session.connection.value?.id)
+        assertEquals(listOf(kept), apps.savedReminders.value.map { it.id })
+        assertEquals(now + 120_000, scheduled().single().triggerAtMs)
+
+        session.forgetConnection("pro")
+        assertTrue(apps.savedReminders.value.isEmpty())
+        assertTrue(scheduled().isEmpty())
+        work.cancel()
+        session.disconnect()
+    }
+
+    @Test
+    fun anAppThatWasTurnedOffWithoutPermissionStaysOffAfterANewGrant() {
+        apps.setCalendar(true)
+        apps.setReminders(true)
+        calendarGranted = false
+        notificationsOn = false
+        apps.refresh()
+        assertTrue(apps.state.value.calendarWanted && apps.state.value.remindersWanted)
+
+        apps.setCalendar(false)
+        apps.setReminders(false)
+        calendarGranted = true
+        notificationsOn = true
+        apps.refresh()
+        assertEquals(emptySet(), apps.state.value.allowed)
     }
 }

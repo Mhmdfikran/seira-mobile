@@ -15,9 +15,14 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The reminder tools, on the list that Seira keeps on this phone. Android has no shared reminders provider. */
+/**
+ * The reminder tools, on the list that Seira keeps on this phone. Android has no shared reminders provider. The bots of
+ * the computer [connectionId] see and change only what that computer set.
+ */
 internal class PhoneReminders(
     private val store: PhoneReminderStore,
+    private val connectionId: String,
+    private val save: ((List<PhoneReminder>) -> List<PhoneReminder>) -> Unit = store::update,
     /** False when the phone may ring some minutes late. */
     private val exact: () -> Boolean = { true },
     /** False in a build without Live calls. Its list "Calls" then shows notifications only. */
@@ -32,12 +37,12 @@ internal class PhoneReminders(
         "PHONE_UPDATE_REMINDER" -> update(arguments)
         "PHONE_COMPLETE_REMINDER" -> {
             val id = arguments.required("id")
-            store.update { ReminderRules.complete(it, id, clock()) }
+            change { ReminderRules.complete(it, id, clock()) }
             buildJsonObject { put("completed", id) }
         }
         "PHONE_DELETE_REMINDER" -> {
             val id = arguments.required("id")
-            store.update { ReminderRules.delete(it, id) }
+            change { ReminderRules.delete(it, id) }
             buildJsonObject { put("deleted", id) }
         }
         else -> throw PhoneJobException("This phone does not support $tool.", PhoneJobCode.UNSUPPORTED)
@@ -45,7 +50,7 @@ internal class PhoneReminders(
 
     private fun list(arguments: ToolArguments): JsonElement {
         val found = ReminderRules.filter(
-            store.reminders.value,
+            own(),
             list = arguments.text("list")?.takeIf { it.isNotBlank() },
             from = arguments.text("from")?.let { PhoneTime.millis(it, zone()) },
             to = arguments.text("to")?.let { PhoneTime.millis(it, zone()) },
@@ -66,8 +71,9 @@ internal class PhoneReminders(
             list = name?.let { ReminderList.named(it)?.title ?: it } ?: ReminderList.REMINDERS.title,
             due = arguments.text("due")?.let { PhoneTime.millis(it, zone()) },
             createdAt = clock(),
+            connectionId = connectionId,
         )
-        store.update { ReminderRules.add(it, reminder, clock()) }
+        change { ReminderRules.add(it, reminder, clock()) }
         return saved(reminder.id)
     }
 
@@ -77,7 +83,7 @@ internal class PhoneReminders(
         val notes = arguments.text("notes")
         val due = arguments.text("due")?.let { PhoneTime.millis(it, zone()) }
         if (title == null && notes == null && due == null) throw PhoneJobException("There is nothing to change.")
-        store.update { all ->
+        change { all ->
             ReminderRules.change(all, id, clock()) { before ->
                 before.copy(
                     title = title ?: before.title,
@@ -91,7 +97,7 @@ internal class PhoneReminders(
 
     /** The lists go with the answer, so a bot that made a plain reminder learns that the phone can also ring. */
     private fun saved(id: String): JsonElement {
-        val reminder = ReminderRules.find(store.reminders.value, id)
+        val reminder = ReminderRules.find(own(), id)
         return buildJsonObject {
             put("reminder", describe(reminder, full = true))
             put("lists", lists())
@@ -99,6 +105,13 @@ internal class PhoneReminders(
                 put("note", "The phone may alert some minutes late: exact alarms are not allowed in the Seira app settings.")
             }
         }
+    }
+
+    private fun own(): List<PhoneReminder> = store.reminders.value.filter { it.connectionId == connectionId }
+
+    private fun change(edit: (List<PhoneReminder>) -> List<PhoneReminder>) = save { all ->
+        val (own, others) = all.partition { it.connectionId == connectionId }
+        others + edit(own)
     }
 
     private fun lists() = buildJsonArray {

@@ -16,10 +16,22 @@ object Walkie {
         data class Held(val queueId: String) : Sent
     }
 
-    /** Null when the computer did not say which message it stored. Then no reply can be matched. */
+    /**
+     * Null when no reply can be matched: the computer did not say which message it stored, or it added the message to
+     * a turn that was already running. The text of that turn can answer the request before it.
+     */
     fun sent(receipt: SendReceipt): Sent? = when (receipt) {
         is SendReceipt.Queued -> Sent.Held(receipt.queueId)
-        is SendReceipt.Sent -> receipt.messageId?.let(Sent::Line)
+        is SendReceipt.Sent -> if (receipt.steered) null else receipt.messageId?.let(Sent::Line)
+    }
+
+    /** True when a message that waited went into a running turn after all, so it gets no reply of its own. */
+    fun joinedRunningTurn(transcript: List<Message>, sent: Sent): Boolean =
+        transcript.firstOrNull { it.isLineOf(sent) }?.steered == true
+
+    private fun Message.isLineOf(sent: Sent): Boolean = role == Message.Role.USER && when (sent) {
+        is Sent.Line -> id == sent.messageId
+        is Sent.Held -> queueId == sent.queueId
     }
 
     /**
@@ -28,13 +40,8 @@ object Walkie {
      * counts, because the bot waits for it.
      */
     fun settledReply(transcript: List<Message>, sent: Sent, busy: Boolean, copy: Copy = Copy()): String? {
-        val own = transcript.indexOfFirst {
-            it.role == Message.Role.USER && when (sent) {
-                is Sent.Line -> it.id == sent.messageId
-                is Sent.Held -> it.queueId == sent.queueId
-            }
-        }
-        if (own < 0) return null
+        val own = transcript.indexOfFirst { it.isLineOf(sent) }
+        if (own < 0 || transcript[own].steered == true) return null
         // Messages that waited together start one turn together.
         val after = transcript.drop(own + 1)
             .let { rest -> if (sent is Sent.Held) rest.dropWhile { it.role == Message.Role.USER && it.queueId != null } else rest }

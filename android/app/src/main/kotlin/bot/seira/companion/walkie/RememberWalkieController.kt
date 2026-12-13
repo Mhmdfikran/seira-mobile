@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import bot.seira.companion.R
 import bot.seira.companion.audio.AudioFocusGate
 import bot.seira.companion.audio.LiveCallSnapshot
+import bot.seira.companion.core.Bot
 import bot.seira.companion.core.Chat
 import bot.seira.companion.core.Dictation
 import bot.seira.companion.core.Session
@@ -31,6 +32,17 @@ internal fun walkieCopy() = Walkie.Copy(
     link = stringResource(R.string.walkie_spoken_link),
     rest = stringResource(R.string.walkie_spoken_rest),
 )
+
+/** Sends [words] only while [runtime], the computer that the person confirmed, is the one that the phone serves. */
+internal suspend fun Session.deliver(words: String, bot: Bot, runtime: Session.RuntimeBinding): WalkieDelivery {
+    val receipt = sendForReceipt(words, emptyList(), Chat.BotChat(bot), expected = runtime)
+    if (receipt != null) return WalkieDelivery(sent = Walkie.sent(receipt))
+    if (!isCurrent(runtime)) return WalkieDelivery(gone = true)
+    val error = actionError
+    // The screen shows the error itself.
+    actionError = null
+    return WalkieDelivery(error = error.orEmpty())
+}
 
 /**
  * The controller for the life of this screen. It follows the fleet, and it is silent while the screen is not visible or
@@ -61,14 +73,8 @@ internal fun rememberWalkieController(
             ),
             copy = { currentCopy },
             fleet = { session.state.value },
-            connectionId = { session.connection.value?.id },
-            deliver = { words, bot ->
-                val receipt = session.sendForReceipt(words, emptyList(), Chat.BotChat(bot))
-                val error = session.actionError
-                // The screen shows the error itself.
-                if (receipt == null) session.actionError = null
-                if (receipt == null) WalkieDelivery(error = error.orEmpty()) else WalkieDelivery(sent = Walkie.sent(receipt))
-            },
+            runtime = session::runtimeBinding,
+            deliver = session::deliver,
             interrupt = session::interrupt,
             speaks = { preferences.walkieVoice.value },
             network = { preferences.networkSpeech.value },

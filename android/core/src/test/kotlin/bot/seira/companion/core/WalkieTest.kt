@@ -2,6 +2,7 @@ package bot.seira.companion.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -74,6 +75,16 @@ class WalkieTest {
         assertEquals(line, Walkie.sent(SendReceipt.Sent("t1", steered = false, messageId = "me")))
         assertEquals(held, Walkie.sent(SendReceipt.Queued("q1", "t1")))
         assertNull(Walkie.sent(SendReceipt.Sent("t1", steered = false)))
+        assertNull(Walkie.sent(SendReceipt.Sent("t1", steered = true, messageId = "me")))
+    }
+
+    @Test
+    fun `a message that joined a running turn gets no reply of its own`() {
+        val joined = listOf(mine("first"), mine("me", queueId = "q1", steered = true), text("b", "For the first"))
+        assertTrue(Walkie.joinedRunningTurn(joined, held))
+        assertNull(Walkie.settledReply(joined, held, busy = false))
+        assertFalse(Walkie.joinedRunningTurn(listOf(mine("me", queueId = "q1")), held))
+        assertFalse(Walkie.joinedRunningTurn(emptyList(), held))
     }
 
     @Test

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import bot.seira.companion.R
 import bot.seira.companion.core.Bot
 import bot.seira.companion.core.CompanionState
+import bot.seira.companion.core.Session
 import bot.seira.companion.core.Walkie
 import bot.seira.companion.core.forTask
 import bot.seira.companion.dictation.SpeechDictation
@@ -28,19 +29,31 @@ internal enum class WalkiePhase { IDLE, LISTENING, TRANSCRIBING, REVIEW, SENDING
 internal data class WalkieNote(@param:StringRes val id: Int? = null, val name: String? = null, val error: String? = null)
 
 /** The conversation that the words are for. It is fixed when the person starts to talk, and only the person changes it. */
-internal data class WalkieTarget(val connectionId: String, val botId: String, val threadId: String, val name: String) {
+internal data class WalkieTarget(
+    val connectionId: String,
+    val botId: String,
+    val threadId: String,
+    val name: String,
+    /** Null while the phone knows this conversation only from the last run. */
+    val runtime: Session.RuntimeBinding? = null,
+) {
     /** The bot in exactly this conversation, or null when the words cannot go there now. */
-    fun on(connectionId: String?, fleet: CompanionState): Bot? =
-        if (this.connectionId != connectionId) null else fleet.bot(botId)?.takeIf { it.hidden != true }?.forTask(threadId)
+    fun on(runtime: Session.RuntimeBinding?, fleet: CompanionState): Bot? =
+        if (!isOn(runtime)) null else fleet.bot(botId)?.takeIf { it.hidden != true }?.forTask(threadId)
+
+    fun isOn(runtime: Session.RuntimeBinding?): Boolean =
+        runtime?.connectionId == connectionId && (this.runtime == null || this.runtime == runtime)
 
     companion object {
-        fun of(connectionId: String?, bot: Bot?): WalkieTarget? =
-            if (connectionId == null || bot == null) null else WalkieTarget(connectionId, bot.id, bot.threadId, bot.name)
+        fun of(runtime: Session.RuntimeBinding?, bot: Bot?): WalkieTarget? {
+            val connectionId = runtime?.connectionId ?: return null
+            return bot?.let { WalkieTarget(connectionId, it.id, it.threadId, it.name, runtime) }
+        }
     }
 }
 
-/** What became of a Send: an [error], or the message on the computer when the computer names it. */
-internal data class WalkieDelivery(val error: String? = null, val sent: Walkie.Sent? = null)
+/** What became of a Send: an [error], a computer that is [gone], or the message when the computer names it. */
+internal data class WalkieDelivery(val error: String? = null, val sent: Walkie.Sent? = null, val gone: Boolean = false)
 
 internal data class WalkieState(
     val phase: WalkiePhase = WalkiePhase.IDLE,
@@ -67,10 +80,10 @@ internal class WalkieController(
     private val speaker: WalkieSpeaker,
     private val copy: () -> Walkie.Copy,
     private val fleet: () -> CompanionState,
-    private val connectionId: () -> String?,
-    /** Sends the words to the thread of the bot. */
-    private val deliver: suspend (String, Bot) -> WalkieDelivery,
-    private val interrupt: suspend (Bot) -> Unit,
+    private val runtime: () -> Session.RuntimeBinding?,
+    /** Sends the words to the thread of the bot, and only to the computer of the binding. */
+    private val deliver: suspend (String, Bot, Session.RuntimeBinding) -> WalkieDelivery,
+    private val interrupt: suspend (Bot, Session.RuntimeBinding) -> Unit,
     private val speaks: () -> Boolean,
     private val network: () -> Boolean,
 ) {
@@ -163,25 +176,27 @@ internal class WalkieController(
         if (phase != WalkiePhase.REVIEW) return
         val words = _state.value.draft.trim()
         if (words.isEmpty()) return discard()
-        val target = _state.value.target
-        val bot = target?.on(connectionId(), fleet())
-        if (target == null || bot == null) {
+        val runtime = runtime()
+        val target = _state.value.target?.let { if (it.isOn(runtime)) it.copy(runtime = runtime) else it }
+        val bot = target?.on(runtime, fleet())
+        if (target == null || bot == null || runtime == null) {
             val note = if (target == null) WalkieNote(R.string.walkie_pick_first) else WalkieNote(R.string.walkie_target_gone, target.name)
             _state.update { it.copy(note = note) }
             return
         }
-        _state.update { it.copy(phase = WalkiePhase.SENDING, heard = words, note = null) }
+        _state.update { it.copy(phase = WalkiePhase.SENDING, target = target, heard = words, note = null) }
         scope.launch {
             // The person can leave the screen while the words are on their way.
-            val delivery = withContext(NonCancellable) { deliver(words, bot) }
+            val delivery = withContext(NonCancellable) { deliver(words, bot, runtime) }
             if (phase != WalkiePhase.SENDING) return@launch
-            if (delivery.error != null) {
-                _state.update { it.copy(phase = WalkiePhase.REVIEW, note = WalkieNote(error = delivery.error)) }
+            if (delivery.gone || delivery.error != null) {
+                val note = if (delivery.gone) WalkieNote(R.string.walkie_target_gone, target.name) else WalkieNote(error = delivery.error)
+                _state.update { it.copy(phase = WalkiePhase.REVIEW, note = note) }
                 return@launch
             }
             forgetPending()
             _state.update { it.copy(draft = "", reply = "", replyFrom = "") }
-            // Without the name of the message, an answer of another turn looks the same.
+            // Without a message that starts its own turn, an answer of another turn looks the same.
             if (delivery.sent == null) return@launch rest(WalkieNote(R.string.walkie_still_working, target.name))
             pending = Pending(target, delivery.sent)
             _state.update { it.copy(phase = WalkiePhase.WAITING, waitingFor = target) }
@@ -196,9 +211,10 @@ internal class WalkieController(
     /** Call this for every new [fleet]: it reads the answer when the turn ends. */
     fun observe(fleet: CompanionState) {
         val waiting = pending ?: return
-        if (waiting.target.connectionId != connectionId()) return giveUp()
+        if (!waiting.target.isOn(runtime())) return giveUp()
         if (phase != WalkiePhase.WAITING) return
         val threadId = waiting.target.threadId
+        if (Walkie.joinedRunningTurn(fleet.transcript(threadId), waiting.sent)) return giveUp()
         val busy = fleet.botForThread(threadId)?.busy == true
         val answer = Walkie.settledReply(fleet.transcript(threadId), waiting.sent, busy, copy()) ?: return
         forgetPending()
@@ -222,11 +238,11 @@ internal class WalkieController(
     }
 
     /** Silence the phone when it speaks. Otherwise stop the turn of [target]. */
-    fun stop(target: Bot?) {
+    fun stop(target: Bot?, runtime: Session.RuntimeBinding?) {
         if (phase == WalkiePhase.SPEAKING) return silence()
-        if (target == null || !isBusy(target) || phase !in TALKABLE) return
+        if (target == null || runtime == null || !isBusy(target) || phase !in TALKABLE) return
         scope.launch {
-            interrupt(target)
+            interrupt(target, runtime)
             if (pending?.target?.threadId == target.threadId) forgetPending()
             if (phase in TALKABLE) rest(WalkieNote(R.string.walkie_stopped, target.name))
         }

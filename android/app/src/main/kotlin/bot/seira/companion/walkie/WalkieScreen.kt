@@ -100,6 +100,8 @@ internal fun WalkieScreen(
 
     val fleet by session.state.collectAsState()
     val connection by session.connection.collectAsState()
+    val epoch by session.runtimeEpoch.collectAsState()
+    val runtime = remember(connection, epoch, fleet) { session.runtimeBinding() }
     val state by controller.state.collectAsState()
     val detail by environment.chatPreferences.activityDetail.collectAsState()
     val voice by environment.chatPreferences.walkieVoice.collectAsState()
@@ -111,7 +113,7 @@ internal fun WalkieScreen(
     // Words that the person speaks or checks keep their bot, also when the list changes.
     val addressed = state.phase in WalkieController.ADDRESSED || state.phase == WalkiePhase.SENDING
     val picked = roster.firstOrNull { it.bot.id == targetId }?.bot
-    val target = if (addressed) state.target?.on(connection?.id, fleet) else picked
+    val target = if (addressed) state.target?.on(runtime, fleet) else picked
 
     LaunchedEffect(roster, picked == null, addressed) {
         if (picked == null && !addressed) targetId = roster.firstOrNull()?.bot?.id
@@ -131,7 +133,7 @@ internal fun WalkieScreen(
         BotList(roster, target?.id, enabled = state.phase != WalkiePhase.SENDING, modifier) { id ->
             haptics.play(HapticCue.SELECT)
             targetId = id
-            controller.choose(WalkieTarget.of(connection?.id, fleet.bot(id)))
+            controller.choose(WalkieTarget.of(runtime, fleet.bot(id)))
         }
     }
     val panel: @Composable (Modifier) -> Unit = { modifier ->
@@ -156,13 +158,13 @@ internal fun WalkieScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Key(SeiraIcons.Play, R.string.walkie_replay, state.reply.isNotEmpty() && !inCall && state.phase in RESTING, Modifier.weight(1f), controller::replay)
                 // The card names the bot that has the message, so Stop stops that one and not the selected one.
-                val running = if (state.phase == WalkiePhase.WAITING) state.waitingFor?.on(connection?.id, fleet) else target
+                val running = if (state.phase == WalkiePhase.WAITING) state.waitingFor?.on(runtime, fleet) else target
                 Key(
                     SeiraIcons.X,
                     R.string.walkie_stop,
                     state.phase == WalkiePhase.SPEAKING || (state.phase in RESTING && running != null && WalkieController.isBusy(running)),
                     Modifier.weight(1f),
-                ) { controller.stop(running) }
+                ) { controller.stop(running, runtime) }
                 Key(SeiraIcons.Volume2, if (voice) R.string.walkie_voice_on else R.string.walkie_voice_off, true, Modifier.weight(1f), dim = !voice) {
                     environment.chatPreferences.setWalkieVoice(!voice)
                     if (voice) controller.silence()
@@ -188,7 +190,7 @@ internal fun WalkieScreen(
                     },
                     onPress = {
                         haptics.play(HapticCue.SELECT)
-                        controller.pressBegan(WalkieTarget.of(connection?.id, target))
+                        controller.pressBegan(WalkieTarget.of(runtime, target))
                     },
                     onRelease = controller::pressEnded,
                 )

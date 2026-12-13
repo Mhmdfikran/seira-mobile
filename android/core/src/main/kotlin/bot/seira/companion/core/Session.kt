@@ -1873,12 +1873,21 @@ class Session(
     suspend fun send(text: String, attachments: List<PendingMessageAttachment>, to: Chat): Boolean =
         sendForReceipt(text, attachments, to) != null
 
-    /** [send], with what the computer did with the message. Null when it did not arrive. */
-    suspend fun sendForReceipt(text: String, attachments: List<PendingMessageAttachment>, to: Chat): SendReceipt? {
+    /**
+     * [send], with what the computer did with the message. Null when it did not arrive. With [expected], nothing leaves the
+     * phone unless that runtime is still the one that supplies the client. Ask [isCurrent] why a null came back.
+     */
+    suspend fun sendForReceipt(
+        text: String,
+        attachments: List<PendingMessageAttachment>,
+        to: Chat,
+        expected: RuntimeBinding? = null,
+    ): SendReceipt? {
         val (activeClient, binding) = bound() ?: run {
             _actionError.value = "This computer is offline."
             return null
         }
+        if (expected != null && expected != binding) return null
         val connectionId = binding.connectionId
         binding.reportError(null)
         return try {
@@ -2325,8 +2334,8 @@ class Session(
         }
     }
 
-    suspend fun interrupt(bot: Bot) {
-        perform { it.interrupt(bot.id, bot.threadId) }
+    suspend fun interrupt(bot: Bot, expected: RuntimeBinding? = null) {
+        perform { if (expected == null || expected == this) it.interrupt(bot.id, bot.threadId) }
     }
 
     /** Stop the turn running in this conversation: a bot's thread or a room. */

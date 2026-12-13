@@ -19,6 +19,10 @@ everyday workspace for a verification build.
 - The answer counts only after the computer names the message that it stored or
   queued, and only up to the next turn. A computer that does not name it gets no
   spoken answer: the card points to the chat.
+- A message that joins a running turn gets no spoken answer. The text of that
+  turn can answer the request before it.
+- Send and Stop go only to the computer that the person saw when they tapped. If
+  the phone changes computers in that moment, the words stay in the draft.
 - While a bot has the message, the card and Stop belong to that bot, also when
   another bot is selected.
 

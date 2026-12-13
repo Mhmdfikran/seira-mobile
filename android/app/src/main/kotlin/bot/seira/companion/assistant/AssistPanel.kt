@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -86,12 +87,14 @@ internal fun AssistPanel(
     val status by session.status.collectAsState()
     val inCall = calls.collectAsState().value.holdsMedia
     val connection by session.connection.collectAsState()
+    val epoch by session.runtimeEpoch.collectAsState()
+    val runtime = remember(connection, epoch, fleet) { session.runtimeBinding() }
     val voice by preferences.walkieVoice.collectAsState()
     val chief = fleet.talkChief()
-    val next = WalkieTarget.of(connection?.id, chief) ?: saved
+    val next = WalkieTarget.of(runtime, chief) ?: saved
     // Words that the person speaks or checks keep their bot, also when the chief of staff changes.
     val addressed = state.phase in WalkieController.ADDRESSED || state.phase == WalkiePhase.SENDING
-    val target = if (addressed) state.target?.on(connection?.id, fleet) else chief
+    val target = if (addressed) state.target?.on(runtime, fleet) else chief
     val lost = addressed && target == null && fleet.bots.isNotEmpty()
     val name = if (lost) null else target?.name ?: state.target?.name?.takeIf { addressed } ?: saved?.name
 
@@ -174,7 +177,7 @@ internal fun AssistPanel(
                 notHeard = R.string.assistant_panel_not_heard,
             )
             if (state.phase == WalkiePhase.REVIEW || state.phase == WalkiePhase.SENDING) {
-                val other = if (lost && state.phase == WalkiePhase.REVIEW) WalkieTarget.of(connection?.id, chief) else null
+                val other = if (lost && state.phase == WalkiePhase.REVIEW) WalkieTarget.of(runtime, chief) else null
                 ReviewBar(state, name, canSend = target != null, onDiscard = controller::discard, other = other, onChoose = controller::choose) {
                     haptics.play(HapticCue.SEND)
                     controller.send()

@@ -330,6 +330,39 @@ class WalkieScreenTest {
     }
 
     @Test
+    fun `a message that joins a running turn gets no spoken answer`() {
+        sendBody = """{"ok":true,"steered":true,"message":{"id":"u1"}}"""
+        compose.onNodeWithTag("walkie-bot.bot-1").performClick()
+        frame(Frame.Bot(scout.copy(busy = true, messages = null)))
+        send("hello")
+        waitForText("Scout still works on it. The answer will be in the chat.")
+        accepted()
+        answer("m2", "The end of the turn before.")
+        frame(Frame.Bot(scout.copy(busy = false, messages = null)))
+        assertTrue(voice.spoken.isEmpty())
+        compose.onNodeWithText("The end of the turn before.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a queued message that joins the running turn stops the wait`() {
+        sendBody = """{"ok":true,"queued":true,"queueId":"q1","threadId":"${scout.threadId}"}"""
+        compose.onNodeWithTag("walkie-bot.bot-1").performClick()
+        frame(Frame.Bot(scout.copy(busy = true, messages = null)))
+        send("hello")
+        waitForText("Scout is working on it")
+        frame(
+            Frame.Message(
+                scout.threadId,
+                Message("u1", Message.Role.USER, Message.Kind.TEXT, 2.0, text = "Mine", queueId = "q1", steered = true),
+            ),
+        )
+        waitForText("Scout still works on it. The answer will be in the chat.")
+        answer("m2", "The end of the turn before.")
+        frame(Frame.Bot(scout.copy(busy = false, messages = null)))
+        assertTrue(voice.spoken.isEmpty())
+    }
+
+    @Test
     fun `Stop stops the bot that has the message, not the selected one`() {
         compose.onNodeWithTag("walkie-bot.bot-1").performClick()
         send("hello")

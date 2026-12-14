@@ -58,6 +58,7 @@ answers.
 | `PhoneCalendarTest` | The calendar tools on a SQLite copy of the calendar provider |
 | `PhoneRemindersTest`, `ReminderCenterTest` | The reminder tools, the system alarm, the notifications and their buttons |
 | `AnsweredCallTest` | The computer of the call: switch before Answer, during the connection wait and before the chat opens |
+| `LiveCallChatWiringTest`, `LiveCallManagerTest`, `SessionLiveCallTest` | The computer of the call after the chat takes it: switch at the first-call notice, at the microphone sheet, while the offer is built and before the start request |
 | `IncomingCallTest` | Ring, missed call, decline, one ring at a time, answer, unlock before the answer counts, cancel, move or switch of computers during the unlock |
 | `PhoneAppsTest` | Off by default, permission, registration, denied jobs, two computers, a job that stops an alarm |
 | `PhoneAppsSectionTest` | The switches and the permission rows in Settings |

@@ -96,7 +96,7 @@ internal suspend fun openAnsweredCall(
     withTimeoutOrNull(connectWaitMs) {
         combine(session.status, session.runtimeEpoch) { status, _ -> status is Session.Status.Live || !session.isCurrent(runtime) }.first { it }
     }
-    if (session.isCurrent(runtime)) callUi.request(chief.id) { session.isCurrent(runtime) }
+    if (session.isCurrent(runtime)) callUi.request(chief.id, runtime)
 }
 
 @Composable

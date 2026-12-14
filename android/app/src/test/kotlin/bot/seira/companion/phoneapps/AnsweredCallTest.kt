@@ -102,8 +102,8 @@ class AnsweredCallTest {
         answer()
         assertEquals("chief", navigation.pending.value?.botId)
         assertNull(question.open.value)
-        assertEquals("chief", callUi.requestedBotId.value)
-        assertTrue(callUi.consume("chief"))
+        assertEquals("chief", callUi.requested.value?.botId)
+        assertEquals(session.runtimeBinding(), callUi.requested.value?.runtime)
     }
 
     @Test
@@ -113,7 +113,7 @@ class AnsweredCallTest {
         val open = assertNotNull(question.open.value)
         assertEquals("Desk", open.computer.name)
         passTheWait()
-        assertNull(callUi.requestedBotId.value)
+        assertNull(callUi.requested.value?.botId)
 
         open.reply(false)
         runCurrent()
@@ -122,7 +122,7 @@ class AnsweredCallTest {
         assertNull(question.open.value)
         assertEquals("pro", session.connection.value?.id)
         assertNull(navigation.pending.value)
-        assertNull(callUi.requestedBotId.value)
+        assertNull(callUi.requested.value?.botId)
     }
 
     @Test
@@ -130,10 +130,10 @@ class AnsweredCallTest {
         ready("pro")
         answer()
         assertNotNull(question.open.value).reply(true)
-        until { runCurrent(); callUi.requestedBotId.value != null }
+        until { runCurrent(); callUi.requested.value?.botId != null }
         assertEquals("air", session.connection.value?.id)
-        assertEquals("chief", callUi.requestedBotId.value)
-        assertTrue(callUi.consume("chief"))
+        assertEquals("chief", callUi.requested.value?.botId)
+        assertEquals(session.runtimeBinding(), callUi.requested.value?.runtime)
     }
 
     @Test
@@ -148,19 +148,21 @@ class AnsweredCallTest {
         runCurrent()
         passTheWait()
         assertTrue(call.isCompleted)
-        assertNull(callUi.requestedBotId.value)
+        assertNull(callUi.requested.value?.botId)
     }
 
     @Test
-    fun aSwitchBeforeTheChatOpensStartsNothing() = runTest {
+    fun theRequestKeepsTheComputerThatWasConfirmed() = runTest {
         ready("air")
         answer()
-        assertEquals("chief", callUi.requestedBotId.value)
+        assertEquals("chief", callUi.requested.value?.botId)
+        val runtime = assertNotNull(callUi.requested.value?.runtime)
+        assertEquals("air", runtime.connectionId)
         session.activateComputer("pro")
-        assertFalse(callUi.consume("chief"))
+        assertFalse(session.isCurrent(runtime))
 
         session.activateComputer("air")
-        assertFalse(callUi.consume("chief"))
+        assertFalse(session.isCurrent(runtime))
     }
 
     @Test
@@ -169,9 +171,9 @@ class AnsweredCallTest {
         lost.value = true
         until { session.status.value !is Session.Status.Live }
         answer()
-        assertNull(callUi.requestedBotId.value)
+        assertNull(callUi.requested.value?.botId)
         passTheWait()
-        assertEquals("chief", callUi.requestedBotId.value)
+        assertEquals("chief", callUi.requested.value?.botId)
     }
 
     @Test
@@ -182,7 +184,7 @@ class AnsweredCallTest {
         val call = answer()
         assertTrue(call.isCompleted)
         assertNull(question.open.value)
-        assertNull(callUi.requestedBotId.value)
+        assertNull(callUi.requested.value?.botId)
     }
 
     private companion object {

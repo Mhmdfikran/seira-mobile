@@ -54,6 +54,8 @@ class PhoneAppsTest {
     private var calendarGranted = true
     private var notificationsOn = true
     private var now = System.currentTimeMillis()
+    private val air = Connection(id = "air", name = "Desk", host = "127.0.0.1", port = 1)
+    private val pro = Connection(id = "pro", name = "Laptop", host = "127.0.0.1", port = 1)
 
     private class Computer : PhoneJobApi {
         val registrations = mutableListOf<PhoneRegistration>()
@@ -89,6 +91,7 @@ class PhoneAppsTest {
             appVersion = "1.0",
             io = Dispatchers.Unconfined,
         )
+        apps.show(air)
     }
 
     private fun job(tool: String, vararg arguments: Pair<String, String>) =
@@ -122,8 +125,8 @@ class PhoneAppsTest {
     fun anAppNeedsTheChoiceAndThePermission() {
         calendarGranted = false
         notificationsOn = false
-        apps.setCalendar(true)
-        apps.setReminders(true)
+        apps.setCalendar("air", true)
+        apps.setReminders("air", true)
         assertEquals(emptySet(), apps.state.value.allowed)
 
         calendarGranted = true
@@ -134,7 +137,7 @@ class PhoneAppsTest {
 
     @Test
     fun registersWhatIsAllowedWithinTheLimitsOfTheServer() = runTest {
-        apps.setReminders(true)
+        apps.setReminders("air", true)
         val computer = Computer()
         repeat(2) {
             val serving = launch { apps.serve(computer, apps.state.value.allowed, "air") }
@@ -151,13 +154,13 @@ class PhoneAppsTest {
 
     @Test
     fun turningTheLastAppOffWithdrawsThePhone() = runTest {
-        apps.setReminders(true)
+        apps.setReminders("air", true)
         val computer = Computer()
         val serving = launch { apps.serve(computer, apps.state.value.allowed, "air") }
         runCurrent()
         serving.cancelAndJoin()
 
-        apps.setReminders(false)
+        apps.setReminders("air", false)
         apps.serve(computer, apps.state.value.allowed, "air")
         assertEquals(1, computer.withdrawn)
     }
@@ -168,7 +171,7 @@ class PhoneAppsTest {
         assertEquals(PhoneJobCode.DENIED, error.code)
         assertTrue(apps.savedReminders.value.isEmpty())
 
-        apps.setReminders(true)
+        apps.setReminders("air", true)
         assertIs<PhoneJobOutcome.Ok>(apps.run(create(), "air"))
         assertEquals("Milk", apps.savedReminders.value.single().title)
     }
@@ -188,7 +191,7 @@ class PhoneAppsTest {
     @Test
     fun aJobOfABotStopsTheAlarmThatRings() = runTest {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        apps.setReminders(true)
+        apps.setReminders("air", true)
         val jobs = listOf<(String) -> PhoneJob>(
             { job("PHONE_COMPLETE_REMINDER", "id" to it) },
             { job("PHONE_DELETE_REMINDER", "id" to it) },
@@ -212,7 +215,7 @@ class PhoneAppsTest {
     @Test
     fun aNewTitleLeavesTheAlarmRinging() = runTest {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        apps.setReminders(true)
+        apps.setReminders("air", true)
         val id = alarm("Wake up", "air")
         now += 60_000
         apps.reminders.alertDue()
@@ -222,12 +225,9 @@ class PhoneAppsTest {
 
     @Test
     fun removingOneComputerKeepsTheRemindersOfTheOther() = runTest {
-        val scene = WiringScene(
-            connection = Connection(id = "air", name = "Desk", host = "127.0.0.1", port = 1),
-            otherComputers = listOf(Connection(id = "pro", name = "Laptop", host = "127.0.0.1", port = 1) to "other-token"),
-        )
-        val session = scene.session
-        apps.setReminders(true)
+        val session = WiringScene(connection = air, otherComputers = listOf(pro to "other-token")).session
+        apps.setReminders("air", true)
+        apps.setReminders("pro", true)
         val kept = alarm("Pro", "pro", due = now + 120_000)
         alarm("Air", "air")
         val work = CoroutineScope(Dispatchers.Unconfined)
@@ -250,18 +250,63 @@ class PhoneAppsTest {
 
     @Test
     fun anAppThatWasTurnedOffWithoutPermissionStaysOffAfterANewGrant() {
-        apps.setCalendar(true)
-        apps.setReminders(true)
+        apps.setCalendar("air", true)
+        apps.setReminders("air", true)
         calendarGranted = false
         notificationsOn = false
         apps.refresh()
         assertTrue(apps.state.value.calendarWanted && apps.state.value.remindersWanted)
 
-        apps.setCalendar(false)
-        apps.setReminders(false)
+        apps.setCalendar("air", false)
+        apps.setReminders("air", false)
         calendarGranted = true
         notificationsOn = true
         apps.refresh()
         assertEquals(emptySet(), apps.state.value.allowed)
+    }
+
+    @Test
+    fun theCalendarOfOneComputerIsNotOpenToAnother() = runTest {
+        val session = WiringScene(connection = air, otherComputers = listOf(pro to "other-token")).session
+        val work = CoroutineScope(Dispatchers.Unconfined)
+        apps.start(work, session)
+        session.awaitRestored()
+        apps.setCalendar("air", true)
+        assertEquals(setOf(PhoneCapability.CALENDAR), apps.state.value.allowed)
+
+        session.activateComputer("pro")
+
+        assertEquals("pro", apps.state.value.computer?.id)
+        assertEquals(false, apps.state.value.calendarWanted)
+        val other = Computer()
+        apps.serve(other, apps.allowed("pro"), "pro")
+        assertTrue(other.registrations.isEmpty())
+        assertEquals(0, other.withdrawn)
+        val read = job("PHONE_LIST_EVENTS", "from" to at(now), "to" to at(now + 60_000))
+        assertEquals(PhoneJobCode.DENIED, assertFailsWith<PhoneJobException> { apps.run(read, "pro") }.code)
+        assertEquals(setOf(PhoneCapability.CALENDAR), apps.allowed("air"))
+
+        session.activateComputer("air")
+        assertTrue(apps.state.value.calendarWanted)
+        work.cancel()
+        session.disconnect()
+    }
+
+    @Test
+    fun aComputerThatIsPairedAgainStartsWithEveryAppOff() = runTest {
+        val session = WiringScene(connection = air, otherComputers = listOf(pro to "other-token")).session
+        val work = CoroutineScope(Dispatchers.Unconfined)
+        apps.setCalendar("air", true)
+        apps.setCalendar("pro", true)
+        apps.start(work, session)
+        session.awaitRestored()
+        assertEquals(setOf(PhoneCapability.CALENDAR), apps.allowed("air"))
+
+        session.forgetConnection("air")
+
+        assertEquals(emptySet(), apps.allowed("air"))
+        assertEquals(setOf(PhoneCapability.CALENDAR), apps.allowed("pro"))
+        work.cancel()
+        session.disconnect()
     }
 }

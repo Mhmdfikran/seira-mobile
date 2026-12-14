@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">Cho phép báo thức chính xác</string>
     <string name="phone_apps_exact_body">Nếu không có quyền này, báo thức có thể đổ chuông muộn vài phút.</string>
     <string name="phone_apps_upcoming">Do bot của bạn đặt</string>
+    <string name="phone_apps_computer">Các lựa chọn này chỉ dành cho bot trên %1$s. Mỗi máy tính có lựa chọn riêng.</string>
     <string name="phone_apps_note">Hoạt động khi Seira đang kết nối. Chọn việc mỗi bot được làm trong cài đặt của bot trên máy tính.</string>
     <string name="phone_apps_reminder">Lời nhắc</string>
     <string name="phone_apps_alarm">Báo thức</string>

@@ -48,6 +48,7 @@ internal fun PhoneAppsSection(apps: PhoneApps, environment: CompanionEnvironment
         apps.refresh()
         onPauseOrDispose {}
     }
+    val computer = state.computer ?: return
     val open = saved.filter { it.open }.sortedWith(compareBy(nullsLast()) { it.due })
 
     GroupTitle(stringResource(R.string.phone_apps_title))
@@ -59,7 +60,7 @@ internal fun PhoneAppsSection(apps: PhoneApps, environment: CompanionEnvironment
             checked = state.calendarWanted,
             onToggle = {
                 val turnOn = !state.calendarWanted
-                apps.setCalendar(turnOn)
+                apps.setCalendar(computer.id, turnOn)
                 if (turnOn && !state.calendarGranted) askForCalendar(context, apps, environment)
             },
         )
@@ -74,7 +75,7 @@ internal fun PhoneAppsSection(apps: PhoneApps, environment: CompanionEnvironment
             checked = state.remindersWanted,
             onToggle = {
                 val turnOn = !state.remindersWanted
-                apps.setReminders(turnOn)
+                apps.setReminders(computer.id, turnOn)
                 if (turnOn && !state.notificationsOn) environment.notifications.act()
             },
         )
@@ -100,6 +101,7 @@ internal fun PhoneAppsSection(apps: PhoneApps, environment: CompanionEnvironment
             )
         }
     }
+    GroupNote(stringResource(R.string.phone_apps_computer, computer.name))
     GroupNote(stringResource(R.string.phone_apps_note))
 
     if (showingSaved && open.isNotEmpty()) {

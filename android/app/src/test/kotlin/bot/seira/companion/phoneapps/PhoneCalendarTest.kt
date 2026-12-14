@@ -160,14 +160,40 @@ class PhoneCalendarTest {
     }
 
     @Test
-    fun deletesOneOccurrenceOrTheSeries() {
+    fun deletesOneOccurrenceButNeverTheSeries() {
         val id = provider.daily(2, "Standup", nine, minutes = 15, count = 3)
 
         run("PHONE_DELETE_EVENT", """{"id":"$id@$nine"}""")
         assertEquals(2, week().size)
 
-        run("PHONE_DELETE_EVENT", """{"id":"$id"}""")
-        assertNull(provider.value("SELECT _id FROM events WHERE _id=$id"))
+        assertEquals(PhoneJobCode.UNSUPPORTED, fails("PHONE_DELETE_EVENT", """{"id":"$id"}""").code)
+        assertEquals(2, week().size)
+
+        val single = provider.event(2, "Review", nine, nine + HOUR)
+        run("PHONE_DELETE_EVENT", """{"id":"$single"}""")
+        assertNull(provider.value("SELECT _id FROM events WHERE _id=$single"))
+    }
+
+    @Test
+    fun aTimeThatTheSeriesDoesNotHaveChangesNothing() {
+        val id = provider.daily(2, "Standup", nine, minutes = 15, count = 3)
+        provider.attendee(id, "me@example.com")
+        val other = provider.daily(2, "Lunch", nine + HOUR, minutes = 15, count = 3)
+        run("PHONE_DELETE_EVENT", """{"id":"$id@${nine + DAY}"}""")
+        val before = provider.value("SELECT count(*) FROM events")
+
+        // Inside an occurrence, after the last one, of another series, and already deleted.
+        for (time in listOf(nine + 60_000, nine + 3 * DAY, nine + HOUR, nine + DAY)) {
+            for ((tool, more) in listOf(
+                "PHONE_DELETE_EVENT" to "",
+                "PHONE_UPDATE_EVENT" to ""","title":"X"""",
+                "PHONE_RESPOND_TO_INVITE" to ""","response":"accept"""",
+            )) {
+                assertEquals(PhoneJobCode.NOT_FOUND, fails(tool, """{"id":"$id@$time"$more}""").code, "$tool $time")
+            }
+        }
+        assertEquals(before, provider.value("SELECT count(*) FROM events"))
+        assertEquals(3, week().count { it.text("id")!!.startsWith("$other@") })
     }
 
     @Test

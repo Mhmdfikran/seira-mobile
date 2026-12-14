@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">正確なアラームを許可</string>
     <string name="phone_apps_exact_body">許可しないと、アラームが数分遅れて鳴ることがあります。</string>
     <string name="phone_apps_upcoming">ボットが設定したもの</string>
+    <string name="phone_apps_computer">この設定は %1$s のボットだけに適用されます。設定はパソコンごとに別です。</string>
     <string name="phone_apps_note">Seira の接続中に使えます。各ボットに許可する操作は、パソコンのボット設定で選びます。</string>
     <string name="phone_apps_reminder">リマインダー</string>
     <string name="phone_apps_alarm">アラーム</string>

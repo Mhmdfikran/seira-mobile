@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">सटीक अलार्म की अनुमति दें</string>
     <string name="phone_apps_exact_body">इसके बिना अलार्म कुछ मिनट देर से बज सकता है।</string>
     <string name="phone_apps_upcoming">आपके बॉट ने सेट किए</string>
+    <string name="phone_apps_computer">ये विकल्प केवल %1$s के बॉट के लिए हैं। हर कंप्यूटर के अपने विकल्प होते हैं।</string>
     <string name="phone_apps_note">यह तब काम करता है जब Seira कनेक्ट हो। हर बॉट क्या कर सकता है, यह अपने कंप्यूटर पर उसकी सेटिंग में चुनें।</string>
     <string name="phone_apps_reminder">रिमाइंडर</string>
     <string name="phone_apps_alarm">अलार्म</string>

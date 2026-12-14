@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import bot.seira.companion.BuildConfig
+import bot.seira.companion.core.Connection
 import bot.seira.companion.core.PhoneCapability
 import bot.seira.companion.core.PhoneJob
 import bot.seira.companion.core.PhoneJobApi
@@ -29,11 +30,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What Settings shows about the phone apps. */
+/** What Settings shows about the phone apps. The choices are for the bots of [computer] only. */
 data class PhoneAppsState(
+    val computer: Connection? = null,
     val calendarWanted: Boolean = false,
     val remindersWanted: Boolean = false,
     val calendarGranted: Boolean = false,
@@ -50,28 +53,40 @@ data class PhoneAppsState(
     }
 }
 
-/** The person's choices. Every app is off until they turn it on. */
+/** The person's choices, one set for each paired computer. Every app is off until they turn it on for that computer. */
 internal class PhoneAppsPreferences(private val prefs: SharedPreferences) {
     constructor(context: Context) : this(context.getSharedPreferences("seira.phone_apps", Context.MODE_PRIVATE))
 
-    var calendar: Boolean by flag("calendar")
-    var reminders: Boolean by flag("reminders")
+    fun wants(capability: PhoneCapability, computer: String): Boolean = prefs.getBoolean(choice(capability.wire, computer), false)
+
+    fun choose(capability: PhoneCapability, computer: String, on: Boolean) =
+        prefs.edit().putBoolean(choice(capability.wire, computer), on).apply()
+
+    /** [computer] may still hold a registration of this phone. */
+    fun offered(computer: String): Boolean = prefs.getBoolean(choice(OFFERED, computer), false)
+
+    fun setOffered(computer: String) = prefs.edit().putBoolean(choice(OFFERED, computer), true).apply()
+
+    /** A computer that is paired again starts with every app off. */
+    fun keepOnly(computers: Set<String>) {
+        val gone = prefs.all.keys.filter { SEPARATOR in it && it.substringAfter(SEPARATOR) !in computers }
+        if (gone.isNotEmpty()) prefs.edit().apply { gone.forEach(::remove) }.apply()
+    }
 
     /** The system shows its calendar question only so often. After that only the system settings can change it. */
-    var calendarAsked: Boolean by flag("calendar_asked")
-
-    /** A computer may still hold a registration of this phone. */
-    var everOffered: Boolean by flag("ever_offered")
+    var calendarAsked: Boolean
+        get() = prefs.getBoolean("calendar_asked", false)
+        set(value) = prefs.edit().putBoolean("calendar_asked", value).apply()
 
     val installId: String
         get() = prefs.getString("install_id", null)
             ?: UUID.randomUUID().toString().also { prefs.edit().putString("install_id", it).apply() }
 
-    private fun flag(key: String) = object : kotlin.properties.ReadWriteProperty<Any?, Boolean> {
-        override fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>) = prefs.getBoolean(key, false)
+    private fun choice(name: String, computer: String) = "$name$SEPARATOR$computer"
 
-        override fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: Boolean) =
-            prefs.edit().putBoolean(key, value).apply()
+    private companion object {
+        const val SEPARATOR = ":"
+        const val OFFERED = "offered"
     }
 }
 
@@ -107,25 +122,31 @@ class PhoneApps internal constructor(
         appVersion = appVersion,
     )
 
-    private val _state = MutableStateFlow(read())
+    private val _state = MutableStateFlow(read(computer = null))
     val state: StateFlow<PhoneAppsState> = _state.asStateFlow()
 
     /** What bots set, for the list in Settings. */
     val savedReminders: StateFlow<List<PhoneReminder>> get() = reminders.reminders
 
-    fun refresh() {
-        _state.value = read()
+    fun refresh() = _state.update { read(it.computer) }
+
+    /** Settings shows the choices for [computer], the one that the phone uses now. */
+    internal fun show(computer: Connection?) {
+        _state.value = read(computer)
     }
 
-    fun setCalendar(on: Boolean) {
-        preferences.calendar = on
+    /** [computer] is the one that Settings showed, so a switch of computers cannot move the choice to another one. */
+    fun setCalendar(computer: String, on: Boolean) = choose(PhoneCapability.CALENDAR, computer, on)
+
+    fun setReminders(computer: String, on: Boolean) = choose(PhoneCapability.REMINDERS, computer, on)
+
+    private fun choose(capability: PhoneCapability, computer: String, on: Boolean) {
+        preferences.choose(capability, computer, on)
         refresh()
     }
 
-    fun setReminders(on: Boolean) {
-        preferences.reminders = on
-        refresh()
-    }
+    /** What the bots of [computer] may use now. */
+    internal fun allowed(computer: String): Set<PhoneCapability> = choices(computer).allowed
 
     /** True the first time, when the system can still show its question. */
     fun takeCalendarQuestion(): Boolean = !preferences.calendarAsked.also { preferences.calendarAsked = true }
@@ -140,25 +161,28 @@ class PhoneApps internal constructor(
             merge(session.restoreState, session.connections).collect {
                 if (session.restoreState.value is Session.RestoreState.Pending) return@collect
                 val computers = session.connections.value.map { it.id }.toSet()
+                preferences.keepOnly(computers)
                 withContext(io) { reminders.keepOnly(computers) }
             }
         }
+        scope.launch { session.connection.collect(::show) }
         scope.launch {
-            combine(session.status, session.runtimeEpoch, state) { status, _, apps ->
-                (if (status is Session.Status.Live) session.accessBinding() else null) to apps.allowed
+            combine(session.status, session.runtimeEpoch, state) { status, _, _ ->
+                val binding = if (status is Session.Status.Live) session.accessBinding() else null
+                binding to binding?.runtime?.connectionId?.let(::allowed)
             }.distinctUntilChanged().collectLatest { (binding, allowed) ->
                 val computer = binding?.runtime?.connectionId
-                if (binding != null && computer != null) serve(session.phoneJobs(binding), allowed, computer)
+                if (computer != null && allowed != null) serve(session.phoneJobs(binding), allowed, computer)
             }
         }
     }
 
     internal suspend fun serve(api: PhoneJobApi, allowed: Set<PhoneCapability>, connectionId: String) {
         if (allowed.isEmpty()) {
-            if (preferences.everOffered) withdraw(api)
+            if (preferences.offered(connectionId)) withdraw(api)
             return
         }
-        preferences.everOffered = true
+        preferences.setOffered(connectionId)
         PhoneJobRunner(api, run = { run(it, connectionId) }).serve(registration(allowed))
     }
 
@@ -185,7 +209,7 @@ class PhoneApps internal constructor(
     internal suspend fun run(job: PhoneJob, connectionId: String): PhoneJobOutcome = withContext(io) {
         val capability = PhoneCapability.of(job.tool)
             ?: throw PhoneJobException("This phone does not support ${job.tool}.", PhoneJobCode.UNSUPPORTED)
-        if (capability !in read().allowed) {
+        if (capability !in allowed(connectionId)) {
             throw PhoneJobException("The person turned this off in the Seira app on the phone.", PhoneJobCode.DENIED)
         }
         val arguments = ToolArguments(job.arguments)
@@ -203,9 +227,11 @@ class PhoneApps internal constructor(
         )
     }
 
-    private fun read() = PhoneAppsState(
-        calendarWanted = preferences.calendar,
-        remindersWanted = preferences.reminders,
+    private fun read(computer: Connection?) = choices(computer?.id).copy(computer = computer)
+
+    private fun choices(computer: String?) = PhoneAppsState(
+        calendarWanted = computer != null && preferences.wants(PhoneCapability.CALENDAR, computer),
+        remindersWanted = computer != null && preferences.wants(PhoneCapability.REMINDERS, computer),
         calendarGranted = calendarGranted(),
         notificationsOn = notificationsOn(),
         exactAlarms = reminders.exactAllowed(),

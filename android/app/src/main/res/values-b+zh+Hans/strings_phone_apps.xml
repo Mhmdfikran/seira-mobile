@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">允许精确闹钟</string>
     <string name="phone_apps_exact_body">未允许时，闹钟可能会晚几分钟响起。</string>
     <string name="phone_apps_upcoming">由你的机器人设置</string>
+    <string name="phone_apps_computer">这些选择仅适用于 %1$s 上的机器人。每台电脑都有自己的选择。</string>
     <string name="phone_apps_note">在 Seira 已连接时有效。请在电脑上的机器人设置中选择每个机器人可以做什么。</string>
     <string name="phone_apps_reminder">提醒</string>
     <string name="phone_apps_alarm">闹钟</string>

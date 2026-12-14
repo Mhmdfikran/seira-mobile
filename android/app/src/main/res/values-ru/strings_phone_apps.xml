@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">Разрешить точные будильники</string>
     <string name="phone_apps_exact_body">Без этого будильник может прозвонить на несколько минут позже.</string>
     <string name="phone_apps_upcoming">Поставили ваши боты</string>
+    <string name="phone_apps_computer">Эти настройки действуют только для ботов на %1$s. У каждого компьютера они свои.</string>
     <string name="phone_apps_note">Работает, пока Seira подключена. Что может каждый бот, выберите в его настройках на компьютере.</string>
     <string name="phone_apps_reminder">Напоминание</string>
     <string name="phone_apps_alarm">Будильник</string>

@@ -198,7 +198,14 @@ internal class PhoneCalendar(
     private fun delete(arguments: ToolArguments): JsonElement {
         val event = find(arguments.required("id"))
         requireWritable(event)
-        if (event.repeats && event.ref.occurrence != null) {
+        if (event.repeats) {
+            if (event.ref.occurrence == null) {
+                throw PhoneJobException(
+                    "This event repeats. The phone does not delete all its occurrences. Delete one, with an id from " +
+                        "PHONE_LIST_EVENTS. The person can delete the series in the calendar app.",
+                    PhoneJobCode.UNSUPPORTED,
+                )
+            }
             write(event, ContentValues().apply { put(Events.STATUS, Events.STATUS_CANCELED) })
         } else if (resolver.delete(eventUri(event.ref.eventId), null, null) == 0) {
             throw EventRef.noEvent()
@@ -225,12 +232,13 @@ internal class PhoneCalendar(
         val ref = if (event.repeats && event.ref.occurrence != null) {
             write(event, ContentValues().apply { put(Events.SELF_ATTENDEE_STATUS, status) })
         } else {
-            resolver.update(
+            val changed = resolver.update(
                 ContentUris.withAppendedId(Attendees.CONTENT_URI, mine),
                 ContentValues().apply { put(Attendees.ATTENDEE_STATUS, status) },
                 null,
                 null,
             )
+            if (changed == 0) throw EventRef.noEvent()
             event.ref
         }
         return saved(ref, emptyList())
@@ -338,8 +346,23 @@ internal class PhoneCalendar(
             val start = ref.occurrence ?: begin
             event(row, start, start + (end - begin)) { ref }
         }.firstOrNull() ?: throw EventRef.noEvent()
-        if (ref.occurrence != null && !event.repeats) throw EventRef.noEvent()
+        if (ref.occurrence != null && !(event.repeats && occurs(ref.eventId, ref.occurrence))) throw EventRef.noEvent()
         return event
+    }
+
+    /** The provider saves an exception for any time, also for one that the series does not have. */
+    private fun occurs(eventId: Long, begin: Long): Boolean {
+        val uri = Instances.CONTENT_URI.buildUpon().also {
+            ContentUris.appendId(it, begin)
+            ContentUris.appendId(it, begin)
+        }.build()
+        return resolver.query(
+            uri,
+            arrayOf(Instances.EVENT_ID, Instances.BEGIN),
+            "${Instances.EVENT_ID}=? AND ${Instances.BEGIN}=?",
+            arrayOf("$eventId", "$begin"),
+            null,
+        ).rows { it.getLong(0) }.isNotEmpty()
     }
 
     private fun event(row: Cursor, begin: Long, end: Long, ref: (Boolean) -> EventRef): Event {

@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">Tam zamanlı alarmlara izin ver</string>
     <string name="phone_apps_exact_body">Bu izin olmadan bir alarm birkaç dakika geç çalabilir.</string>
     <string name="phone_apps_upcoming">Botlarının kurdukları</string>
+    <string name="phone_apps_computer">Bu seçimler yalnızca %1$s üzerindeki botlar için geçerlidir. Her bilgisayarın kendi seçimleri vardır.</string>
     <string name="phone_apps_note">Seira bağlıyken çalışır. Her botun ne yapabileceğini bilgisayarındaki bot ayarlarından seç.</string>
     <string name="phone_apps_reminder">Anımsatıcı</string>
     <string name="phone_apps_alarm">Alarm</string>

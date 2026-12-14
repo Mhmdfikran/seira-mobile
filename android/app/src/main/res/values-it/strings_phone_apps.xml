@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">Consenti sveglie esatte</string>
     <string name="phone_apps_exact_body">Senza questo, una sveglia può suonare con qualche minuto di ritardo.</string>
     <string name="phone_apps_upcoming">Impostati dai tuoi bot</string>
+    <string name="phone_apps_computer">Queste scelte valgono solo per i bot su %1$s. Ogni computer ha le sue.</string>
     <string name="phone_apps_note">Funziona mentre Seira è connessa. Scegli cosa può fare ogni bot nelle sue impostazioni sul computer.</string>
     <string name="phone_apps_reminder">Promemoria</string>
     <string name="phone_apps_alarm">Sveglia</string>

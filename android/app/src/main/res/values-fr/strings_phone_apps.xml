@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">Autoriser les alarmes exactes</string>
     <string name="phone_apps_exact_body">Sans cela, une alarme peut sonner avec quelques minutes de retard.</string>
     <string name="phone_apps_upcoming">Réglés par vos bots</string>
+    <string name="phone_apps_computer">Ces choix concernent seulement les bots de %1$s. Chaque ordinateur a les siens.</string>
     <string name="phone_apps_note">Fonctionne tant que Seira est connectée. Choisissez ce que chaque bot peut faire dans ses réglages sur votre ordinateur.</string>
     <string name="phone_apps_reminder">Rappel</string>
     <string name="phone_apps_alarm">Alarme</string>

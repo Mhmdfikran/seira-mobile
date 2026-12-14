@@ -58,7 +58,9 @@ class PhoneAppsSectionTest {
             deviceName = { "Pixel" },
             appVersion = "1.0",
         )
-        val scene = WiringScene(connection = Connection(id = "air", name = "Desk", host = "127.0.0.1", port = 1))
+        val air = Connection(id = "air", name = "Desk", host = "127.0.0.1", port = 1)
+        val scene = WiringScene(connection = air)
+        apps.show(air)
         compose.setContent { CompanionTheme { Column { PhoneAppsSection(apps, scene.environment) } } }
         return apps
     }
@@ -91,5 +93,17 @@ class PhoneAppsSectionTest {
         switch("Calendar").assertIsOff()
         switch("Reminders and alarms").assertIsOff()
         assertEquals(emptySet(), apps.state.value.allowed)
+    }
+
+    @Test
+    fun theSwitchesAreForTheComputerThatIsNamed() {
+        val apps = show()
+        switch("Calendar").performClick().assertIsOn()
+        compose.onNodeWithText("only for the bots on Desk", substring = true).assertExists()
+
+        compose.runOnIdle { apps.show(Connection(id = "pro", name = "Laptop", host = "127.0.0.1", port = 1)) }
+
+        compose.onNodeWithText("only for the bots on Laptop", substring = true).assertExists()
+        switch("Calendar").assertIsOff()
     }
 }

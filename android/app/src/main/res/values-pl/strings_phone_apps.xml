@@ -11,6 +11,7 @@
     <string name="phone_apps_exact">Zezwól na dokładne alarmy</string>
     <string name="phone_apps_exact_body">Bez tego alarm może zadzwonić kilka minut później.</string>
     <string name="phone_apps_upcoming">Ustawione przez twoje boty</string>
+    <string name="phone_apps_computer">Te ustawienia dotyczą tylko botów na komputerze %1$s. Każdy komputer ma własne.</string>
     <string name="phone_apps_note">Działa, gdy Seira jest połączona. W ustawieniach bota na komputerze wybierz, co może robić.</string>
     <string name="phone_apps_reminder">Przypomnienie</string>
     <string name="phone_apps_alarm">Alarm</string>

@@ -8,4 +8,6 @@
     <string name="phone_call_channel">Calls from bots</string>
     <string name="phone_call_full_screen">Allow full-screen calls</string>
     <string name="phone_call_full_screen_body">Without this, a locked phone shows a call only as a notification.</string>
+    <string name="phone_call_switch">Switch and call</string>
+    <string name="phone_call_switch_body">This call is from a bot on %1$s. Switch to that computer and start the Live call?</string>
 </resources>

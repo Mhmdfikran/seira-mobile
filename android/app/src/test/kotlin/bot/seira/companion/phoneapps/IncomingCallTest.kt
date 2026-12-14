@@ -10,9 +10,11 @@ import android.content.Intent
 import android.net.Uri
 import bot.seira.companion.MainActivity
 import bot.seira.companion.SeiraApp
+import bot.seira.companion.core.Connection
 import bot.seira.companion.core.PhoneReminder
 import bot.seira.companion.core.ReminderList
 import bot.seira.companion.core.ReminderRules
+import bot.seira.companion.ui.WiringScene
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -23,6 +25,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -56,7 +59,7 @@ class IncomingCallTest {
 
     @AfterTest
     fun tearDown() {
-        IncomingCallAnswer.take(IncomingCallAnswer.requests.value)
+        IncomingCallAnswer.requests.value?.let(IncomingCallAnswer::take)
     }
 
     private fun center(callsEnabled: Boolean = true) = ReminderCenter(
@@ -185,11 +188,11 @@ class IncomingCallTest {
         now += 1
         center.alertDue()
 
-        assertFalse(center.answer("a", first))
+        assertNull(center.answer("a", first))
         assertEquals("a", center.ringing.value?.id)
-        assertTrue(center.answer("a", now))
+        assertEquals("a", center.answer("a", now)?.id)
         assertNull(center.ringing.value)
-        assertFalse(center.answer("a", now))
+        assertNull(center.answer("a", now))
     }
 
     @Test
@@ -203,18 +206,19 @@ class IncomingCallTest {
 
     @Test
     fun anAnswerIsUsedOnceAndGetsOld() {
-        IncomingCallAnswer.request(100)
-        assertFalse(IncomingCallAnswer.take(99, now = 100))
-        assertTrue(IncomingCallAnswer.take(100, now = 200))
-        assertFalse(IncomingCallAnswer.take(100, now = 200))
-        IncomingCallAnswer.request(100)
-        assertFalse(IncomingCallAnswer.take(100, now = 100_000))
+        val request = IncomingCallAnswer.Request("air", 100)
+        IncomingCallAnswer.request("air", now = 100)
+        assertFalse(IncomingCallAnswer.take(IncomingCallAnswer.Request("pro", 100), now = 100))
+        assertTrue(IncomingCallAnswer.take(request, now = 200))
+        assertFalse(IncomingCallAnswer.take(request, now = 200))
+        IncomingCallAnswer.request("air", now = 100)
+        assertFalse(IncomingCallAnswer.take(request, now = 100_000))
     }
 
     private fun ringInApp(): ReminderCenter {
         val center = (context as SeiraApp).phoneApps.reminders
         val real = System.currentTimeMillis()
-        center.store.update { listOf(PhoneReminder("x", "Stand up", list = ReminderList.CALLS.title, due = real - 1)) }
+        center.store.update { listOf(PhoneReminder("x", "Stand up", list = ReminderList.CALLS.title, due = real - 1, connectionId = "air")) }
         center.alertDue()
         assertEquals("x", center.ringing.value?.id)
         return center
@@ -238,7 +242,7 @@ class IncomingCallTest {
         assertEquals(MainActivity::class.java.name, opened.component?.className)
         assertNull(opened.extras)
         assertNull(opened.data)
-        assertNotEquals(0L, IncomingCallAnswer.requests.value)
+        assertEquals("air", IncomingCallAnswer.requests.value?.connectionId)
         assertNull(center.ringing.value)
         assertTrue(center.reminders.value.none { it.open })
         assertTrue(activity.isFinishing)
@@ -253,12 +257,12 @@ class IncomingCallTest {
 
         assertNull(center.ringing.value)
         assertNull(shadowOf(activity).nextStartedActivity)
-        assertEquals(0L, IncomingCallAnswer.requests.value)
+        assertNull(IncomingCallAnswer.requests.value)
         assertTrue(center.reminders.value.single().open)
 
         keyguard.setKeyguardLocked(false)
         assertNotNull(shadowOf(activity).nextStartedActivity)
-        assertNotEquals(0L, IncomingCallAnswer.requests.value)
+        assertEquals("air", IncomingCallAnswer.requests.value?.connectionId)
     }
 
     /** The person taps Answer on a locked phone, then a bot changes the list, then the phone is unlocked. */
@@ -271,7 +275,7 @@ class IncomingCallTest {
 
         keyguard.setKeyguardLocked(false)
 
-        assertEquals(0L, IncomingCallAnswer.requests.value)
+        assertNull(IncomingCallAnswer.requests.value)
         assertNull(shadowOf(activity).nextStartedActivity)
         assertTrue(activity.isFinishing)
         assertNull(shown("x"))
@@ -285,4 +289,26 @@ class IncomingCallTest {
 
     @Test
     fun aCallThatIsMovedDuringTheUnlockDoesNotStart() = unlockAfter { listOf(it.single().copy(due = 4_000_000_000_000L)) }
+
+    @Test
+    fun aSwitchOfComputersDuringTheUnlockKeepsTheAnswerForTheComputerThatCalled() {
+        val air = Connection(id = "air", name = "Desk", host = "127.0.0.1", port = 1)
+        val pro = Connection(id = "pro", name = "Laptop", host = "127.0.0.1", port = 1)
+        val session = WiringScene(connection = air, otherComputers = listOf(pro to "other-token")).session
+        val app = context as SeiraApp
+        SeiraApp::class.java.getDeclaredField("session").apply { isAccessible = true }.set(app, session)
+        runBlocking { session.awaitRestored() }
+        val keyguard = shadowOf(context.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        val call = ringInApp().reminders.value.single()
+        assertNull(otherComputer(context, call))
+        answer()
+
+        runBlocking { session.activateComputer("pro") }
+        assertEquals("Desk", callerName(context, call))
+        keyguard.setKeyguardLocked(false)
+
+        assertEquals("air", IncomingCallAnswer.requests.value?.connectionId)
+        session.disconnect()
+    }
 }

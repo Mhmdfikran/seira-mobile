@@ -46,6 +46,8 @@ import bot.seira.companion.locale.AppLanguage
 import bot.seira.companion.notifications.NotificationIntents
 import bot.seira.companion.notifications.notificationTarget
 import bot.seira.companion.tile.TalkIntents
+import bot.seira.companion.phoneapps.CallSwitchDialog
+import bot.seira.companion.phoneapps.CallSwitchQuestion
 import bot.seira.companion.phoneapps.IncomingCallAnswer
 import bot.seira.companion.phoneapps.openAnsweredCall
 import bot.seira.companion.tile.TalkRequestHandler
@@ -87,6 +89,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var notificationNavigation: PendingThreadNavigation
 
     internal val callUi = LiveCallUi()
+    private val callSwitchQuestion = CallSwitchQuestion()
 
     private lateinit var camera: CameraPermissionController
     private lateinit var mic: MicPermissionController
@@ -293,8 +296,12 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.LIVE_CALLS) {
             lifecycleScope.launch {
                 IncomingCallAnswer.requests.collect { request ->
-                    if (IncomingCallAnswer.take(request)) {
-                        launch { openAnsweredCall(app.session, notificationNavigation, callUi) }
+                    if (request != null && IncomingCallAnswer.take(request)) {
+                        launch {
+                            openAnsweredCall(
+                                app.session, notificationNavigation, callUi, request.connectionId, callSwitchQuestion::ask,
+                            )
+                        }
                     }
                 }
             }
@@ -322,6 +329,7 @@ class MainActivity : ComponentActivity() {
                         pendingNotification = pendingTarget,
                         onPendingTargetConsumed = notificationNavigation::consume,
                     )
+                    CallSwitchDialog(callSwitchQuestion)
                     if (visor != null && !visor.finished) {
                         LaunchVisor(
                             state = visor,

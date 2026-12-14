@@ -32,12 +32,12 @@ internal open class ReminderNotifications(private val context: Context) {
 
     open fun show(reminder: PhoneReminder, late: Boolean) = post(reminder.id, build(reminder, late))
 
-    open fun ring(call: PhoneReminder) = post(call.id, buildRing(call, callerName(context)))
+    open fun ring(call: PhoneReminder) = post(call.id, buildRing(call, callerName(context, call)))
 
     open fun missedCall(call: PhoneReminder) = post(
         call.id,
         build(
-            call.copy(title = context.getString(R.string.phone_call_missed, callerName(context)), notes = call.title),
+            call.copy(title = context.getString(R.string.phone_call_missed, callerName(context, call)), notes = call.title),
             late = true,
         ),
     )

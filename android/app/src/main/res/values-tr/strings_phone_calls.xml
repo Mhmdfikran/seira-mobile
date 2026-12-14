@@ -8,4 +8,6 @@
     <string name="phone_call_channel">Botlardan gelen aramalar</string>
     <string name="phone_call_full_screen">Tam ekran aramalara izin ver</string>
     <string name="phone_call_full_screen_body">Bu izin olmadan kilitli telefon aramayı yalnızca bildirim olarak gösterir.</string>
+    <string name="phone_call_switch">Geç ve ara</string>
+    <string name="phone_call_switch_body">Bu arama %1$s üzerindeki bir bottan. O bilgisayara geçip canlı arama başlatılsın mı?</string>
 </resources>

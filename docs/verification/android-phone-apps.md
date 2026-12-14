@@ -37,6 +37,10 @@ answers.
   more than 10 minutes late. It becomes a missed call.
 - An answer is for the call that rang. When a bot cancels or moves the call
   before the phone is unlocked, no Live call starts.
+- A call belongs to the computer whose bot set it. When the phone uses another
+  computer, the ring screen shows the name of the computer that calls. After
+  Answer the app asks before it switches. When the person switches computers
+  before the Live call starts, no call starts.
 - Only the ring screen of this app can answer. The ring screen is not exported,
   and the answer stays in process memory.
 - An alarm that is more than 10 minutes late shows a notification and does not
@@ -53,7 +57,8 @@ answers.
 | `PhoneTimeTest`, `ReminderRulesTest` | Times, all-day days, free time, reminder rules |
 | `PhoneCalendarTest` | The calendar tools on a SQLite copy of the calendar provider |
 | `PhoneRemindersTest`, `ReminderCenterTest` | The reminder tools, the system alarm, the notifications and their buttons |
-| `IncomingCallTest` | Ring, missed call, decline, one ring at a time, answer, unlock before the answer counts, cancel or move during the unlock |
+| `AnsweredCallTest` | The computer of the call: switch before Answer, during the connection wait and before the chat opens |
+| `IncomingCallTest` | Ring, missed call, decline, one ring at a time, answer, unlock before the answer counts, cancel, move or switch of computers during the unlock |
 | `PhoneAppsTest` | Off by default, permission, registration, denied jobs, two computers, a job that stops an alarm |
 | `PhoneAppsSectionTest` | The switches and the permission rows in Settings |
 | `PhoneAppsManifestTest` | Permissions, receiver not exported, restart permission in release |
@@ -88,3 +93,6 @@ ring. Check these on a phone with a Google account:
     calendar.
 13. Ask a bot to delete a repeating event. The phone must refuse the series and
     delete one occurrence that you name.
+14. Let a bot of the first computer set a call. Switch to the second computer.
+    The ring screen must show the name of the first computer. Tap Answer. The app
+    must ask before it switches. Cancel must start no call.

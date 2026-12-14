@@ -8,4 +8,6 @@
     <string name="phone_call_channel">Połączenia od botów</string>
     <string name="phone_call_full_screen">Zezwól na połączenia pełnoekranowe</string>
     <string name="phone_call_full_screen_body">Bez tego zablokowany telefon pokazuje połączenie tylko jako powiadomienie.</string>
+    <string name="phone_call_switch">Przełącz i zadzwoń</string>
+    <string name="phone_call_switch_body">To połączenie jest od bota na komputerze %1$s. Przełączyć na ten komputer i rozpocząć rozmowę na żywo?</string>
 </resources>

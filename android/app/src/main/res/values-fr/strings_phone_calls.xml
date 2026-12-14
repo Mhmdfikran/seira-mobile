@@ -8,4 +8,6 @@
     <string name="phone_call_channel">Appels des bots</string>
     <string name="phone_call_full_screen">Autoriser les appels en plein écran</string>
     <string name="phone_call_full_screen_body">Sans cela, un téléphone verrouillé n’affiche l’appel que sous forme de notification.</string>
+    <string name="phone_call_switch">Changer et appeler</string>
+    <string name="phone_call_switch_body">Cet appel vient d’un bot sur %1$s. Passer à cet ordinateur et démarrer l’appel Live ?</string>
 </resources>

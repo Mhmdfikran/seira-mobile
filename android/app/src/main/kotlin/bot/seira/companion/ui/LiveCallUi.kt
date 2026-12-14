@@ -28,9 +28,13 @@ class LiveCallUi {
     private val _requestedBotId = MutableStateFlow<String?>(null)
     val requestedBotId: StateFlow<String?> = _requestedBotId.asStateFlow()
 
-    fun request(botId: String) {
+    @Volatile private var stillMeant: () -> Boolean = { true }
+
+    /** [stillMeant] is asked when the chat is open: a request for a computer that the phone left starts nothing. */
+    fun request(botId: String, stillMeant: () -> Boolean = { true }) {
+        this.stillMeant = stillMeant
         _requestedBotId.value = botId
     }
 
-    fun consume(botId: String): Boolean = _requestedBotId.compareAndSet(botId, null)
+    fun consume(botId: String): Boolean = _requestedBotId.compareAndSet(botId, null) && stillMeant()
 }

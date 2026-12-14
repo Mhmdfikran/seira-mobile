@@ -64,21 +64,21 @@ internal class ReminderCenter(
     }
 
     /**
-     * Completes the call that rang at [due]. False when it was completed, deleted or moved since then, for example while
-     * the person unlocked the phone: then nothing may start.
+     * Completes the call that rang at [due] and returns it. Null when it was completed, deleted or moved since then, for
+     * example while the person unlocked the phone: then nothing may start.
      */
-    fun answer(id: String, due: Long): Boolean {
-        var open = false
+    fun answer(id: String, due: Long): PhoneReminder? {
+        var call: PhoneReminder? = null
         try {
             update { all ->
-                open = all.any { it.id == id && it.open && it.due == due }
-                if (open) ReminderRules.complete(all, id, clock()) else all
+                call = all.firstOrNull { it.id == id && it.open && it.due == due }
+                if (call != null) ReminderRules.complete(all, id, clock()) else all
             }
         } catch (_: IOException) {
             // The person answered this call. A full disk must not refuse it.
         }
-        if (open) stopRinging(id)
-        return open
+        if (call != null) stopRinging(id)
+        return call
     }
 
     fun stopRinging(id: String) {

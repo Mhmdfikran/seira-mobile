@@ -8,4 +8,6 @@
     <string name="phone_call_channel">Llamadas de los bots</string>
     <string name="phone_call_full_screen">Permitir llamadas a pantalla completa</string>
     <string name="phone_call_full_screen_body">Sin esto, un teléfono bloqueado muestra la llamada solo como notificación.</string>
+    <string name="phone_call_switch">Cambiar y llamar</string>
+    <string name="phone_call_switch_body">Esta llamada es de un bot en %1$s. ¿Cambiar a ese ordenador e iniciar la llamada en directo?</string>
 </resources>

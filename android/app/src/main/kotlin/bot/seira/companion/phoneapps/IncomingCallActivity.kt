@@ -85,8 +85,9 @@ class IncomingCallActivity : ComponentActivity() {
         val due = intent.data?.getQueryParameter(DUE)?.toLongOrNull()
         if (center == null || id == null || due == null) return finish()
         if (intent.action == ACTION_ANSWER) return answer(center, id, due)
-        val bot = (application as? SeiraApp)?.session?.state?.value?.talkChief()
-        val caller = callerName(this)
+        val saved = center.reminders.value.firstOrNull { it.id == id } ?: return finish()
+        val bot = (application as? SeiraApp)?.session?.state?.value?.talkChief()?.takeIf { otherComputer(this, saved) == null }
+        val caller = callerName(this, saved)
         setContent {
             val ringing by center.ringing.collectAsState()
             val call = ringing?.takeIf { it.id == id && it.due == due }
@@ -130,8 +131,8 @@ class IncomingCallActivity : ComponentActivity() {
     }
 
     private fun openCall(center: ReminderCenter, id: String, due: Long) {
-        if (!center.answer(id, due)) return finish()
-        IncomingCallAnswer.request()
+        val computer = center.answer(id, due)?.connectionId ?: return finish()
+        IncomingCallAnswer.request(computer)
         startActivity(
             Intent(this, MainActivity::class.java)
                 .setAction(Intent.ACTION_MAIN)

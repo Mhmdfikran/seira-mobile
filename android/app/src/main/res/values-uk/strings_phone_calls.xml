@@ -8,4 +8,6 @@
     <string name="phone_call_channel">Дзвінки від ботів</string>
     <string name="phone_call_full_screen">Дозволити дзвінки на весь екран</string>
     <string name="phone_call_full_screen_body">Без цього заблокований телефон показує дзвінок лише як сповіщення.</string>
+    <string name="phone_call_switch">Перемкнути й подзвонити</string>
+    <string name="phone_call_switch_body">Це дзвінок від бота на %1$s. Перемкнутися на цей комп’ютер і почати живий дзвінок?</string>
 </resources>
